@@ -16,14 +16,20 @@ export async function checkPasswordBreach(password: string, fetcher: typeof fetc
     const hash = await sha1Hex(password)
     const prefix = hash.slice(0, 5)
     const suffix = hash.slice(5)
-    const res = await fetcher(`https://api.pwnedpasswords.com/range/${prefix}`, { headers: { 'Add-Padding': 'true' } })
-    if (!res.ok) return { checked: false, reason: 'error' }
-    const body = await res.text()
-    for (const line of body.split(/\r?\n/)) {
-      const [s, c] = line.split(':')
-      if (s?.trim().toUpperCase() === suffix) return { checked: true, breached: true, count: Number(c?.trim() || 0) }
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 10_000)
+    try {
+      const res = await fetcher(`https://api.pwnedpasswords.com/range/${prefix}`, { headers: { 'Add-Padding': 'true' }, signal: controller.signal })
+      if (!res.ok) return { checked: false, reason: 'error' }
+      const body = await res.text()
+      for (const line of body.split(/\r?\n/)) {
+        const [s, c] = line.split(':')
+        if (s?.trim().toUpperCase() === suffix) return { checked: true, breached: true, count: Number(c?.trim() || 0) }
+      }
+      return { checked: true, breached: false, count: 0 }
+    } finally {
+      clearTimeout(timer)
     }
-    return { checked: true, breached: false, count: 0 }
   } catch {
     return { checked: false, reason: 'error' }
   }
