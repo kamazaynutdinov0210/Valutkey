@@ -91,7 +91,7 @@ export function mergeEntries(local: Versioned[], remote: Versioned[], lastSynced
 
       const keepsLoserPassword = conflict && isLive(win.entry) && isLive(lose.entry) && lose.entry.password !== win.entry.password
       if (keepsLoserPassword) {
-        items.push({ entry: { ...win.entry, history: mergeHistory(win.entry, lose.entry) }, record: null, origin: 'merged' })
+        items.push({ entry: { ...win.entry, updatedAt: Math.max(l.entry.updatedAt, r.entry.updatedAt) + 1, history: mergeHistory(win.entry, lose.entry) }, record: null, origin: 'merged' })
       } else {
         items.push({ entry: win.entry, record: win.record, origin: remoteWins ? 'remote' : 'local' })
       }
