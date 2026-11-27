@@ -76,9 +76,7 @@ export function Applications({ vault }: Props) {
   }
 
   const toggleFavorite = async (entry: Entry) => { await updateEntry(entry, { favorite: !entry.favorite }) }
-  const toggleAutomation = async (entry: Entry) => { await updateEntry(entry, { automationEnabled: !entry.automationEnabled }) }
   const toggleReminder = async (entry: Entry) => { await updateEntry(entry, { reminderEnabled: !entry.reminderEnabled }) }
-  const toggleRequireConfirmation = async (entry: Entry) => { await updateEntry(entry, { requireConfirmation: !entry.requireConfirmation }) }
   const snooze = async (entry: Entry, days: number) => { await updateEntry(entry, { snoozedUntil: Date.now() + days * 86400000 }) }
 
   const submitChange = async () => {
@@ -146,8 +144,7 @@ export function Applications({ vault }: Props) {
           <option value="due">Due soon</option>
           <option value="overdue">Overdue</option>
           <option value="favorites">Favorites</option>
-          <option value="auto-on">Automation on</option>
-          <option value="auto-off">Automation off</option>
+
         </select>
         <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="min-h-11 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] px-3 text-base text-[rgb(var(--vk-text))]">
           <option value="name">Sort: Name</option>
@@ -193,9 +190,7 @@ export function Applications({ vault }: Props) {
                   <button type="button" disabled={busyId === e.id} onClick={() => void toggleFavorite(e)} className="min-h-11 rounded-xl border border-[rgb(var(--vk-border))] px-3 text-sm font-medium text-[rgb(var(--vk-text))]">
                     {e.favorite ? 'Unfavorite' : 'Favorite'}
                   </button>
-                  <Toggle label={e.automationEnabled ? 'Automation ON' : 'Automation OFF'} checked={Boolean(e.automationEnabled)} disabled={busyId === e.id} onChange={() => void toggleAutomation(e)} />
                   <Toggle label={e.reminderEnabled !== false ? 'Reminders ON' : 'Reminders OFF'} checked={e.reminderEnabled !== false} disabled={busyId === e.id} onChange={() => void toggleReminder(e)} />
-                  <Toggle label={e.requireConfirmation ? 'Confirm changes' : 'No confirm'} checked={Boolean(e.requireConfirmation)} disabled={busyId === e.id} onChange={() => void toggleRequireConfirmation(e)} />
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" disabled={busyId === e.id} onClick={() => { setChangeTarget(e); setNewPassword(''); setConfirm(false) }} className="min-h-11 rounded-xl bg-[rgb(var(--vk-accent-strong))] px-3 text-sm font-semibold text-white">

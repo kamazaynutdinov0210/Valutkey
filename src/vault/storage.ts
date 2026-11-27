@@ -1,5 +1,9 @@
 import type { EncryptedRecord, VaultHeader } from '../crypto/types'
 
+export class StaleSessionError extends Error {
+  constructor() { super('stale-session'); this.name = 'StaleSessionError' }
+}
+
 /** Where the (non-secret) vault header lives. Swappable so tests can use memory. */
 export interface HeaderStorage {
   load(): Promise<VaultHeader | null>
