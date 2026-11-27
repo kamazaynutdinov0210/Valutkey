@@ -30,7 +30,7 @@ export function RecoveryKeyPanel({ recoveryKey, intro, confirmLabel, onConfirm }
 
   return (
     <div className="flex flex-col gap-5">
-      <p>{intro}</p>
+      <div>{intro}</div>
       <p
         data-testid="recovery-key"
         className="select-all break-all rounded-xl border border-slate-500 bg-slate-100 p-4 font-mono text-xl leading-relaxed dark:bg-slate-800"
