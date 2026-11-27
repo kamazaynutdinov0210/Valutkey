@@ -18,11 +18,11 @@ import { useVault } from '../useVault'
 
 type Tab = 'dashboard' | 'vault' | 'applications' | 'generator' | 'reminders' | 'settings'
 const TABS: { id: Tab; label: string }[] = [
+  { id: 'vault', label: 'Vault' },
   { id: 'dashboard', label: 'Overview' },
-  { id: 'vault', label: 'My Vault' },
-  { id: 'applications', label: 'Apps' },
-  { id: 'generator', label: 'Generator' },
   { id: 'reminders', label: 'Reminders' },
+  { id: 'generator', label: 'Generator' },
+  { id: 'applications', label: 'Apps' },
   { id: 'settings', label: 'Settings' },
 ]
 const NAV_GROUPS: { title: string; ids: Tab[] }[] = [
