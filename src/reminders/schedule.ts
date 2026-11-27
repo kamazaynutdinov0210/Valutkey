@@ -55,10 +55,24 @@ export interface RotationStatus {
 }
 
 /** Due today counts as "soon", not overdue: the password still has the whole day. */
-export function rotationStatus(rotation: Rotation, nowMs: number, soonDays: number = SOON_DAYS): RotationStatus {
+export function rotationStatus(rotation: Rotation, nowMs: number, soonDays: number | { snoozedUntil?: number } = SOON_DAYS, opts?: { snoozedUntil?: number }): RotationStatus {
+  let sd = SOON_DAYS
+  let snoozedUntil = opts?.snoozedUntil
+  if (typeof soonDays === 'object' && soonDays !== null) {
+    snoozedUntil = soonDays.snoozedUntil ?? snoozedUntil
+  } else {
+    sd = soonDays
+  }
+  if (snoozedUntil !== undefined && snoozedUntil > nowMs) {
+    const due = dueDate(rotation)
+    const daysUntilDue = daysBetween(toYMD(nowMs), due)
+    const effDue = toYMD(snoozedUntil)
+    const effDays = daysBetween(toYMD(nowMs), effDue)
+    return { state: 'later', due, daysUntilDue: Math.max(daysUntilDue, effDays) }
+  }
   const due = dueDate(rotation)
   const daysUntilDue = daysBetween(toYMD(nowMs), due)
-  const state: DueState = daysUntilDue < 0 ? 'overdue' : daysUntilDue <= soonDays ? 'soon' : 'later'
+  const state: DueState = daysUntilDue < 0 ? 'overdue' : daysUntilDue <= sd ? 'soon' : 'later'
   return { state, due, daysUntilDue }
 }
 
@@ -71,8 +85,9 @@ export interface DueItem {
 export function dueEntries(entries: Entry[], nowMs: number): { overdue: DueItem[]; soon: DueItem[]; later: DueItem[] } {
   const groups: Record<DueState, DueItem[]> = { overdue: [], soon: [], later: [] }
   for (const entry of entries) {
-    if (entry.deletedAt !== undefined || !entry.rotation) continue
-    const status = rotationStatus(entry.rotation, nowMs)
+    if (entry.deletedAt !== undefined || entry.archivedAt !== undefined || !entry.rotation) continue
+    if (entry.reminderEnabled === false) continue
+    const status = rotationStatus(entry.rotation, nowMs, SOON_DAYS, { snoozedUntil: entry.snoozedUntil })
     groups[status.state].push({ entry, status })
   }
   const byUrgency = (a: DueItem, b: DueItem) =>
@@ -84,9 +99,11 @@ export function dueEntries(entries: Entry[], nowMs: number): { overdue: DueItem[
 export function nextDueAtMs(entries: Entry[]): number | null {
   let best: number | null = null
   for (const entry of entries) {
-    if (entry.deletedAt !== undefined || !entry.rotation) continue
+    if (entry.deletedAt !== undefined || entry.archivedAt !== undefined || !entry.rotation) continue
+    if (entry.reminderEnabled === false) continue
     const d = dueDate(entry.rotation)
-    const at = new Date(d.y, d.m - 1, d.d).getTime()
+    let at = new Date(d.y, d.m - 1, d.d).getTime()
+    if (entry.snoozedUntil !== undefined && entry.snoozedUntil > Date.now()) at = Math.max(at, entry.snoozedUntil)
     if (best === null || at < best) best = at
   }
   return best

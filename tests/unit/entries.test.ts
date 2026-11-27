@@ -222,7 +222,7 @@ describe('reminders on entries', () => {
     const entry = await service.create(input())
     const on = await service.update(entry.id, input({ rotation: monthly }))
     expect(on.rotation?.lastRotatedAt).toBe(on.updatedAt)
-    const off = await service.update(entry.id, input())
+    const off = await service.update(entry.id, input({ rotation: undefined }))
     expect('rotation' in off).toBe(false)
   })
 

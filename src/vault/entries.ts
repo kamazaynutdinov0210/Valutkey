@@ -1,5 +1,5 @@
 ﻿import { openRecord, sealRecord } from '../crypto/records'
-import { LIMITS, normalizeInput, parseEntry, EntryError, type Entry, type EntryInput, type HistoryItem } from './entry'
+import { LIMITS, normalizeInput, parseEntry, toEntryInput, EntryError, type Entry, type EntryInput, type HistoryItem } from './entry'
 import type { RecordStorage } from './storage'
 
 export interface VaultServiceDeps {
@@ -54,6 +54,7 @@ export function createVaultService(deps: VaultServiceDeps) {
       const time = now()
       const entry: Entry = { ...clean, id: newId(), createdAt: time, updatedAt: time, history: [] }
       if (rotation) entry.rotation = { ...rotation, lastRotatedAt: time }
+      if (entry.lastPasswordChangeAt === undefined) entry.lastPasswordChangeAt = time
       await persist(entry)
       return entry
     },
@@ -69,12 +70,22 @@ export function createVaultService(deps: VaultServiceDeps) {
         updatedAt: time,
         history: passwordChanged ? pushHistory(old, time, 'edit') : old.history,
       }
-      if (rotation) {
-        // a new password restarts the clock; changing only the interval does not
-        entry.rotation = { ...rotation, lastRotatedAt: passwordChanged || !old.rotation ? time : old.rotation.lastRotatedAt }
-      } else {
-        delete entry.rotation
+      // remove keys that were explicitly set to undefined
+      for (const k of Object.keys(entry)) {
+        if ((entry as unknown as Record<string, unknown>)[k] === undefined) delete (entry as unknown as Record<string, unknown>)[k]
       }
+      if (Object.prototype.hasOwnProperty.call(input, 'rotation')) {
+        if (rotation) {
+          entry.rotation = { ...rotation, lastRotatedAt: passwordChanged || !old.rotation ? time : old.rotation.lastRotatedAt }
+        } else {
+          delete entry.rotation
+        }
+      } else if (old.rotation) {
+        entry.rotation = old.rotation
+      }
+      if (passwordChanged) entry.lastPasswordChangeAt = time
+      else if (old.lastPasswordChangeAt !== undefined && entry.lastPasswordChangeAt === undefined) entry.lastPasswordChangeAt = old.lastPasswordChangeAt
+      if (entry.snoozedUntil !== undefined && passwordChanged) delete entry.snoozedUntil
       await persist(entry)
       return entry
     },
@@ -87,6 +98,8 @@ export function createVaultService(deps: VaultServiceDeps) {
       const time = now()
       const entry: Entry = { ...old, password: newPassword, updatedAt: time, history: pushHistory(old, time, 'rotation') }
       if (old.rotation) entry.rotation = { ...old.rotation, lastRotatedAt: time }
+      entry.lastPasswordChangeAt = time
+      delete entry.snoozedUntil
       await persist(entry)
       return entry
     },
@@ -100,8 +113,34 @@ export function createVaultService(deps: VaultServiceDeps) {
       const history = [{ password: old.password, replacedAt: time, reason: 'edit' as const }, ...old.history.filter((_, i) => i !== index)].slice(0, LIMITS.history)
       const entry: Entry = { ...old, password: item.password, updatedAt: time, history }
       if (old.rotation) entry.rotation = { ...old.rotation, lastRotatedAt: time }
+      entry.lastPasswordChangeAt = time
+      delete entry.snoozedUntil
       await persist(entry)
       return entry
+    },
+
+    async patch(id: string, changes: Partial<EntryInput>): Promise<Entry> {
+      const old = live(id)
+      const input = { ...toEntryInput(old), ...changes } as EntryInput
+      return this.update(id, input)
+    },
+
+    async createMany(inputs: EntryInput[]): Promise<Entry[]> {
+      const normalized = inputs.map((i) => normalizeInput(i))
+      const time = now()
+      const entries: Entry[] = normalized.map((clean) => {
+        const { rotation, ...rest } = clean
+        const entry: Entry = { ...rest, id: newId(), createdAt: time, updatedAt: time, history: [] }
+        if (rotation) entry.rotation = { ...rotation, lastRotatedAt: time }
+        if (entry.lastPasswordChangeAt === undefined) entry.lastPasswordChangeAt = time
+        return entry
+      })
+      // validate all before persisting
+      for (const e of entries) {
+        if (!e.title) throw new EntryError('Give this password a title.')
+      }
+      for (const e of entries) await persist(e)
+      return entries
     },
 
     async toggleFavorite(id: string): Promise<Entry> {

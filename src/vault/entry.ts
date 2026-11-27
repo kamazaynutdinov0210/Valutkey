@@ -104,8 +104,6 @@ export interface EntryInput {
   requireConfirmation?: boolean
   reminderEnabled?: boolean
   lastPasswordChangeAt?: number
-  nextPasswordChangeAt?: number
-  reminderIntervalDays?: number
   snoozedUntil?: number
   archivedAt?: number
   lastChangeMethod?: 'manual' | 'assisted' | 'automatic'
@@ -167,38 +165,75 @@ export function normalizeInput(input: EntryInput): EntryInput {
   if (icon) tooLong(icon, LIMITS.icon, 'The icon')
   if (input.accountStatus !== undefined && input.accountStatus !== 'active' && input.accountStatus !== 'inactive') throw new EntryError('Choose a valid account status.')
   if (input.automationMode !== undefined && !['manual', 'assisted', 'automatic'].includes(input.automationMode)) throw new EntryError('Choose a valid automation mode.')
-  if (input.reminderIntervalDays !== undefined && (!Number.isInteger(input.reminderIntervalDays) || input.reminderIntervalDays < 1 || input.reminderIntervalDays > 3650)) throw new EntryError('Choose a reminder interval between 1 and 3650 days.')
-  return {
-    ...input,
+  const has = (k: string) => Object.prototype.hasOwnProperty.call(input, k)
+  const out: EntryInput = {
     title,
     username: input.username.trim(),
     url: input.url.trim(),
+    password: input.password,
+    notes: input.notes,
     tags: normalizeTags(input.tags),
-    category: category || undefined,
-    favorite: Boolean(input.favorite),
-    email: email || undefined,
-    application: application || undefined,
-    icon: icon || undefined,
-    accountStatus: input.accountStatus,
-    automationEnabled: input.automationEnabled === undefined ? undefined : Boolean(input.automationEnabled),
-    automationMode: input.automationMode,
-    requireConfirmation: input.requireConfirmation === undefined ? undefined : Boolean(input.requireConfirmation),
-    reminderEnabled: input.reminderEnabled === undefined ? undefined : Boolean(input.reminderEnabled),
-    lastPasswordChangeAt: input.lastPasswordChangeAt,
-    nextPasswordChangeAt: input.nextPasswordChangeAt,
-    reminderIntervalDays: input.reminderIntervalDays,
-    snoozedUntil: input.snoozedUntil,
-    archivedAt: input.archivedAt,
-    lastChangeMethod: input.lastChangeMethod,
-    lastChangeStatus: input.lastChangeStatus,
-    lastChangeError: input.lastChangeError,
+    generator: input.generator,
   }
+  if (has('category')) out.category = category || undefined
+  if (has('favorite')) out.favorite = Boolean(input.favorite)
+  if (has('rotation')) out.rotation = input.rotation
+  if (has('email')) out.email = email || undefined
+  if (has('application')) out.application = application || undefined
+  if (has('icon')) out.icon = icon || undefined
+  if (has('accountStatus')) out.accountStatus = input.accountStatus
+  if (has('automationEnabled')) out.automationEnabled = input.automationEnabled === undefined ? undefined : Boolean(input.automationEnabled)
+  if (has('automationMode')) out.automationMode = input.automationMode
+  if (has('requireConfirmation')) out.requireConfirmation = input.requireConfirmation === undefined ? undefined : Boolean(input.requireConfirmation)
+  if (has('reminderEnabled')) out.reminderEnabled = input.reminderEnabled === undefined ? undefined : Boolean(input.reminderEnabled)
+  if (has('lastPasswordChangeAt')) out.lastPasswordChangeAt = input.lastPasswordChangeAt
+  if (has('snoozedUntil')) out.snoozedUntil = input.snoozedUntil
+  if (has('archivedAt')) out.archivedAt = input.archivedAt
+  if (has('lastChangeMethod')) out.lastChangeMethod = input.lastChangeMethod
+  if (has('lastChangeStatus')) out.lastChangeStatus = input.lastChangeStatus
+  if (has('lastChangeError')) out.lastChangeError = input.lastChangeError
+  return out
 }
 
 /**
  * Makes a link we are willing to open. Only http and https: a saved "javascript:" address
  * must never become a clickable link. A bare "example.com" is treated as https.
  */
+/** Convert a stored entry back into form input (only defined keys pass through). */
+export function toEntryInput(entry: Entry): EntryInput {
+  const out: EntryInput = {
+    title: entry.title,
+    username: entry.username,
+    url: entry.url,
+    password: entry.password,
+    notes: entry.notes,
+    tags: [...entry.tags],
+    generator: entry.generator,
+  }
+  if (entry.category !== undefined) out.category = entry.category
+  if (entry.favorite !== undefined) out.favorite = entry.favorite
+  if (entry.rotation !== undefined) out.rotation = { every: entry.rotation.every, unit: entry.rotation.unit }
+  if (entry.email !== undefined) out.email = entry.email
+  if (entry.application !== undefined) out.application = entry.application
+  if (entry.icon !== undefined) out.icon = entry.icon
+  if (entry.accountStatus !== undefined) out.accountStatus = entry.accountStatus
+  if (entry.automationEnabled !== undefined) out.automationEnabled = entry.automationEnabled
+  if (entry.automationMode !== undefined) out.automationMode = entry.automationMode
+  if (entry.requireConfirmation !== undefined) out.requireConfirmation = entry.requireConfirmation
+  if (entry.reminderEnabled !== undefined) out.reminderEnabled = entry.reminderEnabled
+  if (entry.lastPasswordChangeAt !== undefined) out.lastPasswordChangeAt = entry.lastPasswordChangeAt
+  if (entry.snoozedUntil !== undefined) out.snoozedUntil = entry.snoozedUntil
+  if (entry.archivedAt !== undefined) out.archivedAt = entry.archivedAt
+  if (entry.lastChangeMethod !== undefined) out.lastChangeMethod = entry.lastChangeMethod
+  if (entry.lastChangeStatus !== undefined) out.lastChangeStatus = entry.lastChangeStatus
+  if (entry.lastChangeError !== undefined) out.lastChangeError = entry.lastChangeError
+  return out
+}
+
+export function passwordSetAt(e: Entry): number {
+  return e.lastPasswordChangeAt ?? e.history[0]?.replacedAt ?? e.createdAt
+}
+
 export function safeHttpUrl(text: string): string | null {
   const trimmed = text.trim()
   if (!trimmed) return null
@@ -257,6 +292,10 @@ export function parseEntry(raw: unknown): Entry {
   if (r.favorite === true) entry.favorite = true
   if (typeof r.lastAccessedAt === 'number' && Number.isFinite(r.lastAccessedAt)) entry.lastAccessedAt = r.lastAccessedAt
   if (r.rotation !== undefined) entry.rotation = parseRotation(r.rotation)
+  else if (typeof r.reminderIntervalDays === 'number' && Number.isInteger(r.reminderIntervalDays) && r.reminderIntervalDays >= 1 && r.reminderIntervalDays <= 3650) {
+    const base = typeof r.lastPasswordChangeAt === 'number' ? r.lastPasswordChangeAt : (typeof r.updatedAt === 'number' ? r.updatedAt : 0)
+    entry.rotation = { every: r.reminderIntervalDays, unit: 'day', lastRotatedAt: base }
+  }
   if (r.deletedAt !== undefined) entry.deletedAt = num(r, 'deletedAt')
   if (typeof r.email === 'string' && r.email.length <= LIMITS.email) entry.email = r.email
   if (typeof r.application === 'string' && r.application.length <= LIMITS.application) entry.application = r.application

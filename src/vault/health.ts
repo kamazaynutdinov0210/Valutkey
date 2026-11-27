@@ -1,6 +1,6 @@
-﻿import { rateGenerated, strengthFromBits } from '../generator'
+﻿import { type Strength } from '../generator/strength'
 import { rotationStatus } from '../reminders/schedule'
-import { safeHttpUrl, type Entry } from './entry'
+import { safeHttpUrl, passwordSetAt, type Entry } from './entry'
 
 export interface HealthIssue {
   id: string
@@ -19,6 +19,7 @@ export interface HealthReport {
   total: number
   strong: number
   weak: number
+  pending: number
   reused: number
   old: number
   needsAttention: number
@@ -26,7 +27,7 @@ export interface HealthReport {
   insecureUrls: number
   score: number
   formula: string
-  reusedGroups: { passwordPreview: string; entryIds: string[]; titles: string[] }[]
+  reusedGroups: { entryIds: string[]; titles: string[] }[]
   weakEntries: EntryHealth[]
   suggestions: { entryId: string; title: string; text: string }[]
 }
@@ -35,12 +36,8 @@ const WEAK_LEVEL_MAX = 1 // Very weak, Weak
 const OLD_DAYS = 180
 const DAY = 86_400_000
 
-function passwordStrength(entry: Entry) {
-  const bits = rateGenerated(entry.generator).bits
-  return strengthFromBits(bits)
-}
-
-export function analyzeVaultHealth(entries: Entry[], now = Date.now()): HealthReport {
+export function analyzeVaultHealth(entries: Entry[], now = Date.now(), ratings?: ReadonlyMap<string, Strength>): HealthReport {
+  const ratingMap = ratings ?? new Map<string, Strength>()
   const live = entries.filter((e) => e.deletedAt === undefined)
   const byPassword = new Map<string, Entry[]>()
   for (const e of live) {
@@ -51,16 +48,17 @@ export function analyzeVaultHealth(entries: Entry[], now = Date.now()): HealthRe
   }
   const reusedSet = new Set<string>()
   const reusedGroups: HealthReport['reusedGroups'] = []
-  for (const [pw, list] of byPassword) {
+  for (const [, list] of byPassword) {
     if (list.length > 1) {
       for (const e of list) reusedSet.add(e.id)
-      reusedGroups.push({ passwordPreview: `${pw.slice(0, 1)}•••`, entryIds: list.map((e) => e.id), titles: list.map((e) => e.title) })
+      reusedGroups.push({ entryIds: list.map((e) => e.id), titles: list.map((e) => e.title) })
     }
   }
 
   const weakEntries: EntryHealth[] = []
   let strong = 0
   let weak = 0
+  let pending = 0
   let old = 0
   let missingUsername = 0
   let insecureUrls = 0
@@ -69,8 +67,10 @@ export function analyzeVaultHealth(entries: Entry[], now = Date.now()): HealthRe
   for (const entry of live) {
     const issues: HealthIssue[] = []
     let impact = 0
-    const s = passwordStrength(entry)
-    if (s.level <= WEAK_LEVEL_MAX) {
+    const rating = ratingMap.get(entry.id)
+    if (rating === undefined) {
+      pending++
+    } else if (rating.level <= WEAK_LEVEL_MAX) {
       weak++
       issues.push({ id: 'weak', label: 'Weak password', severity: 'high' })
       impact += 20
@@ -87,7 +87,7 @@ export function analyzeVaultHealth(entries: Entry[], now = Date.now()): HealthRe
       issues.push({ id: 'short', label: 'Password is shorter than 12 characters', severity: 'medium' })
       impact += 8
     }
-    const ageDays = (now - (entry.updatedAt || entry.createdAt)) / DAY
+    const ageDays = (now - passwordSetAt(entry)) / DAY
     if (ageDays > OLD_DAYS) {
       old++
       issues.push({ id: 'old', label: `Not changed in about ${Math.floor(ageDays)} days`, severity: 'medium' })
@@ -132,6 +132,7 @@ export function analyzeVaultHealth(entries: Entry[], now = Date.now()): HealthRe
     total: live.length,
     strong,
     weak,
+    pending,
     reused: reusedSet.size,
     old,
     needsAttention: weakEntries.length,

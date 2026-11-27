@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import type { Entry } from '../../vault/entry'
+import { safeHttpUrl } from '../../vault/entry'
+import type { Entry, EntryInput } from '../../vault/entry'
 import { buildApplicationGroups, isDueSoon, isOverdue } from '../../vault/applications'
 import { Card, Screen, Toggle } from '../components'
 import type { VaultApi } from '../useVault'
@@ -43,37 +44,10 @@ export function Applications({ vault }: Props) {
     }
   }, [vault.entries])
 
-  const updateEntry = async (entry: Entry, patch: Partial<Entry>) => {
+  const updateEntry = async (entry: Entry, patch: Partial<EntryInput>) => {
     setBusyId(entry.id)
     try {
-      await vault.update(entry.id, {
-        title: entry.title,
-        username: entry.username,
-        url: entry.url,
-        password: entry.password,
-        notes: entry.notes,
-        tags: entry.tags,
-        category: entry.category,
-        favorite: patch.favorite ?? entry.favorite,
-        generator: entry.generator,
-        rotation: entry.rotation ? { every: entry.rotation.every, unit: entry.rotation.unit } : undefined,
-        email: patch.email ?? entry.email,
-        application: patch.application ?? entry.application,
-        icon: patch.icon ?? entry.icon,
-        accountStatus: patch.accountStatus ?? entry.accountStatus,
-        automationEnabled: patch.automationEnabled ?? entry.automationEnabled,
-        automationMode: patch.automationMode ?? entry.automationMode,
-        requireConfirmation: patch.requireConfirmation ?? entry.requireConfirmation,
-        reminderEnabled: patch.reminderEnabled ?? entry.reminderEnabled,
-        lastPasswordChangeAt: patch.lastPasswordChangeAt ?? entry.lastPasswordChangeAt,
-        nextPasswordChangeAt: patch.nextPasswordChangeAt ?? entry.nextPasswordChangeAt,
-        reminderIntervalDays: patch.reminderIntervalDays ?? entry.reminderIntervalDays,
-        snoozedUntil: patch.snoozedUntil ?? entry.snoozedUntil,
-        archivedAt: Object.prototype.hasOwnProperty.call(patch, 'archivedAt') ? patch.archivedAt : entry.archivedAt,
-        lastChangeMethod: patch.lastChangeMethod ?? entry.lastChangeMethod,
-        lastChangeStatus: patch.lastChangeStatus ?? entry.lastChangeStatus,
-        lastChangeError: patch.lastChangeError ?? entry.lastChangeError,
-      })
+      await vault.patch(entry.id, patch)
       showToast('Saved.')
     } catch {
       showToast('Could not save. Try again.')
@@ -111,33 +85,13 @@ export function Applications({ vault }: Props) {
     if (!changeTarget || !newPassword) return
     setBusyId(changeTarget.id)
     try {
-      await vault.update(changeTarget.id, {
-        title: changeTarget.title,
-        username: changeTarget.username,
-        url: changeTarget.url,
-        password: newPassword,
-        notes: changeTarget.notes,
-        tags: changeTarget.tags,
-        category: changeTarget.category,
-        favorite: changeTarget.favorite,
-        generator: changeTarget.generator,
-        rotation: changeTarget.rotation ? { every: changeTarget.rotation.every, unit: changeTarget.rotation.unit } : undefined,
-        email: changeTarget.email,
-        application: changeTarget.application,
-        icon: changeTarget.icon,
-        accountStatus: changeTarget.accountStatus,
-        automationEnabled: changeTarget.automationEnabled,
-        automationMode: changeTarget.automationMode,
-        requireConfirmation: changeTarget.requireConfirmation,
-        reminderEnabled: changeTarget.reminderEnabled,
-        lastPasswordChangeAt: Date.now(),
-        nextPasswordChangeAt: changeTarget.reminderIntervalDays ? Date.now() + changeTarget.reminderIntervalDays * 86400000 : changeTarget.nextPasswordChangeAt,
-        reminderIntervalDays: changeTarget.reminderIntervalDays,
-        snoozedUntil: undefined,
-        archivedAt: changeTarget.archivedAt,
+      await vault.rotate(changeTarget.id, newPassword)
+      await vault.patch(changeTarget.id, {
         lastChangeMethod: 'manual',
         lastChangeStatus: 'success',
         lastChangeError: undefined,
+        reminderEnabled: changeTarget.reminderEnabled,
+        snoozedUntil: undefined,
       })
       showToast('Password updated and recorded.')
       setChangeTarget(null)
@@ -273,11 +227,14 @@ export function Applications({ vault }: Props) {
             <p className="mt-1 text-sm text-[rgb(var(--vk-text-muted))]">
               This only updates VaultKey after you confirm the new password was accepted by the provider. Opening the provider page does not mean it changed.
             </p>
-            {changeTarget.url && (
-              <a href={changeTarget.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm text-[rgb(var(--vk-accent))] underline">
-                Open provider page
-              </a>
-            )}
+            {(() => {
+              const link = safeHttpUrl(changeTarget.url)
+              return link ? (
+                <a href={link} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm text-[rgb(var(--vk-accent))] underline">
+                  Open provider page
+                </a>
+              ) : null
+            })()}
             <label className="mt-3 flex flex-col gap-1 text-sm font-medium">
               Confirmed new password
               <input

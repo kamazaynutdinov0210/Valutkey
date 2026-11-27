@@ -6,6 +6,7 @@ import { parseEntry } from '../vault/entry'
 import type { RecordStorage } from '../vault/storage'
 import { buildVaultFile, openManifest, parseVaultFile, SyncError } from './file'
 import { emptyStats, mergeEntries, type MergeStats, type Versioned } from './merge'
+import { mergeHeaders } from './headerMerge'
 
 /** Kept on this device only. */
 export interface SyncStateData {
@@ -36,7 +37,7 @@ export interface SyncDeps {
 
 export type MergeOutcome =
   | { status: 'older'; fileRevision: number; knownRevision: number }
-  | { status: 'merged'; stats: MergeStats; damaged: number; headerAdopted: boolean; changedHere: boolean }
+  | { status: 'merged'; stats: MergeStats; damaged: number; headerAdopted: boolean; passwordAdopted: boolean; recoveryAdopted: boolean; changedHere: boolean }
 
 export function createSyncService(deps: SyncDeps) {
   const now = deps.now ?? Date.now
@@ -108,15 +109,29 @@ export function createSyncService(deps: SyncDeps) {
     if (toWrite.length) await deps.records.putMany(toWrite)
 
     let headerAdopted = false
-    if (manifest.headerChangedAt > (header.changedAt ?? 0)) {
+    let passwordAdopted = false
+    let recoveryAdopted = false
+    const mergeResult = mergeHeaders(header, file.header)
+    if (mergeResult.passwordFromRemote) {
       assertHeader(file.header)
-      // The master password changed on another device. Refuse a silent KDF downgrade.
       assertAdoptsKdfParams(file.header.kdf, header.kdf)
-      await deps.adoptHeader(file.header) // the master password was changed on another device
+      passwordAdopted = true
+    }
+    passwordAdopted = mergeResult.passwordFromRemote
+    recoveryAdopted = mergeResult.recoveryFromRemote
+    if (JSON.stringify(mergeResult.header) !== JSON.stringify(header)) {
+      if (passwordAdopted) {
+        assertHeader(file.header)
+        assertAdoptsKdfParams(file.header.kdf, header.kdf)
+      }
+      await deps.adoptHeader(mergeResult.header)
       headerAdopted = true
+    } else {
+      passwordAdopted = false
+      recoveryAdopted = false
     }
     await deps.state.save({ ...state, revision: Math.max(state.revision, manifest.revision) })
-    return { status: 'merged', stats, damaged: remote.unreadable.length, headerAdopted, changedHere: toWrite.length > 0 || headerAdopted }
+    return { status: 'merged', stats, damaged: remote.unreadable.length, headerAdopted, passwordAdopted, recoveryAdopted, changedHere: toWrite.length > 0 || headerAdopted }
   }
 
   return {
@@ -142,7 +157,7 @@ export function createSyncService(deps: SyncDeps) {
      */
     async syncWith(target: SyncTarget, options: { acceptOlder?: boolean } = {}): Promise<MergeOutcome> {
       const text = await target.read()
-      let outcome: MergeOutcome = { status: 'merged', stats: emptyStats(), damaged: 0, headerAdopted: false, changedHere: false }
+      let outcome: MergeOutcome = { status: 'merged', stats: emptyStats(), damaged: 0, headerAdopted: false, passwordAdopted: false, recoveryAdopted: false, changedHere: false }
       if (text !== null && text.trim() !== '') {
         const merged = await mergeText(text, options)
         if (merged.status === 'older') return merged // nothing is written until the person confirms

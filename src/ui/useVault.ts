@@ -64,6 +64,11 @@ export function useVault() {
       setEntries(need().list())
       return entry
     },
+    async patch(id: string, changes: Partial<EntryInput>): Promise<Entry> {
+      const entry = await need().patch(id, changes)
+      setEntries(need().list())
+      return entry
+    },
     async rotate(id: string, newPassword: string): Promise<Entry> {
       const entry = await need().rotate(id, newPassword)
       setEntries(need().list())

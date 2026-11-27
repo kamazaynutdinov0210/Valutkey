@@ -21,7 +21,9 @@ export interface VaultHeader {
   formatVersion: 1
   vaultId: string // random UUID, bound into every ciphertext as AAD
   kdf: KdfParams
-  changedAt?: number // when the master password last changed (ms); older vaults have none
+  changedAt?: number // legacy combined timestamp; max of the two below
+  passwordChangedAt?: number
+  recoveryChangedAt?: number
   verifier: string // base64url; HKDF(argon2 output, "auth"): can't decrypt anything
   wrapped: {
     password: Sealed // the Vault Key, encrypted under the password-derived key

@@ -29,8 +29,8 @@ export interface DashboardData {
  * Builds the vault dashboard from real, already-decrypted entries. Every number comes from stored
  * data; nothing is fabricated. `lastBackupAt` is a non-secret local timestamp (null if never saved).
  */
-export function buildDashboard(entries: Entry[], now: number = Date.now(), lastBackupAt: number | null = null): DashboardData {
-  const health = analyzeVaultHealth(entries, now)
+export function buildDashboard(entries: Entry[], now: number = Date.now(), lastBackupAt: number | null = null, healthReport?: ReturnType<typeof analyzeVaultHealth>): DashboardData {
+  const health = healthReport ?? analyzeVaultHealth(entries, now)
   const live = entries.filter((e) => e.deletedAt === undefined)
 
   const recentlyUpdated = [...live].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5)

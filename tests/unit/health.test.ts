@@ -27,7 +27,7 @@ describe('password health', () => {
     const r = analyzeVaultHealth([
       e({ id: 'a', password: 'same-password-12345', generator: pwGen }),
       e({ id: 'b', password: 'same-password-12345', generator: pwGen }),
-      e({ id: 'c', password: 'short', username: '', url: 'http://example.com', updatedAt: now - 200 * 86_400_000 }),
+      e({ id: 'c', password: 'short', username: '', url: 'http://example.com', createdAt: now - 200 * 86_400_000, updatedAt: now - 200 * 86_400_000 }),
     ], now)
     expect(r.reused).toBe(2)
     expect(r.missingUsername).toBe(1)

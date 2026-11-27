@@ -1,3 +1,4 @@
+import { rotationStatus, dueDate } from '../reminders/schedule'
 import type { Entry } from './entry'
 
 export type AppFilter = 'all' | 'active' | 'archived' | 'due' | 'overdue' | 'favorites' | 'auto-on' | 'auto-off'
@@ -8,12 +9,19 @@ export function appName(e: Entry): string {
 }
 
 export function isOverdue(e: Entry, now = Date.now()): boolean {
-  return Boolean(e.nextPasswordChangeAt && e.nextPasswordChangeAt < now)
+  if (!e.rotation) return false
+  if (e.reminderEnabled === false) return false
+  if (e.archivedAt !== undefined || e.deletedAt !== undefined) return false
+  const st = rotationStatus(e.rotation, now, { snoozedUntil: e.snoozedUntil })
+  return st.state === 'overdue'
 }
 
 export function isDueSoon(e: Entry, now = Date.now()): boolean {
-  if (!e.nextPasswordChangeAt) return false
-  return e.nextPasswordChangeAt >= now && e.nextPasswordChangeAt - now < 7 * 86400000
+  if (!e.rotation) return false
+  if (e.reminderEnabled === false) return false
+  if (e.archivedAt !== undefined || e.deletedAt !== undefined) return false
+  const st = rotationStatus(e.rotation, now, { snoozedUntil: e.snoozedUntil })
+  return st.state === 'soon'
 }
 
 export function isActive(e: Entry): boolean {
@@ -44,7 +52,11 @@ function matchesFilter(e: Entry, filter: AppFilter, now = Date.now()): boolean {
 function sortAccounts(accounts: Entry[], sort: AppSort): Entry[] {
   const copy = [...accounts]
   if (sort === 'lastChange') return copy.sort((a, b) => (b.lastPasswordChangeAt ?? 0) - (a.lastPasswordChangeAt ?? 0))
-  if (sort === 'nextChange') return copy.sort((a, b) => (a.nextPasswordChangeAt ?? Infinity) - (b.nextPasswordChangeAt ?? Infinity))
+  if (sort === 'nextChange') return copy.sort((a, b) => {
+    const da = a.rotation ? new Date(dueDate(a.rotation).y, dueDate(a.rotation).m - 1, dueDate(a.rotation).d).getTime() : Infinity
+    const db = b.rotation ? new Date(dueDate(b.rotation).y, dueDate(b.rotation).m - 1, dueDate(b.rotation).d).getTime() : Infinity
+    return da - db
+  })
   if (sort === 'status') return copy.sort((a, b) => (a.accountStatus ?? 'active').localeCompare(b.accountStatus ?? 'active'))
   return copy
 }
@@ -71,16 +83,9 @@ export function buildApplicationGroups(
     if (shown.length === 0) continue
     result.push([name, sortAccounts(shown, sort)])
   }
-  const groupKey = (g: [string, Entry[]], s: AppSort): number | string => {
-    if (s === 'name') return g[0]
-    if (s === 'lastChange') return -(g[1].reduce((m, e) => Math.max(m, e.lastPasswordChangeAt ?? 0), 0))
-    if (s === 'nextChange') return g[1].reduce((m, e) => Math.min(m, e.nextPasswordChangeAt ?? Infinity), Infinity)
-    return g[1][0]?.accountStatus ?? 'active'
-  }
   if (sort === 'name') result.sort((a, b) => a[0].localeCompare(b[0]))
   else if (sort === 'lastChange') result.sort((a, b) => (b[1].reduce((m, e) => Math.max(m, e.lastPasswordChangeAt ?? 0), 0)) - (a[1].reduce((m, e) => Math.max(m, e.lastPasswordChangeAt ?? 0), 0)))
-  else if (sort === 'nextChange') result.sort((a, b) => (a[1].reduce((m, e) => Math.min(m, e.nextPasswordChangeAt ?? Infinity), Infinity)) - (b[1].reduce((m, e) => Math.min(m, e.nextPasswordChangeAt ?? Infinity), Infinity)))
+  else if (sort === 'nextChange') result.sort((a, b) => (a[1].reduce((m, e) => Math.min(m, e.rotation ? new Date(dueDate(e.rotation).y, dueDate(e.rotation).m - 1, dueDate(e.rotation).d).getTime() : Infinity), Infinity)) - (b[1].reduce((m, e) => Math.min(m, e.rotation ? new Date(dueDate(e.rotation).y, dueDate(e.rotation).m - 1, dueDate(e.rotation).d).getTime() : Infinity), Infinity)))
   else if (sort === 'status') result.sort((a, b) => (a[1][0]?.accountStatus ?? 'active').localeCompare(b[1][0]?.accountStatus ?? 'active'))
-  void groupKey
   return result
 }

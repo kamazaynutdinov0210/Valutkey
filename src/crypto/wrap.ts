@@ -83,7 +83,9 @@ export async function createVault(
     const header: VaultHeader = {
       formatVersion: 1,
       vaultId,
-      changedAt: Date.now(),
+      changedAt: (Date.now()),
+      passwordChangedAt: (Date.now()),
+      recoveryChangedAt: (Date.now()),
       kdf,
       verifier: toB64(verifier),
       wrapped: {
@@ -119,9 +121,11 @@ async function rewrapPassword(
     const kdf = newKdfParams(costs)
     const { verifier, kek } = await deriveFromPassword(argon2, newPassword, kdf)
     const sealed: Sealed = await encrypt(kek, vkBytes, wrapAad(header.vaultId, 'password'))
+    const now = Date.now()
     const next: VaultHeader = {
       ...header,
-      changedAt: Date.now(),
+      changedAt: Math.max(now, header.recoveryChangedAt ?? header.changedAt ?? 0),
+      passwordChangedAt: now,
       kdf,
       verifier: toB64(verifier),
       wrapped: { ...header.wrapped, password: sealed },
@@ -169,7 +173,7 @@ export async function rotateRecoveryKey(
   try {
     const recoveryWrap = await encrypt(await recoveryKek(recovery.payload), vk, wrapAad(header.vaultId, 'recovery'))
     return {
-      header: { ...header, changedAt: Date.now(), wrapped: { ...header.wrapped, recovery: recoveryWrap } },
+      header: { ...header, changedAt: Math.max(Date.now(), header.passwordChangedAt ?? header.changedAt ?? 0), recoveryChangedAt: Date.now(), wrapped: { ...header.wrapped, recovery: recoveryWrap } },
       recoveryKey: recovery.text,
     }
   } finally {

@@ -53,9 +53,7 @@ describe('applications logic', () => {
 
   it('filters due and overdue', () => {
     const now = 1000000
-    const soon = now + 86400000
-    const past = now - 86400000
-    const entries = [makeEntry({ application: 'A', nextPasswordChangeAt: soon }), makeEntry({ application: 'B', nextPasswordChangeAt: past }), makeEntry({ application: 'C', nextPasswordChangeAt: now + 30 * 86400000 })]
+    const entries = [makeEntry({ application: 'A', rotation: { every: 5, unit: 'day', lastRotatedAt: now } }), makeEntry({ application: 'B', rotation: { every: 1, unit: 'day', lastRotatedAt: now - 2 * 86400000 } }), makeEntry({ application: 'C', rotation: { every: 30, unit: 'day', lastRotatedAt: now } })]
     expect(buildApplicationGroups(entries, 'due', '', 'name', now).map((g) => g[0])).toContain('A')
     expect(buildApplicationGroups(entries, 'overdue', '', 'name', now).map((g) => g[0])).toEqual(['B'])
   })
@@ -78,7 +76,7 @@ describe('applications logic', () => {
   })
 
   it('sorts by next change ascending', () => {
-    const entries = [makeEntry({ application: 'A', nextPasswordChangeAt: 20 }), makeEntry({ application: 'B', nextPasswordChangeAt: 10 })]
+    const entries = [makeEntry({ application: 'A', rotation: { every: 2, unit: 'day', lastRotatedAt: 0 } }), makeEntry({ application: 'B', rotation: { every: 1, unit: 'day', lastRotatedAt: 0 } })]
     expect(buildApplicationGroups(entries, 'all', '', 'nextChange').map((g) => g[0])).toEqual(['B', 'A'])
   })
 
@@ -94,9 +92,9 @@ describe('applications logic', () => {
 
   it('isOverdue and isDueSoon', () => {
     const now = 1000
-    const e1 = makeEntry({ nextPasswordChangeAt: 500 })
-    const e2 = makeEntry({ nextPasswordChangeAt: now + 1000 })
-    const e3 = makeEntry({ nextPasswordChangeAt: now + 100 * 86400000 })
+    const e1 = makeEntry({ rotation: { every: 1, unit: 'day', lastRotatedAt: now - 2 * 86400000 } })
+    const e2 = makeEntry({ rotation: { every: 1, unit: 'day', lastRotatedAt: now } })
+    const e3 = makeEntry({ rotation: { every: 100, unit: 'day', lastRotatedAt: now } })
     expect(isOverdue(e1, now)).toBe(true)
     expect(isOverdue(e2, now)).toBe(false)
     expect(isDueSoon(e2, now)).toBe(true)
