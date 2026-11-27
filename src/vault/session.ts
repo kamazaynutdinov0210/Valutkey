@@ -2,6 +2,7 @@ import type { Argon2Fn, KdfCosts, VaultHeader } from '../crypto/types'
 import { createVault, resetPasswordWithRecovery, unlockWithPassword, unlockWithRecovery } from '../crypto/wrap'
 import type { EncryptedRecord } from '../crypto/types'
 import type { HeaderStorage, RecordStorage, VaultReplacer } from './storage'
+import type { TabSyncMessage } from './tabSync'
 
 export type SessionState =
   | { status: 'loading' }
@@ -23,6 +24,7 @@ export interface SessionDeps {
   replacer?: VaultReplacer // atomic whole-vault replacement (new vault key, or replace from a file)
   scrubDeviceBindings?: () => Promise<void> // clear device-unlock/sync/hint state tied to the replaced vault
   costs?: KdfCosts // tests use cheaper settings; the app uses the default
+  tabSync?: { publish: (msg: TabSyncMessage) => void }
 }
 
 /**
@@ -62,6 +64,7 @@ export function createSession(deps: SessionDeps) {
       await deps.records?.clear() // no vault yet, so any stored records are leftovers from a failed restore
       await deps.storage.save(pending.header)
       set({ status: 'unlocked', header: pending.header, vaultKey: pending.vaultKey })
+      deps.tabSync?.publish({ type: 'vault-changed', vaultId: pending.header.vaultId })
     },
 
     /** After a restore: the records are already stored, so only the header is saved. */
@@ -69,6 +72,7 @@ export function createSession(deps: SessionDeps) {
       if (state.status !== 'no-vault') throw new Error('vault-exists')
       await deps.storage.save(header)
       set({ status: 'unlocked', header, vaultKey })
+      deps.tabSync?.publish({ type: 'vault-changed', vaultId: header.vaultId })
     },
 
     /** The master password was changed on another device; the Vault Key itself is unchanged. */
@@ -76,6 +80,7 @@ export function createSession(deps: SessionDeps) {
       if (state.status !== 'unlocked') throw new Error('not-unlocked')
       await deps.storage.save(header)
       set({ status: 'unlocked', header, vaultKey: state.vaultKey })
+      deps.tabSync?.publish({ type: 'header-changed', vaultId: header.vaultId })
     },
 
     /** Opens with a Vault Key obtained another way (biometric unlock). */
@@ -90,6 +95,7 @@ export function createSession(deps: SessionDeps) {
       await deps.replacer.replaceAll(next.header, next.records)
       await deps.scrubDeviceBindings?.().catch(() => undefined)
       set({ status: 'unlocked', header: next.header, vaultKey: next.vaultKey })
+      deps.tabSync?.publish({ type: 'vault-changed', vaultId: next.header.vaultId })
     },
 
     async unlock(password: string): Promise<void> {
@@ -105,10 +111,11 @@ export function createSession(deps: SessionDeps) {
       const vaultKey = await unlockWithRecovery(recoveryText, next)
       await deps.storage.save(next)
       set({ status: 'unlocked', header: next, vaultKey })
+      deps.tabSync?.publish({ type: 'header-changed', vaultId: next.vaultId })
     },
 
     lock(): void {
-      if (state.status === 'unlocked') set({ status: 'locked', header: state.header })
+      if (state.status === 'unlocked') { deps.tabSync?.publish({ type: 'locked', vaultId: state.header.vaultId }); set({ status: 'locked', header: state.header }) }
     },
   }
 }

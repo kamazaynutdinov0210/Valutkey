@@ -70,7 +70,7 @@ export function importCsv(text: string, existing: { title: string; username: str
     : 'Generic CSV'
   const errors: string[] = []
   if (!Object.values(mapping).includes('title') && !Object.values(mapping).includes('password')) errors.push('Could not confidently map required columns. Review the preview before importing.')
-  const existingKeys = new Set(existing.map((e) => `${e.title}\u0000${e.username}\u0000${e.url}`.toLowerCase()))
+  const existingKeys = new Set(existing.map((e) => `${e.title}\u0000${e.username}\u0000${safeHttpUrl(e.url) ?? e.url}`.toLowerCase()))
   const records = rows.slice(1).map((row, i) => {
     const rec: ImportRecord & { selected: boolean; duplicateOf?: string; errors: string[] } = { title: '', username: '', url: '', password: '', notes: '', tags: [], sourceLine: i + 2, selected: true, errors: [] }
     headers.forEach((h, idx) => {
