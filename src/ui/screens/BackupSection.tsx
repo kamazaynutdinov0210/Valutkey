@@ -6,6 +6,7 @@ import { chooseSyncFile, folderSyncSupported, forgetSyncFile, openSyncTarget, sy
 import { recordActivity } from '../../security/activityStore'
 import { Button, Card } from '../components'
 import { saveTextFile } from '../download'
+import { setLastBackupAt } from '../prefs'
 import { describeError } from '../messages'
 
 type Retry = { kind: 'file'; text: string } | { kind: 'sync' }
@@ -74,6 +75,7 @@ export function BackupSection({ sync, onChanged, vaultKey, vaultId }: { sync: Sy
     run('Saving backup…', async () => {
       if (!sync) return
       saveTextFile(`vaultkey-backup-${todayKey()}.vaultkey`, await sync.exportFile())
+      setLastBackupAt(Date.now())
       void recordActivity('backup-created', undefined, vaultKey, vaultId)
       setMessage('Backup saved. Keep it somewhere private: anyone who gets it can try to guess your master password.')
     })
@@ -104,6 +106,7 @@ export function BackupSection({ sync, onChanged, vaultKey, vaultId }: { sync: Sy
   const syncNow = () =>
     run('Syncing…', async () => {
       await runRetry({ kind: 'sync' }, false)
+      setLastBackupAt(Date.now())
     })
 
   const stop = () =>

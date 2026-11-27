@@ -5,7 +5,7 @@ import { createIdleLock } from '../../vault/idleLock'
 import { notificationPermission, shouldNotify, showDueNotification, todayKey } from '../../reminders/notify'
 import { dueEntries } from '../../reminders/schedule'
 import { lockVault } from '../lock'
-import { getAutoLockMinutes, getBackgroundEnabled, getLastNotifiedDay, getNotifyEnabled, setLastNotifiedDay } from '../prefs'
+import { getAutoLockMinutes, getBackgroundEnabled, getLastNotifiedDay, getNotifyEnabled, setLastBackupAt, setLastNotifiedDay } from '../prefs'
 import { useSessionState } from '../hooks'
 import { Generator } from '../screens/Generator'
 import { Reminders } from '../screens/Reminders'
@@ -54,6 +54,7 @@ export function Shell() {
       const target = await openSyncTarget(false).catch(() => null)
       if (!target || cancelled) return
       const outcome = await sync.syncWith(target).catch(() => null)
+      if (outcome?.status === 'merged') setLastBackupAt(Date.now())
       if (outcome?.status === 'merged' && outcome.changedHere && !cancelled) await reload.current()
     })()
     return () => {
