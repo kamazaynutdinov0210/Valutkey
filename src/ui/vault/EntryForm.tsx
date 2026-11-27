@@ -28,6 +28,11 @@ export function EntryForm({ vault, entry, onCancel, onSaved }: Props) {
   const [every, setEvery] = useState(String(entry?.rotation?.every ?? 3))
   const [unit, setUnit] = useState<RotationUnit>(entry?.rotation?.unit ?? 'month')
   const [showPassword, setShowPassword] = useState(false)
+  const [showAccount, setShowAccount] = useState(Boolean(entry?.application || entry?.email || entry?.accountStatus || entry?.icon))
+  const [email, setEmail] = useState(entry?.email ?? '')
+  const [application, setApplication] = useState(entry?.application ?? '')
+  const [accountStatus, setAccountStatus] = useState<'active' | 'inactive'>(entry?.accountStatus ?? 'active')
+  const [icon, setIcon] = useState(entry?.icon ?? '')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const strength = useStrength(password, [title, username].filter(Boolean).join('|'))
@@ -40,7 +45,7 @@ export function EntryForm({ vault, entry, onCancel, onSaved }: Props) {
     setBusy(true); setError('')
     try {
       const rotation = remind ? { every: Number(every), unit } : undefined
-      const input = { title, username, url, password, notes, tags: parseTagText(tagText), generator, rotation, category: category.trim() || undefined, favorite: entry?.favorite }
+      const input = { title, username, url, password, notes, tags: parseTagText(tagText), generator, rotation, category: category.trim() || undefined, favorite: entry?.favorite, email: email.trim() || undefined, application: application.trim() || undefined, accountStatus, icon: icon.trim() || undefined }
       onSaved(entry ? await vault.update(entry.id, input) : await vault.create(input))
     } catch (e) {
       setError(e instanceof EntryError ? e.message : 'Couldn’t save. Please try again.')
@@ -96,6 +101,21 @@ export function EntryForm({ vault, entry, onCancel, onSaved }: Props) {
           <Field label="Category" hint="Optional, like Banking or Work." value={category} onChange={(e) => setCategory(e.target.value)} autoComplete="off" />
           <Field label="Tags" hint="Separate with commas, like: work, banking." value={tagText} onChange={(e) => setTagText(e.target.value)} autoComplete="off" />
         </Card>
+
+        <details open={showAccount} onToggle={(e) => setShowAccount((e.target as HTMLDetailsElement).open)} className="rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-3">
+          <summary className="min-h-11 cursor-pointer py-1 font-semibold">Account details</summary>
+          <div className="flex flex-col gap-3 pt-2">
+            <Field label="Application" hint="Optional grouping name." value={application} onChange={(e) => setApplication(e.target.value)} autoComplete="off" list="app-list" />
+            <datalist id="app-list">{[...new Set(vault.entries.map((e) => e.application).filter(Boolean))].map((a) => <option key={a} value={a!} />)}</datalist>
+            <Field label="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
+            <label className="flex flex-col gap-1"><span className="font-medium">Account status</span>
+              <select className="min-h-11 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] px-3 text-base text-[rgb(var(--vk-text))] shadow-sm" value={accountStatus} onChange={(e) => setAccountStatus(e.target.value as 'active' | 'inactive')}>
+                <option value="active">Active</option><option value="inactive">Inactive</option>
+              </select>
+            </label>
+            <Field label="Icon (emoji)" value={icon} onChange={(e) => setIcon(e.target.value)} autoComplete="off" />
+          </div>
+        </details>
 
         {error && <p role="alert" className="font-medium text-red-800 dark:text-red-300">{error}</p>}
         <div className="flex flex-wrap gap-2">
