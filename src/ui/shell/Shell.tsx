@@ -31,6 +31,25 @@ const NAV_GROUPS: { title: string; ids: Tab[] }[] = [
   { title: 'SYSTEM', ids: ['settings'] },
 ]
 
+function TabIcon({ id }: { id: Tab }) {
+  const stroke = 'currentColor'
+  const common = { fill: 'none', stroke, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true, focusable: false }
+  switch (id) {
+    case 'vault':
+      return (<svg width="22" height="22" viewBox="0 0 24 24" className="shrink-0" {...common}><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>)
+    case 'dashboard':
+      return (<svg width="22" height="22" viewBox="0 0 24 24" className="shrink-0" {...common}><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /></svg>)
+    case 'reminders':
+      return (<svg width="22" height="22" viewBox="0 0 24 24" className="shrink-0" {...common}><path d="M12 8a2 2 0 0 0-2 2v5l-2 2h16l-2-2v-5a2 2 0 0 0-2-2z" /><path d="M18 21a2.5 2.5 0 0 1-5 0" /></svg>)
+    case 'generator':
+      return (<svg width="22" height="22" viewBox="0 0 24 24" className="shrink-0" {...common}><circle cx="7" cy="15" r="5" /><path d="M11.5 11.5 17 6" /><path d="M14 4l4 4" /></svg>)
+    case 'applications':
+      return (<svg width="22" height="22" viewBox="0 0 24 24" className="shrink-0" {...common}><rect x="3" y="3" width="8" height="8" rx="1.5" /><rect x="13" y="3" width="8" height="8" rx="1.5" /><rect x="13" y="13" width="8" height="8" rx="1.5" /><rect x="3" y="13" width="8" height="8" rx="1.5" /></svg>)
+    case 'settings':
+      return (<svg width="22" height="22" viewBox="0 0 24 24" className="shrink-0" {...common}><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M13 13l2.1 2.1M19.1 4.9 17 7M10 10l2.1 2.1" /></svg>)
+  }
+}
+
 export function Shell() {
   const [tab, setTab] = useState<Tab>('vault')
   const [focusEntryId, setFocusEntryId] = useState<string | undefined>(undefined)
@@ -150,20 +169,19 @@ export function Shell() {
               type="button"
               aria-current={tab === t.id ? 'page' : undefined}
               onClick={() => setTab(t.id)}
-              className={`flex min-h-14 flex-1 items-center justify-center gap-2 rounded-none text-sm font-semibold transition-all duration-150 ${
+              aria-label={t.label}
+              className={`relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-none py-2 text-[11px] font-semibold transition-all duration-150 ${
                 tab === t.id
                   ? 'bg-[rgb(var(--vk-accent-soft))] text-[rgb(var(--vk-accent))]'
                   : 'text-[rgb(var(--vk-text-muted))] hover:bg-[rgb(var(--vk-surface-2))]'
               }`}
             >
-              {t.label}
+              <TabIcon id={t.id} />
+              <span className="max-w-full truncate text-[11px] font-semibold leading-tight">{t.label}</span>
               {t.id === 'reminders' && dueCount > 0 && (
-                <>
-                  <span aria-hidden="true" className="ml-2 min-w-6 rounded-full bg-red-800 px-2 py-0.5 text-center text-xs font-bold text-white">
-                    {dueCount}
-                  </span>
-                  <span className="sr-only">, {dueCount} due</span>
-                </>
+                <span aria-hidden="true" className="absolute right-2 top-1.5 min-w-6 rounded-full bg-red-800 px-2 py-0.5 text-center text-[10px] font-bold text-white">
+                  {dueCount}
+                </span>
               )}
             </button>
           ))}
