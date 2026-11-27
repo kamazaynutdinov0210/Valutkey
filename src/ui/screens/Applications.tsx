@@ -3,6 +3,7 @@ import { safeHttpUrl } from '../../vault/entry'
 import type { Entry, EntryInput } from '../../vault/entry'
 import { buildApplicationGroups, isDueSoon, isOverdue } from '../../vault/applications'
 import { Card, Screen, Toggle } from '../components'
+import { Dialog } from '../Dialog'
 import type { VaultApi } from '../useVault'
 
 interface Props { vault: VaultApi }
@@ -17,6 +18,7 @@ export function Applications({ vault }: Props) {
   const [sort, setSort] = useState<Sort>('name')
   const [query, setQuery] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<Entry | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [changeTarget, setChangeTarget] = useState<Entry | null>(null)
   const [newPassword, setNewPassword] = useState('')
@@ -63,7 +65,6 @@ export function Applications({ vault }: Props) {
     await updateEntry(entry, { archivedAt: undefined } as Partial<Entry>)
   }
   const permanentDelete = async (entry: Entry) => {
-    if (!window.confirm(`Permanently delete “${entry.title}”? This cannot be undone.`)) return
     setBusyId(entry.id)
     try {
       await vault.remove(entry.id)
@@ -72,6 +73,7 @@ export function Applications({ vault }: Props) {
       showToast('Could not delete. Try again.')
     } finally {
       setBusyId(null)
+      setConfirmDelete(null)
     }
   }
 
@@ -204,7 +206,7 @@ export function Applications({ vault }: Props) {
                   ) : (
                     <button type="button" disabled={busyId === e.id} onClick={() => void archive(e)} className="min-h-11 rounded-xl border border-[rgb(var(--vk-border))] px-3 text-sm font-medium text-[rgb(var(--vk-text))]">Archive</button>
                   )}
-                  <button type="button" disabled={busyId === e.id} onClick={() => void permanentDelete(e)} className="min-h-11 rounded-xl border border-red-700 px-3 text-sm font-medium text-red-800">
+                  <button type="button" disabled={busyId === e.id} onClick={() => setConfirmDelete(e)} className="min-h-11 rounded-xl border border-red-700 px-3 text-sm font-medium text-red-800">
                     Delete
                   </button>
                 </div>
@@ -255,6 +257,17 @@ export function Applications({ vault }: Props) {
           </div>
         </div>
       )}
+      <Dialog open={confirmDelete !== null} onClose={() => setConfirmDelete(null)} label="Confirm delete">
+        {confirmDelete && (
+          <div className="flex flex-col gap-3">
+            <p>Permanently delete “{confirmDelete.title}”? This cannot be undone.</p>
+            <div className="flex gap-2">
+              <button disabled={busyId === confirmDelete.id} onClick={() => void permanentDelete(confirmDelete)} className="min-h-11 rounded-xl bg-red-700 px-3 text-sm font-semibold text-white">Delete</button>
+              <button onClick={() => setConfirmDelete(null)} className="min-h-11 rounded-xl border border-[rgb(var(--vk-border))] px-3 text-sm font-medium">Cancel</button>
+            </div>
+          </div>
+        )}
+      </Dialog>
     </Screen>
   )
 }
