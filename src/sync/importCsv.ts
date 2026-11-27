@@ -43,17 +43,22 @@ const FIELD_ALIASES: Record<string, keyof ImportRecord> = {
   url: 'url', uri: 'url', 'login_uri': 'url', 'login uri': 'url', website: 'url',
   password: 'password', 'login_password': 'password', 'login password': 'password',
   notes: 'notes', note: 'notes', 'extra': 'notes', comments: 'notes',
-  tags: 'tags', folder: 'tags', type: 'tags',
+  tags: 'tags', folder: 'tags',
 }
 
 export function detectMapping(headers: string[]): Record<string, string> {
   const map: Record<string, string> = {}
+  const hasUsername = headers.some((h) => ['username','user','login_username','login username'].includes(h.trim().toLowerCase()))
   for (const h of headers) {
     const k = h.trim().toLowerCase()
+    if (k === 'email' && hasUsername) continue
     if (FIELD_ALIASES[k]) map[h] = FIELD_ALIASES[k]
   }
   return map
 }
+
+import { normalizeInput, safeHttpUrl } from '../vault/entry'
+import { defaultSettings } from '../generator'
 
 export function importCsv(text: string, existing: { title: string; username: string; url: string }[] = []): ImportPreview {
   const rows = parseCsv(text.replace(/^\uFEFF/, ''))
@@ -82,8 +87,18 @@ export function importCsv(text: string, existing: { title: string; username: str
     if (!rec.title.trim()) rec.title = rec.url.trim() || `Imported item ${i + 1}`
     if (rec.url && !/^https?:\/\//i.test(rec.url) && !/^[a-z][a-z0-9+.-]*:/i.test(rec.url)) rec.url = `https://${rec.url}`
     if (/^(javascript|data|vbscript):/i.test(rec.url.trim())) { rec.errors.push('Unsafe URL scheme removed.'); rec.url = '' }
-    const key = `${rec.title}\u0000${rec.username}\u0000${rec.url}`.toLowerCase()
+    // validate against the same rules as manual entry
+    try {
+      normalizeInput({ title: rec.title, username: rec.username, url: rec.url, password: rec.password, notes: rec.notes, tags: rec.tags, generator: defaultSettings('password') })
+    } catch (e) {
+      rec.errors.push(e instanceof Error ? e.message : 'Invalid row.')
+      rec.selected = false
+    }
+    // dedup within file
+    const normUrl = safeHttpUrl(rec.url) ?? rec.url
+    const key = `${rec.title}\u0000${rec.username}\u0000${normUrl}`.toLowerCase()
     if (existingKeys.has(key)) { rec.duplicateOf = 'Existing entry'; rec.selected = false }
+    existingKeys.add(key)
     if (!rec.password && !rec.username && !rec.notes) rec.errors.push('Row has little useful data.')
     return rec
   }).filter((r) => r.title || r.password || r.username)
