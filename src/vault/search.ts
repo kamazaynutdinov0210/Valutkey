@@ -6,6 +6,7 @@ export interface SearchOptions {
   sort?: SortKey
   favoritesOnly?: boolean
   category?: string
+  includeArchived?: boolean
 }
 
 /** Case-insensitive; every word typed must appear somewhere. Passwords are never searched. */
@@ -16,6 +17,7 @@ export function searchEntries(entries: Entry[], query: string, tag?: string, opt
   const sort = options.sort ?? 'title'
   const list = entries
     .filter((e) => e.deletedAt === undefined)
+    .filter((e) => options.includeArchived || e.archivedAt === undefined)
     .filter((e) => !options.favoritesOnly || e.favorite === true)
     .filter((e) => !wantedTag || e.tags.some((t) => t.toLowerCase() === wantedTag))
     .filter((e) => !wantedCat || (e.category ?? '').toLowerCase() === wantedCat)
@@ -33,7 +35,7 @@ export function searchEntries(entries: Entry[], query: string, tag?: string, opt
 export function allTags(entries: Entry[]): string[] {
   const byLower = new Map<string, string>()
   for (const e of entries) {
-    if (e.deletedAt !== undefined) continue
+    if (e.deletedAt !== undefined || e.archivedAt !== undefined) continue
     for (const t of e.tags) if (!byLower.has(t.toLowerCase())) byLower.set(t.toLowerCase(), t)
   }
   return [...byLower.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
