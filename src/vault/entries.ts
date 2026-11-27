@@ -162,7 +162,9 @@ export function createVaultService(deps: VaultServiceDeps) {
 
     async markAccessed(id: string): Promise<Entry> {
       const old = live(id)
-      const entry: Entry = { ...old, lastAccessedAt: now() }
+      const t = now()
+      if (old.lastAccessedAt !== undefined && t - old.lastAccessedAt < 60_000) return old
+      const entry: Entry = { ...old, lastAccessedAt: t }
       await persist(entry)
       return entry
     },
