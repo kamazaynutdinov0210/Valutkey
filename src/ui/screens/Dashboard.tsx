@@ -1,4 +1,5 @@
 import { getLastBackupAt } from '../prefs'
+import { useHealthReport } from '../useHealthReport'
 import { buildDashboard } from '../../vault/dashboard'
 import { describeDue } from '../../reminders/schedule'
 import { Button, Card, Screen } from '../components'
@@ -31,7 +32,8 @@ export function Dashboard({ vault, dueCount, onOpenVault, onHealth, onOpenEntry,
     )
   }
 
-  const data = buildDashboard(vault.entries, Date.now(), getLastBackupAt())
+  const { report: health } = useHealthReport(vault.entries)
+  const data = buildDashboard(vault.entries, Date.now(), getLastBackupAt(), health)
 
   return (
     <Screen title="Dashboard">

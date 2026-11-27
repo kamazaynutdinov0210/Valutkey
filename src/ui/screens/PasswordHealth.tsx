@@ -1,11 +1,12 @@
-﻿import { analyzeVaultHealth, type HealthReport } from '../../vault/health'
+﻿import { useHealthReport } from '../useHealthReport'
 import { Button, Card, Screen } from '../components'
 import type { Entry } from '../../vault/entry'
 
 export function PasswordHealth({ entries, onOpen, onBack }: { entries: Entry[]; onOpen: (id: string) => void; onBack: () => void }) {
-  const report: HealthReport = analyzeVaultHealth(entries)
+  const { report, pending } = useHealthReport(entries)
   return (
     <Screen title="Password Health">
+      {pending > 0 && <p className="text-sm text-[rgb(var(--vk-text-muted))]">Calculating… {pending} remaining</p>}
       <Button variant="secondary" onClick={onBack} className="self-start">Back to vault</Button>
       <Card className="bg-gradient-to-br from-emerald-50 to-[rgb(var(--vk-surface))] dark:from-[rgb(var(--vk-surface))] dark:to-[rgb(var(--vk-surface))]">
         <p className="text-sm font-medium text-[rgb(var(--vk-text-muted))]">Overall score</p>
