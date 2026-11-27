@@ -68,6 +68,56 @@ export const idbHeaderStorage: HeaderStorage = {
   },
 }
 
+export async function guardedPut(expectedVaultId: string, record: EncryptedRecord): Promise<void> {
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction([META, RECORDS], 'readwrite')
+    const metaStore = tx.objectStore(META)
+    const req = metaStore.get(HEADER_KEY)
+    req.onsuccess = () => {
+      const header = req.result as VaultHeader | undefined
+      if (!header || header.vaultId !== expectedVaultId) { reject(new StaleSessionError()); return }
+      tx.objectStore(RECORDS).put(record)
+    }
+    tx.oncomplete = () => { db.close(); resolve() }
+    tx.onerror = tx.onabort = () => { db.close(); reject(new Error('storage-unavailable')) }
+  })
+}
+
+export async function guardedPutMany(expectedVaultId: string, records: EncryptedRecord[]): Promise<void> {
+  if (records.length === 0) return
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction([META, RECORDS], 'readwrite')
+    const metaStore = tx.objectStore(META)
+    const req = metaStore.get(HEADER_KEY)
+    req.onsuccess = () => {
+      const header = req.result as VaultHeader | undefined
+      if (!header || header.vaultId !== expectedVaultId) { reject(new StaleSessionError()); return }
+      const store = tx.objectStore(RECORDS)
+      for (const r of records) store.put(r)
+    }
+    tx.oncomplete = () => { db.close(); resolve() }
+    tx.onerror = tx.onabort = () => { db.close(); reject(new Error('storage-unavailable')) }
+  })
+}
+
+export async function guardedSaveHeader(next: VaultHeader, expectedBase: VaultHeader): Promise<void> {
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(META, 'readwrite')
+    const store = tx.objectStore(META)
+    const req = store.get(HEADER_KEY)
+    req.onsuccess = () => {
+      const current = req.result as VaultHeader | undefined
+      if (!current || JSON.stringify(current) !== JSON.stringify(expectedBase)) { reject(new StaleSessionError()); return }
+      store.put(next, HEADER_KEY)
+    }
+    tx.oncomplete = () => { db.close(); resolve() }
+    tx.onerror = tx.onabort = () => { db.close(); reject(new Error('storage-unavailable')) }
+  })
+}
+
 export const idbRecordStorage: RecordStorage = {
   all: () => run<EncryptedRecord[]>(RECORDS, 'readonly', (s) => s.getAll()),
   put: async (record) => {

@@ -1,6 +1,7 @@
 ﻿import { openRecord, sealRecord } from '../crypto/records'
 import { LIMITS, normalizeInput, parseEntry, toEntryInput, EntryError, type Entry, type EntryInput, type HistoryItem } from './entry'
 import type { RecordStorage } from './storage'
+import { guardedPut } from './storage'
 
 export interface VaultServiceDeps {
   vaultKey: CryptoKey
@@ -20,7 +21,9 @@ export function createVaultService(deps: VaultServiceDeps) {
   const cache = new Map<string, Entry>()
 
   const persist = async (entry: Entry) => {
-    await deps.storage.put(await sealRecord(deps.vaultKey, deps.vaultId, entry.id, entry))
+    const record = await sealRecord(deps.vaultKey, deps.vaultId, entry.id, entry)
+    if (typeof indexedDB !== 'undefined') await guardedPut(deps.vaultId, record)
+    else await deps.storage.put(record)
     cache.set(entry.id, entry)
   }
   const live = (id: string): Entry => {
