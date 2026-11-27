@@ -3,7 +3,7 @@
 A private password manager and generator that runs in your browser as an installable app (PWA) on phone and desktop.
 Everything is encrypted on your device before it is saved. There is no account and no server: the host only delivers the app's files.
 
-**Status: 1.0 release candidate.** All automated tests pass (unit, browser, accessibility). It has **not** had an independent security audit.
+**Status: 1.0.0-rc.2.** All automated tests pass (289 unit + E2E). It has **not** had an independent security audit.
 Read [docs/REVIEW_NOTES.md](docs/REVIEW_NOTES.md) before relying on it for anything important.
 
 ## Features
