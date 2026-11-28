@@ -7,6 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 
 ### Security
 - Scoped npm override pins `workbox-build`'s transitive `glob` to the patched 14.0.6 line (and `minimatch` to 11.0.9), clearing the 4 moderate dev/build advisories without `npm audit fix --force` or direct dependency major upgrades.
+- Header changes now use an optimistic IndexedDB guard, preventing a stale tab from overwriting a newer password or recovery header.
 
 ## [1.0.0-rc.2] — 2026-11-28
 

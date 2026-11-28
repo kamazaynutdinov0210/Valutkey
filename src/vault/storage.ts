@@ -102,7 +102,9 @@ export async function guardedPutMany(expectedVaultId: string, records: Encrypted
   })
 }
 
-export async function guardedSaveHeader(next: VaultHeader, expectedBase: VaultHeader): Promise<void> {
+export type GuardedHeaderSaver = (next: VaultHeader, expectedBase: VaultHeader | null) => Promise<void>
+
+export async function guardedSaveHeader(next: VaultHeader, expectedBase: VaultHeader | null): Promise<void> {
   const db = await openDb()
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(META, 'readwrite')
@@ -110,7 +112,7 @@ export async function guardedSaveHeader(next: VaultHeader, expectedBase: VaultHe
     const req = store.get(HEADER_KEY)
     req.onsuccess = () => {
       const current = req.result as VaultHeader | undefined
-      if (!current || JSON.stringify(current) !== JSON.stringify(expectedBase)) { reject(new StaleSessionError()); return }
+      if (JSON.stringify(current ?? null) !== JSON.stringify(expectedBase)) { reject(new StaleSessionError()); return }
       store.put(next, HEADER_KEY)
     }
     tx.oncomplete = () => { db.close(); resolve() }

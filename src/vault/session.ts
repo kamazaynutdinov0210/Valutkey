@@ -1,7 +1,7 @@
 import type { Argon2Fn, KdfCosts, VaultHeader } from '../crypto/types'
 import { createVault, resetPasswordWithRecovery, unlockWithPassword, unlockWithRecovery } from '../crypto/wrap'
 import type { EncryptedRecord } from '../crypto/types'
-import type { HeaderStorage, RecordStorage, VaultReplacer } from './storage'
+import type { GuardedHeaderSaver, HeaderStorage, RecordStorage, VaultReplacer } from './storage'
 import type { TabSyncMessage } from './tabSync'
 
 export type SessionState =
@@ -20,6 +20,7 @@ export interface PendingVault {
 export interface SessionDeps {
   argon2: Argon2Fn
   storage: HeaderStorage
+  guardedSaveHeader?: GuardedHeaderSaver // optimistic header write; production injects the IDB implementation
   records?: RecordStorage // only used to remove leftovers when a brand-new vault is created
   replacer?: VaultReplacer // atomic whole-vault replacement (new vault key, or replace from a file)
   scrubDeviceBindings?: () => Promise<void> // clear device-unlock/sync/hint state tied to the replaced vault
@@ -42,6 +43,8 @@ export function createSession(deps: SessionDeps) {
     if (state.status !== 'locked') throw new Error('not-locked')
     return state.header
   }
+  const saveHeader = (next: VaultHeader, expectedBase: VaultHeader | null): Promise<void> =>
+    deps.guardedSaveHeader ? deps.guardedSaveHeader(next, expectedBase) : deps.storage.save(next)
 
   return {
     getState: (): SessionState => state,
@@ -78,7 +81,7 @@ export function createSession(deps: SessionDeps) {
     /** The master password was changed on another device; the Vault Key itself is unchanged. */
     async replaceHeader(header: VaultHeader): Promise<void> {
       if (state.status !== 'unlocked') throw new Error('not-unlocked')
-      await deps.storage.save(header)
+      await saveHeader(header, state.header)
       set({ status: 'unlocked', header, vaultKey: state.vaultKey })
       deps.tabSync?.publish({ type: 'header-changed', vaultId: header.vaultId })
     },
@@ -109,7 +112,7 @@ export function createSession(deps: SessionDeps) {
       const header = lockedHeader()
       const next = await resetPasswordWithRecovery(deps.argon2, header, recoveryText, newPassword, deps.costs)
       const vaultKey = await unlockWithRecovery(recoveryText, next)
-      await deps.storage.save(next)
+      await saveHeader(next, header)
       set({ status: 'unlocked', header: next, vaultKey })
       deps.tabSync?.publish({ type: 'header-changed', vaultId: next.vaultId })
     },

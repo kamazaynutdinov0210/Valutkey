@@ -3,6 +3,7 @@ import { argon2idRaw } from '../../src/crypto/argon2'
 import { openRecord, sealRecord } from '../../src/crypto/records'
 import type { VaultHeader } from '../../src/crypto/types'
 import { createSession } from '../../src/vault/session'
+import type { TabSyncMessage } from '../../src/vault/tabSync'
 import type { HeaderStorage } from '../../src/vault/storage'
 import { memoryRecords } from './memory'
 import { codeOf, TEST_COSTS } from './helpers'
@@ -164,6 +165,64 @@ describe('restore and sync support', () => {
       failed = true
     }
     expect(failed).toBe(true)
+  })
+
+  it('replaceHeader writes only when the stored header still matches the open one', async () => {
+    const storage = memoryStorage()
+    const published: TabSyncMessage[] = []
+    let guardedBase: VaultHeader | null = null
+    let failGuard = false
+    const session = createSession({
+      argon2: argon2idRaw,
+      storage,
+      costs: TEST_COSTS,
+      tabSync: { publish: (msg) => published.push(msg) },
+      guardedSaveHeader: async (next, base) => {
+        guardedBase = base
+        if (failGuard) throw new Error('stale-session')
+        await storage.save(next)
+      },
+    })
+    await session.init()
+    await session.commitVault(await session.prepareVault(PASSWORD))
+    const before = session.getState()
+    if (before.status !== 'unlocked') throw new Error('expected unlocked')
+    const next = { ...before.header, changedAt: 99 }
+
+    await session.replaceHeader(next)
+    expect(guardedBase).toEqual(before.header)
+    expect(published.at(-1)).toEqual({ type: 'header-changed', vaultId: next.vaultId })
+
+    const publishedCount = published.length
+    failGuard = true
+    await expect(session.replaceHeader({ ...next, changedAt: 100 })).rejects.toThrow('stale-session')
+    const afterFailure = session.getState()
+    if (afterFailure.status !== 'unlocked') throw new Error('expected unlocked')
+    expect(afterFailure.header).toEqual(next)
+    expect(published).toHaveLength(publishedCount)
+  })
+
+  it('guards the recovery reset against a header changed since unlock', async () => {
+    const storage = memoryStorage()
+    let guardedBase: VaultHeader | null = null
+    const session = createSession({
+      argon2: argon2idRaw,
+      storage,
+      costs: TEST_COSTS,
+      guardedSaveHeader: async (next, base) => {
+        guardedBase = base
+        await storage.save(next)
+      },
+    })
+    await session.init()
+    const pending = await session.prepareVault(PASSWORD)
+    await session.commitVault(pending)
+    session.lock()
+    const original = structuredClone(pending.header)
+
+    await session.resetWithRecovery(pending.recoveryKey, 'brand new long passphrase')
+    expect(guardedBase).toEqual(original)
+    expect(session.getState().status).toBe('unlocked')
   })
 
   it('creating a brand-new vault removes leftover records from a failed restore', async () => {

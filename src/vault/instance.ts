@@ -2,7 +2,7 @@ import { argon2Worker } from '../crypto/argon2Client'
 import { createSession } from './session'
 import { createTabSync } from './tabSync'
 import type { TabSyncMessage } from './tabSync'
-import { idbHeaderStorage, idbRecordStorage, idbVaultReplacer, writeMeta } from './storage'
+import { guardedSaveHeader, idbHeaderStorage, idbRecordStorage, idbVaultReplacer, writeMeta } from './storage'
 
 async function scrubDeviceBindings(): Promise<void> {
   await Promise.allSettled([
@@ -23,6 +23,7 @@ const tabSync = createTabSync((msg: TabSyncMessage) => {
 const sessionRef = createSession({
   argon2: argon2Worker,
   storage: idbHeaderStorage,
+  guardedSaveHeader,
   records: idbRecordStorage,
   replacer: idbVaultReplacer,
   scrubDeviceBindings,
