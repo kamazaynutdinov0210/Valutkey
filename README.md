@@ -93,6 +93,7 @@ docs/            architecture, threat model, review notes, user guide, milestone
 - [Threat model](docs/THREAT_MODEL.md): what it protects against and what it does not.
 - [Review notes](docs/REVIEW_NOTES.md): where to look first, assumptions, known limits.
 - [Internal security review](docs/INTERNAL_SECURITY_REVIEW.md): rc.2 read-only review, findings, and explicit non-audit status.
+- [Platform QA matrix](docs/PLATFORM_QA_MATRIX.md): what was simulated, what needs real devices and cloud providers.
 - [Milestones](docs/MILESTONES.md): how it was built.
 
 ## Security in one paragraph
