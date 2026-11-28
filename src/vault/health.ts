@@ -38,7 +38,7 @@ const DAY = 86_400_000
 
 export function analyzeVaultHealth(entries: Entry[], now = Date.now(), ratings?: ReadonlyMap<string, Strength>): HealthReport {
   const ratingMap = ratings ?? new Map<string, Strength>()
-  const live = entries.filter((e) => e.deletedAt === undefined)
+  const live = entries.filter((e) => e.deletedAt === undefined && e.archivedAt === undefined)
   const byPassword = new Map<string, Entry[]>()
   for (const e of live) {
     if (!e.password) continue

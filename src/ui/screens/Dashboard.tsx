@@ -17,30 +17,31 @@ function Stat({ label, value, tone = '' }: { label: string; value: number; tone?
 }
 
 export function Dashboard({ vault, dueCount, onOpenVault, onHealth, onOpenEntry, onReview }: { vault: VaultApi; dueCount: number; onOpenVault: () => void; onHealth: () => void; onOpenEntry: (id: string) => void; onReview: () => void }) {
+  const { report: health, pending } = useHealthReport(vault.entries)
+  const data = buildDashboard(vault.entries, Date.now(), getLastBackupAt(), health)
+
   if (vault.error) {
     return (
-      <Screen title="Dashboard">
+      <Screen title="Overview">
         <p role="alert">{vault.error}</p>
       </Screen>
     )
   }
   if (!vault.ready) {
     return (
-      <Screen title="Dashboard">
+      <Screen title="Overview">
         <p aria-busy="true">Opening your dashboard…</p>
       </Screen>
     )
   }
 
-  const { report: health } = useHealthReport(vault.entries)
-  const data = buildDashboard(vault.entries, Date.now(), getLastBackupAt(), health)
-
   return (
-    <Screen title="Dashboard">
+    <Screen title="Overview">
       <div className="flex flex-wrap gap-2">
         <Button onClick={onOpenVault} className="flex-1">Open vault</Button>
         <Button variant="secondary" onClick={onHealth}>Password health</Button>
       </div>
+      {pending > 0 && <p role="status" aria-live="polite" className="text-sm text-[rgb(var(--vk-text-muted))]">Calculating health… {pending} remaining</p>}
 
       <Card title="Security score" className="gap-2">
         <div className="flex items-end gap-3">

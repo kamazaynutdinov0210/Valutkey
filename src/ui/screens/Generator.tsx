@@ -47,7 +47,7 @@ export function Generator() {
               <li key={`${value}-${i}`} className="flex flex-wrap items-center gap-2 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-3">
                 <span className="min-w-0 flex-1 break-all font-mono">{showHistory[i] ? value : '••••••••••'}</span>
                 <Button variant="secondary" onClick={() => setShowHistory((s) => ({ ...s, [i]: !s[i] }))}>{showHistory[i] ? 'Hide' : 'Reveal'}</Button>
-                <Button variant="secondary" aria-label="Save to clipboard" onClick={() => void secretClipboard().copy(value).then(() => setNote('Copied. It will be cleared from your clipboard in 30 seconds.')).catch(() => setNote('Couldn’t copy. Select the text and copy it yourself.'))}>Copy</Button>
+                <Button variant="secondary" aria-label="Copy saved password" onClick={() => void secretClipboard().copy(value).then(() => setNote('Copied. It will be cleared from your clipboard in 30 seconds.')).catch(() => setNote('Couldn’t copy. Select the text and copy it yourself.'))}>Copy</Button>
               </li>
             ))}
           </ul>

@@ -26,8 +26,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'settings', label: 'Settings' },
 ]
 const NAV_GROUPS: { title: string; ids: Tab[] }[] = [
-  { title: 'WORKSPACE', ids: ['vault', 'generator', 'reminders'] },
-  { title: 'SECURITY', ids: ['dashboard', 'applications'] },
+  { title: 'WORKSPACE', ids: ['vault', 'dashboard', 'reminders', 'generator', 'applications'] },
   { title: 'SYSTEM', ids: ['settings'] },
 ]
 
@@ -169,8 +168,10 @@ export function Shell() {
               type="button"
               aria-current={tab === t.id ? 'page' : undefined}
               onClick={() => setTab(t.id)}
-              aria-label={t.label}
-              className={`relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-none py-2 text-[11px] font-semibold transition-all duration-150 ${
+              aria-label={t.id === 'reminders' && dueCount > 0 ? `${t.label}, ${dueCount} due` : t.label}
+              className={`relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-none px-1 text-[11px] font-semibold transition-all duration-150 ${
+                t.id === 'reminders' && dueCount > 0 ? 'pb-1 pt-6' : 'py-2'
+              } ${
                 tab === t.id
                   ? 'bg-[rgb(var(--vk-accent-soft))] text-[rgb(var(--vk-accent))]'
                   : 'text-[rgb(var(--vk-text-muted))] hover:bg-[rgb(var(--vk-surface-2))]'
@@ -179,7 +180,7 @@ export function Shell() {
               <TabIcon id={t.id} />
               <span className="max-w-full truncate text-[11px] font-semibold leading-tight">{t.label}</span>
               {t.id === 'reminders' && dueCount > 0 && (
-                <span aria-hidden="true" className="absolute right-2 top-1.5 min-w-6 rounded-full bg-red-800 px-2 py-0.5 text-center text-[10px] font-bold text-white">
+                <span aria-hidden="true" className="absolute left-1/2 top-0.5 min-w-5 -translate-x-1/2 rounded-full bg-red-800 px-1 text-center text-[10px] font-bold leading-5 text-white">
                   {dueCount}
                 </span>
               )}

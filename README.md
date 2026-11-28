@@ -3,7 +3,7 @@
 A private password manager and generator that runs in your browser as an installable app (PWA) on phone and desktop.
 Everything is encrypted on your device before it is saved. There is no account and no server: the host only delivers the app's files.
 
-**Status: 1.0.0-rc.2.** All automated tests pass (289 unit + E2E). It has **not** had an independent security audit.
+**Status: VaultKey 1.0.0-rc.2.** Automated checks pass at this revision (292 unit tests in 33 files; 80 browser tests on desktop and 360 px phone). It has **not** had an independent security audit and is not labelled production-ready.
 Read [docs/REVIEW_NOTES.md](docs/REVIEW_NOTES.md) before relying on it for anything important.
 
 ## Features
@@ -39,11 +39,13 @@ then open http://localhost:4173.
 | `npm run build` | Type-check and build to `dist/` |
 | `npm run preview` | Serve `dist/` with the real security headers |
 | `npm run lint` | ESLint (also forbids `console`, so secrets cannot be logged by accident) |
+| `npm run lint:actions` | Verifies that every GitHub Actions `uses:` reference is pinned to a commit SHA |
 | `npm run typecheck` | TypeScript for the app, service worker, and config |
 | `npm test` | Unit tests (Vitest) |
 | `npx playwright install chromium` | One-time browser download for the browser tests |
-| `npm run test:e2e` | Builds, serves, and runs the browser tests at desktop and 360 px phone size, including accessibility scans |
-| `npm run audit:prod` | Dependency audit of what ships to users |
+| `npm run test:e2e` | Builds, serves, and runs the browser tests at desktop and 360 px phone size, including WCAG 2.2 A/AA accessibility scans |
+| `npm run audit:prod` | Dependency audit of what ships to users (fails on high/critical) |
+| `npm audit` | Full audit including dev/build tooling (currently reports moderate dev-only advisories) |
 
 ## Deploy
 VaultKey is static files. Build, then upload `dist/`.
@@ -95,5 +97,6 @@ docs/            architecture, threat model, review notes, user guide, milestone
 ## Security in one paragraph
 Your master password is stretched with Argon2id (64 MiB, 3 passes) and split into two independent values: one verifies the password, the other unlocks a random
 256-bit vault key. That key encrypts every entry with AES-256-GCM, with each entry's id and the vault id bound in so entries cannot be moved or swapped. The vault key is also
-stored locked under a random 256-bit recovery key. The unlocked key is a non-extractable browser key held only in memory. Nothing is sent anywhere: the policy
-`connect-src 'self'` stops the app contacting any other site.
+stored locked under a random 256-bit recovery key. The unlocked key is a non-extractable browser key held only in memory. Vault data is never sent anywhere. The only
+external connection allowed by the policy is an optional, consent-gated 5-character SHA-1 prefix request to Have I Been Pwned for breach checking; no plaintext
+password or full hash leaves the browser. See [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md).

@@ -1,7 +1,7 @@
 ﻿import { openRecord, sealRecord } from '../crypto/records'
 import { LIMITS, normalizeInput, parseEntry, toEntryInput, EntryError, type Entry, type EntryInput, type HistoryItem } from './entry'
 import type { RecordStorage } from './storage'
-import { guardedPut } from './storage'
+import { guardedPut, guardedPutMany } from './storage'
 
 export interface VaultServiceDeps {
   vaultKey: CryptoKey
@@ -138,11 +138,14 @@ export function createVaultService(deps: VaultServiceDeps) {
         if (entry.lastPasswordChangeAt === undefined) entry.lastPasswordChangeAt = time
         return entry
       })
-      // validate all before persisting
+      // Validate and seal everything before touching storage. A failure leaves no partial import.
       for (const e of entries) {
         if (!e.title) throw new EntryError('Give this password a title.')
       }
-      for (const e of entries) await persist(e)
+      const records = await Promise.all(entries.map((e) => sealRecord(deps.vaultKey, deps.vaultId, e.id, e)))
+      if (typeof indexedDB !== 'undefined') await guardedPutMany(deps.vaultId, records)
+      else await deps.storage.putMany(records)
+      for (const e of entries) cache.set(e.id, e)
       return entries
     },
 

@@ -40,4 +40,15 @@ describe('password health', () => {
   it('gives 100 for empty vault', () => {
     expect(analyzeVaultHealth([], Date.now()).score).toBe(100)
   })
+
+  it('excludes archived and deleted records from the report', () => {
+    const now = Date.now()
+    const report = analyzeVaultHealth([
+      e({ id: 'archived', password: 'short', archivedAt: 1 }),
+      e({ id: 'deleted', password: 'short', deletedAt: 1 }),
+      e({ id: 'active', password: 'LongUniquePassword!123' }),
+    ], now)
+    expect(report.total).toBe(1)
+    expect(report.weakEntries.map((x) => x.entryId)).toEqual([])
+  })
 })

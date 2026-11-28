@@ -11,7 +11,9 @@ async function scan(page: Page, where: string, found: Map<string, string>) {
   // Let CSS transitions/animations (e.g. segmented control restyling) settle before scanning,
   // and move the pointer off any control so hover styles don't affect contrast measurements.
   await page.mouse.move(0, 0)
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished))).catch(() => {})
+  // Wait briefly for CSS transitions to settle. Awaiting every animation's `finished` promise
+  // hangs on intentionally infinite animations, so use a bounded settle wait instead.
+  await page.waitForTimeout(300)
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze()
   for (const v of violations) {
     for (const node of v.nodes) {

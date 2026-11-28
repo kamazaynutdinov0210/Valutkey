@@ -3,7 +3,7 @@
 Everything runs in the browser. There is no backend; a cloud folder only ever holds ciphertext.
 
 ## Layers
-- **ui/** React screens (Vault, Generator, Reminders, Settings). Never touches raw keys.
+- **ui/** React shell and screens (Overview, Vault, Reminders, Generator, Apps & accounts, Settings, plus the Vault's Password Health view). Never touches raw keys.
 - **vault/, reminders/, sync/, generator/, unlock/, tools/** plain TypeScript services (no React imports, easy to test).
 - **crypto/** the only code that calls `crypto.subtle` or the Argon2 WASM. Argon2 runs in a Web Worker.
 - **IndexedDB** stores ciphertext and the non-secret vault header.
@@ -70,7 +70,7 @@ Full type definitions land with M1/M3 in `src/vault/`.
 - `search.ts` case-insensitive, every word must match, searches title / username / website / notes / tags, never passwords.
 - `storage.ts` IndexedDB version 2 adds a `records` store (ciphertext only). Existing version 1 databases upgrade in place.
 - `ui/useVault.ts` keeps decrypted entries in the Shell, so they are dropped on lock. A damaged record is counted and skipped.
-- The hash tool lives in the Generator screen; the app still has exactly four screens.
+- The hash tool lives in the Generator screen. The current shell has six navigation destinations, listed in "Current navigation" below.
 
 ## M4 rotation reminders (`src/reminders/`)
 - `schedule.ts` pure calendar arithmetic on year/month/day, so daylight saving and time zones cannot shift a due date. Months clamp to the
@@ -79,7 +79,7 @@ Full type definitions land with M1/M3 in `src/vault/`.
 - `notify.ts` opt-in notification, at most one per day, with a generic message that never names an entry. Uses the service worker where required (Android).
 - The Vault tab shows a banner and the Reminders tab shows a count whenever something is due; this does not depend on notification permission.
 - Entry `rotation` = `{ every, unit, lastRotatedAt }`. A new password restarts the clock; renaming or changing only the interval does not.
-- Not in M4: notifications while the app is closed (they need background work in the service worker; planned for M5).
+- Closed-app notifications were added in M5 as an opt-in background reminder that stores only the next due date.
 
 ## M5 install, offline and updates (`src/pwa/`, `src/sw.ts`)
 - `sw.ts` precaches every built file (including the Argon2 worker, its WebAssembly and the typed-password dictionaries), serves the app shell for any
@@ -112,3 +112,31 @@ Full type definitions land with M1/M3 in `src/vault/`.
 - **Device unlock** (`device.ts`, `webauthn.ts`): a platform passkey with the WebAuthn PRF extension produces a secret only that authenticator can reproduce (after fingerprint, face or PIN).
   An HKDF of it encrypts the Vault Key; the result is stored on this device only (`meta.deviceUnlock`), tied to the vault id, never in backups or sync files.
   Turning it on needs the master password (to obtain the Vault Key) and a second passkey prompt (to prove it works). If the device cannot do PRF, nothing is saved and the option is not offered.
+
+## Current navigation (1.0.0-rc.2)
+
+`src/ui/shell/Shell.tsx` owns one `<nav>` element. A fixed bottom tab bar is used below 768 px; a sidebar is used from 768 px. Both present the same six destinations in the same order:
+
+`Vault → Overview → Reminders → Generator → Apps → Settings`
+
+Each mobile destination has an inline, decorative SVG icon (`aria-hidden`, `focusable=false`) above an 11 px short label. Buttons are at least 44 px tall, carry `aria-current="page"` when active, and keep the global `:focus-visible` outline. "Apps" is the short label for the "Applications & Accounts" screen. The reminder badge is centered above the icon when there is work due, and its count is included in the button's accessible name.
+
+## Health and Dashboard data flow
+
+- `src/vault/health.ts` computes a local heuristic score, reuse groups, weak/old/insecure entries and suggestions. Deleted and archived entries are excluded.
+- `src/ui/useHealthReport.ts` caches strength ratings in memory under a non-secret key of `entry.id : (lastPasswordChangeAt ?? updatedAt)`. Unchanged entries are not re-rated; editing a password creates a new key. Ratings are produced in small batches, and both the Password Health and Overview screens consume the same hook. The hook returns a `pending` count used for the "Calculating…" status.
+- `src/vault/dashboard.ts` accepts an already-computed health report and reuses it instead of recalculating strength data. `buildDashboard` also excludes deleted/archived records.
+- No plaintext password is ever part of a cache key, a log message, or an error.
+
+## Storage and bulk import
+
+- `src/vault/entries.ts` `createMany` normalizes and validates every row, seals all records, then writes them with one guarded bulk transaction (`guardedPutMany`) or one `putMany` call for the in-memory test storage. Cache entries are updated only after the write succeeds, so a failed batch leaves no partial import.
+- `src/ui/useVault.ts` exposes `createMany` and performs one React state update after the batch completes. `src/ui/screens/ImportSection.tsx` uses it instead of calling `create` in a loop; invalid rows are deselected and reported in the CSV preview and the final status note.
+- IndexedDB is opened per operation; connections are closed on transaction completion. Version 2 adds the `records` store and upgrades version 1 databases in place. `onversionchange`-driven stale-connection handling remains a documented limitation rather than a claim of connection pooling.
+
+## Synchronization and tab coordination
+
+- `src/sync/headerMerge.ts` splits master-password and recovery-key header changes into independent groups, uses per-group split timestamps with deterministic tie-breaks, and sets `changedAt` to the newer group timestamp. Sync adoption still rejects KDF downgrades and vault-id/format mismatches.
+- `src/vault/tabSync.ts` wraps `BroadcastChannel` and publishes `vault-changed`, `header-changed`, `locked` and `update-applying` messages scoped to a vault id. `src/vault/instance.ts` ignores messages for another vault and locks this tab when another tab locks or applies an update.
+- Guarded storage helpers compare the stored header's `vaultId` before writing and raise `StaleSessionError` when the session no longer matches. `src/ui/useSync.ts` builds the sync service only while unlocked and adopts headers through the session.
+- Sync status and outcomes are surfaced in Settings; a successful merge updates the local backup timestamp and triggers a vault reload.

@@ -29,14 +29,19 @@ export function ImportSection({ vault, vaultKey, vaultId }: { vault: VaultApi; v
     setBusy(true); setError('')
     try {
       const selected = preview.records.filter((r) => r.selected)
-      let ok = 0
-      for (const r of selected) {
-        const input: EntryInput = { title: r.title || 'Imported', username: r.username, url: r.url, password: r.password, notes: r.notes, tags: r.tags, generator: { mode: 'password', length: 20, upper: true, lower: true, digits: true, symbols: true, excludeLookalikes: true } }
-        await vault.create(input)
-        ok++
-      }
-      await recordActivity('import-completed', `Imported ${ok} item(s)`, vaultKey, vaultId)
-      setNote(`Imported ${ok} item(s). Duplicates and unsafe URLs were skipped or cleaned.`)
+      const inputs: EntryInput[] = selected.map((r) => ({
+        title: r.title || 'Imported',
+        username: r.username,
+        url: r.url,
+        password: r.password,
+        notes: r.notes,
+        tags: r.tags,
+        generator: { mode: 'password', length: 20, upper: true, lower: true, digits: true, symbols: true, excludeLookalikes: true },
+      }))
+      const created = await vault.createMany(inputs)
+      await recordActivity('import-completed', `Imported ${created.length} item(s)`, vaultKey, vaultId)
+      const notes = [...new Set(preview.records.filter((r) => r.errors.length > 0).flatMap((r) => r.errors))]
+      setNote(`Imported ${created.length} item(s).${notes.length ? ` Validation notes: ${notes.slice(0, 3).join('; ')}` : ' Duplicates and unsafe URLs were skipped or cleaned.'}`)
       setPreview(null)
     } catch (e) { setError(describeError(e)) }
     finally { setBusy(false) }

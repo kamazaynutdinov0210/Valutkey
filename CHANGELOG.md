@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [1.0.0-rc.2] — 2026-11-28
+
 ### Added
 - CRM-style entrance: shared `AuthLayout`, redesigned unlock/setup/restore flows.
 - Password Health center (`analyzeVaultHealth`) with score, reused/weak/old/insecure-URL reporting, and actionable suggestions.
@@ -15,15 +19,25 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Reliability UX for backup/sync: permission/conflict/rollback/offline guidance, busy states, older-copy confirmation.
 - `docs/COMPATIBILITY.md`, `docs/IMPORT_EXPORT.md`, `docs/PRIVACY.md`, `docs/SECURITY_AUDIT.md`, `docs/COMPLETE_PROJECT_AUDIT.md`.
 - Repository scaffolding: `LICENSE` (MIT), `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue/PR templates, Dependabot, CodeQL, `.editorconfig`, `.gitattributes`.
+- Mobile navigation icons with a consistent tab order and accessible reminder badge (UX-01).
+- Atomic bulk import through one `createMany` transaction with per-row validation feedback (PERF-01).
+- Cached, batched password-health ratings shared by Password Health and Overview (PERF-02).
+- Navigation and bulk-import/health unit and browser test coverage.
 
 ### Changed
 - UI/UX 2.0 polish across all screens; stronger focus-visible and reduced-motion handling; 44px touch targets; WCAG-oriented contrast fixes.
 - Backup/sync status messaging and merge outcome reporting.
+- Both breakpoints now use `Vault → Overview → Reminders → Generator → Apps → Settings`; Overview reuses the cached health report instead of recomputing ratings.
+- Version metadata updated from `1.0.0-rc.1` to `1.0.0-rc.2`; documentation refreshed with fresh rc.2 verification counts.
 
 ### Fixed
 - Device-unlock enrollment race/state guard (re-check expected vault id).
 - Restore atomicity (prefer atomic `replaceVault`/`idbVaultReplacer`) and device-binding scrub on whole-vault replacement.
 - E2E regressions from restyle (search/history/reminders copy, a11y `Back` selector ambiguity, dark-mode contrast).
+- Archived and deleted entries are excluded from reminders, health reports, dashboard totals and search results.
+- Reminder badge placement during navigation transitions and the saved-password history button's accessible name.
+- Unbounded animation wait in accessibility scans replaced with a bounded settle wait, so infinite animations cannot hang E2E.
+- Repaired vault instance setup after interrupted lint fix (`sessionRef` declaration order).
 
 ### Security
 - CSP `connect-src` limited to `'self' https://api.pwnedpasswords.com` for opt-in k-anonymity breach checks only.
@@ -32,9 +46,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - **Argon2 bounding (S2):** worker client enforces a 60s timeout (`kdf-timeout`) and the worker re-validates memory/iteration limits as defense in depth.
 
 ### Changed (toolchain)
-- Upgraded dev toolchain to Vite 7.3 / Vitest 4.1 / `@vitejs/plugin-react` 5.2 / vite-plugin-pwa 1.3 / ESLint 9.39 / `typescript-eslint` 8.72 / TypeScript 5.9 / Playwright 1.65. Cleared all high/critical dev advisories (remaining 12 are low/moderate dev/build transitives). Node 20.19+/22.12+ required.
+- Upgraded dev toolchain to Vite 7.3 / Vitest 4.1 / `@vitejs/plugin-react` 5.2 / vite-plugin-pwa 1.3 / ESLint 9.39 / `typescript-eslint` 8.72 / TypeScript 5.9 / Playwright 1.65. Cleared all high/critical dev advisories (the fresh rc.2 full audit reports 4 moderate dev/build transitives). Node 20.19+/22.12+ required.
 - Accessibility scans now target WCAG 2.2 A/AA (light + dark, desktop + phone).
 - CI/CD: all workflow actions pinned to 40-hex commit SHAs; `npm run lint:actions` enforces this.
+- Full `npm audit` still reports 4 moderate dev/build-only advisories (no high/critical); `npm audit fix --force` is intentionally avoided. `npm run audit:prod` remains clean.
 
 ## [1.0.0-rc.1] — prior baseline
 - See `docs/MILESTONES.md` (M0–M8) and git history for the baseline feature set.

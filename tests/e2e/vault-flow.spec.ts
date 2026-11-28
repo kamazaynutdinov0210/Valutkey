@@ -62,7 +62,7 @@ test('generator: generates, regenerates and copies', async ({ page, context }) =
   await page.getByRole('button', { name: 'Generate' }).click()
   expect(await output.textContent()).not.toBe(first)
 
-  await page.getByRole('button', { name: 'Copy' }).click()
+  await page.getByRole('button', { name: 'Copy', exact: true }).click()
   await expect(page.getByRole('status')).toContainText('Copied')
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await output.textContent())
 

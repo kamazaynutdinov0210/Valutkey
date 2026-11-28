@@ -14,13 +14,13 @@ async function scrubDeviceBindings(): Promise<void> {
   ])
 }
 
-let sessionRef: ReturnType<typeof createSession>
 const tabSync = createTabSync((msg: TabSyncMessage) => {
   const s = sessionRef.getState()
   if (s.status === 'unlocked' && msg.vaultId !== s.header.vaultId) return
   if (s.status === 'unlocked') sessionRef.lock()
 })
-sessionRef = createSession({
+
+const sessionRef = createSession({
   argon2: argon2Worker,
   storage: idbHeaderStorage,
   records: idbRecordStorage,
@@ -28,4 +28,5 @@ sessionRef = createSession({
   scrubDeviceBindings,
   tabSync,
 })
+
 export const session = sessionRef

@@ -31,7 +31,7 @@ export interface DashboardData {
  */
 export function buildDashboard(entries: Entry[], now: number = Date.now(), lastBackupAt: number | null = null, healthReport?: ReturnType<typeof analyzeVaultHealth>): DashboardData {
   const health = healthReport ?? analyzeVaultHealth(entries, now)
-  const live = entries.filter((e) => e.deletedAt === undefined)
+  const live = entries.filter((e) => e.deletedAt === undefined && e.archivedAt === undefined)
 
   const recentlyUpdated = [...live].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5)
 

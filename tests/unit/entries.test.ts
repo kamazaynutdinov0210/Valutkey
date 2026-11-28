@@ -54,6 +54,26 @@ describe('saving and loading', () => {
     expect(entry.createdAt).toBe(entry.updatedAt)
   })
 
+  it('writes a bulk import in one transaction and rejects an invalid batch before writing', async () => {
+    const { service, storage } = await setup()
+    let singleWrites = 0
+    let bulkWrites = 0
+    const put = storage.put.bind(storage)
+    const putMany = storage.putMany.bind(storage)
+    storage.put = async (record) => { singleWrites++; await put(record) }
+    storage.putMany = async (records) => { bulkWrites++; await putMany(records) }
+
+    const created = await service.createMany([input({ title: 'First' }), input({ title: 'Second' })])
+    expect(created).toHaveLength(2)
+    expect(bulkWrites).toBe(1)
+    expect(singleWrites).toBe(0)
+    expect(storage.records.size).toBe(2)
+
+    await expect(service.createMany([input({ title: 'Third' }), input({ title: '' })])).rejects.toThrow()
+    expect(bulkWrites).toBe(1)
+    expect(storage.records.size).toBe(2)
+  })
+
   it('stores only ciphertext: no title, username, password or notes in storage', async () => {
     const { service, storage } = await setup()
     await service.create(input())

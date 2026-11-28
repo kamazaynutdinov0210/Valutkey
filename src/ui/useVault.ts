@@ -59,6 +59,12 @@ export function useVault() {
       setEntries(need().list())
       return entry
     },
+    /** Bulk import: one storage transaction and one React state update for the whole batch. */
+    async createMany(inputs: EntryInput[]): Promise<Entry[]> {
+      const created = await need().createMany(inputs)
+      setEntries(need().list())
+      return created
+    },
     async update(id: string, input: EntryInput): Promise<Entry> {
       const entry = await need().update(id, input)
       setEntries(need().list())
