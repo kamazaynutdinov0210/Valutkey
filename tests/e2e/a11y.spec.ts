@@ -100,6 +100,45 @@ test('moving to another screen moves keyboard focus to its heading', async ({ pa
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeFocused()
 })
 
+test('main navigation is reachable by Tab and activates with Enter and Space', async ({ page }) => {
+  await createVault(page)
+
+  const firstNav = tab(page, 'Vault')
+  await firstNav.focus()
+  await expect(firstNav).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(tab(page, 'Overview')).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeFocused()
+  await expect(tab(page, 'Overview')).toHaveAttribute('aria-current', 'page')
+  await expect(tab(page, 'Vault')).not.toHaveAttribute('aria-current', 'page')
+
+  await tab(page, 'Generator').focus()
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('heading', { name: 'Generator' })).toBeFocused()
+  await expect(tab(page, 'Generator')).toHaveAttribute('aria-current', 'page')
+})
+
+test('dialog opens by keyboard, Escape closes it, and focus returns to the trigger', async ({ page }) => {
+  await createVault(page)
+  await addEntry(page)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await tab(page, 'Apps').click()
+
+  const trigger = page.getByRole('button', { name: 'Delete', exact: true })
+  await trigger.focus()
+  await page.keyboard.press('Enter')
+
+  const dialog = page.getByRole('dialog', { name: 'Confirm delete' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Delete', exact: true })).toBeFocused()
+
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
+})
+
 test('everything you tap or type into is at least 44 px tall', async ({ page }) => {
   test.setTimeout(120_000)
   const tooSmall = () =>
