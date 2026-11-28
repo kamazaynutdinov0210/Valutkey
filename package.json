@@ -48,5 +48,12 @@
     "vitest": "^4.1.12",
     "workbox-precaching": "^7.4.1",
     "workbox-routing": "^7.4.1"
+  },
+  "overrides": {
+    "vite-plugin-pwa": {
+      "workbox-build": {
+        "glob": "^14.0.6"
+      }
+    }
   }
 }

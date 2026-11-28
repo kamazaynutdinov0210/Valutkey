@@ -5,7 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 
 ## [Unreleased]
 
-Nothing yet.
+### Security
+- Scoped npm override pins `workbox-build`'s transitive `glob` to the patched 14.0.6 line (and `minimatch` to 11.0.9), clearing the 4 moderate dev/build advisories without `npm audit fix --force` or direct dependency major upgrades.
 
 ## [1.0.0-rc.2] — 2026-11-28
 
@@ -46,10 +47,10 @@ Nothing yet.
 - **Argon2 bounding (S2):** worker client enforces a 60s timeout (`kdf-timeout`) and the worker re-validates memory/iteration limits as defense in depth.
 
 ### Changed (toolchain)
-- Upgraded dev toolchain to Vite 7.3 / Vitest 4.1 / `@vitejs/plugin-react` 5.2 / vite-plugin-pwa 1.3 / ESLint 9.39 / `typescript-eslint` 8.72 / TypeScript 5.9 / Playwright 1.65. Cleared all high/critical dev advisories (the fresh rc.2 full audit reports 4 moderate dev/build transitives). Node 20.19+/22.12+ required.
+- Upgraded dev toolchain to Vite 7.3 / Vitest 4.1 / `@vitejs/plugin-react` 5.2 / vite-plugin-pwa 1.3 / ESLint 9.39 / `typescript-eslint` 8.72 / TypeScript 5.9 / Playwright 1.65. Cleared all high/critical dev advisories (the fresh rc.2 full audit now reports 0 vulnerabilities after a scoped transitive override). Node 20.19+/22.12+ required.
 - Accessibility scans now target WCAG 2.2 A/AA (light + dark, desktop + phone).
 - CI/CD: all workflow actions pinned to 40-hex commit SHAs; `npm run lint:actions` enforces this.
-- Full `npm audit` still reports 4 moderate dev/build-only advisories (no high/critical); `npm audit fix --force` is intentionally avoided. `npm run audit:prod` remains clean.
+- Full `npm audit` reports 0 vulnerabilities after a scoped override pins `workbox-build`'s transitive `glob` to 14.0.6; `npm audit fix --force` is intentionally avoided. `npm run audit:prod` remains clean.
 
 ## [1.0.0-rc.1] — prior baseline
 - See `docs/MILESTONES.md` (M0–M8) and git history for the baseline feature set.

@@ -45,7 +45,7 @@ then open http://localhost:4173.
 | `npx playwright install chromium` | One-time browser download for the browser tests |
 | `npm run test:e2e` | Builds, serves, and runs the browser tests at desktop and 360 px phone size, including WCAG 2.2 A/AA accessibility scans |
 | `npm run audit:prod` | Dependency audit of what ships to users (fails on high/critical) |
-| `npm audit` | Full audit including dev/build tooling (currently reports moderate dev-only advisories) |
+| `npm audit` | Full audit including dev/build tooling (currently 0 vulnerabilities) |
 
 ## Deploy
 VaultKey is static files. Build, then upload `dist/`.
