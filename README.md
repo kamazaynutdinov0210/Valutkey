@@ -92,6 +92,7 @@ docs/            architecture, threat model, review notes, user guide, milestone
 - [Architecture](docs/ARCHITECTURE.md): layers, key hierarchy, data model, encryption flow.
 - [Threat model](docs/THREAT_MODEL.md): what it protects against and what it does not.
 - [Review notes](docs/REVIEW_NOTES.md): where to look first, assumptions, known limits.
+- [Internal security review](docs/INTERNAL_SECURITY_REVIEW.md): rc.2 read-only review, findings, and explicit non-audit status.
 - [Milestones](docs/MILESTONES.md): how it was built.
 
 ## Security in one paragraph
