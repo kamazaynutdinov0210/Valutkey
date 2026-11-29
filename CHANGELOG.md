@@ -10,6 +10,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Header changes now use an optimistic IndexedDB guard, preventing a stale tab from overwriting a newer password or recovery header.
 - A whole-vault replacement now locks every open tab and reloads the new header instead of leaving old tabs unlocked.
 - Cross-tab locks now clear any pending clipboard secret immediately, matching the local lock path.
+- The offline navigation route is now allowlisted to `/` and `/index.html` instead of every path in scope.
 
 ## [1.0.0-rc.2] — 2026-11-28
 

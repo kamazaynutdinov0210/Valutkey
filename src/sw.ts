@@ -1,6 +1,7 @@
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
 import { BACKGROUND_MESSAGE, BACKGROUND_TAG, HINT_KEY, LAST_BACKGROUND_DAY_KEY, localDayKey, shouldBackgroundNotify, type ReminderHint } from './pwa/hint'
+import { APP_NAVIGATION_ALLOWLIST } from './pwa/navigationRoutes'
 import { readMeta, writeMeta } from './vault/storage'
 
 type ManifestEntry = string | { url: string; revision: string | null }
@@ -10,7 +11,7 @@ declare let self: ServiceWorkerGlobalScope & { __WB_MANIFEST: ManifestEntry[] }
 // worker only ever caches our own static files, never user data or API responses.
 precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()
-registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')))
+registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html'), { allowlist: [...APP_NAVIGATION_ALLOWLIST] }))
 
 self.addEventListener('message', (event) => {
   if ((event.data as { type?: string } | null)?.type === 'SKIP_WAITING') void self.skipWaiting()
