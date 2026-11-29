@@ -1,7 +1,9 @@
 // Non-secret preferences. localStorage is fine here: nothing in it can open the vault.
 export type ThemePref = 'system' | 'light' | 'dark'
 export const AUTO_LOCK_CHOICES = [1, 2, 5, 10, 15] as const
+export const AUTO_BACKUP_INTERVALS = [6, 12, 24, 72] as const
 const DEFAULT_AUTO_LOCK_MINUTES = 5
+const DEFAULT_AUTO_BACKUP_HOURS = 24
 
 function read(key: string): string | null {
   try {
@@ -52,3 +54,13 @@ export function getLastBackupAt(): number | null {
   return Number.isFinite(n) && n > 0 ? n : null
 }
 export const setLastBackupAt = (ts: number): void => write('vk.lastBackupAt', String(ts))
+
+/** Opt-in automatic backup to the chosen sync file. Runs only while the app is open and unlocked. */
+export const getAutoBackupEnabled = (): boolean => read('vk.autoBackup') === '1'
+export const setAutoBackupEnabled = (on: boolean): void => write('vk.autoBackup', on ? '1' : '0')
+
+export function getAutoBackupIntervalHours(): number {
+  const n = Number(read('vk.autoBackupHours'))
+  return (AUTO_BACKUP_INTERVALS as readonly number[]).includes(n) ? n : DEFAULT_AUTO_BACKUP_HOURS
+}
+export const setAutoBackupIntervalHours = (hours: number): void => write('vk.autoBackupHours', String(hours))

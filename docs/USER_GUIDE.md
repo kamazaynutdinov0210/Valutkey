@@ -84,6 +84,10 @@ Tap **Save a backup file**. Put the file somewhere you trust, such as your cloud
 - **On Chrome or Edge on a computer:** tap **Choose sync file** and pick a file inside your cloud folder (Dropbox, OneDrive, iCloud Drive, Google Drive). Tap **Sync now** whenever you want. Sync one device at a time, and let your cloud finish uploading before you sync another.
 - **Anywhere else:** save a backup into your cloud folder, and on the other device use **Choose a backup file to merge**. Newer changes win, deletions carry over, and if the same password was changed on both devices, the older one is kept in that entry's history.
 
+### Automatic backups
+- After choosing a sync file, turn on **Automatically back up to this file** and pick 6, 12, 24, or 72 hours.
+- VaultKey writes an encrypted snapshot to that same file while the app is open and unlocked. It never prompts, never sends data over the network, and cannot run after the app closes. Keep occasional manual backup files too.
+
 ## Security (Settings → Security)
 - **Change master password.** Your passwords are not re-encrypted. Your other devices ask for the new one after they next sync.
 - **Make a new recovery key.** Use it if the old one was lost or seen by someone. The old key stops working.

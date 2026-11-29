@@ -17,6 +17,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Meta description and `robots.txt`, clearing the two local Lighthouse SEO findings without changing app behaviour.
 - Documented local Lighthouse 13.6.0 results; deployed-site Lighthouse remains out of scope.
 - Added an E2E guard that fails on any external request during normal local use.
+- Opt-in scheduled backups to the chosen sync file (6/12/24/72 hours), running only while the app is open and unlocked, with no prompts or network requests.
 
 ### Removed
 - Optional HIBP breach-check feature and its consent preference. The app has no external request capability; CSP `connect-src` is `'self'` only.

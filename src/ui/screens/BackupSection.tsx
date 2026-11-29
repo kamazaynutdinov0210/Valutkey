@@ -4,9 +4,9 @@ import { describeMerge } from '../../sync/merge'
 import type { MergeOutcome, SyncService } from '../../sync/service'
 import { chooseSyncFile, folderSyncSupported, forgetSyncFile, openSyncTarget, syncFileName } from '../../sync/target'
 import { recordActivity } from '../../security/activityStore'
-import { Button, Card } from '../components'
+import { Button, Card, Toggle } from '../components'
 import { saveTextFile } from '../download'
-import { setLastBackupAt } from '../prefs'
+import { AUTO_BACKUP_INTERVALS, setAutoBackupEnabled, setAutoBackupIntervalHours, setLastBackupAt } from '../prefs'
 import { describeError } from '../messages'
 
 type Retry = { kind: 'file'; text: string } | { kind: 'sync' }
@@ -17,7 +17,7 @@ function guidance(): string {
     : ''
 }
 
-export function BackupSection({ sync, onChanged, vaultKey, vaultId }: { sync: SyncService | null; onChanged: () => Promise<void>; vaultKey?: CryptoKey; vaultId?: string }) {
+export function BackupSection({ sync, onChanged, vaultKey, vaultId, autoBackupEnabled, autoBackupHours, onAutoBackupChange, onAutoBackupHoursChange }: { sync: SyncService | null; onChanged: () => Promise<void>; vaultKey?: CryptoKey; vaultId?: string; autoBackupEnabled: boolean; autoBackupHours: number; onAutoBackupChange: (on: boolean) => void; onAutoBackupHoursChange: (hours: number) => void }) {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
@@ -113,7 +113,9 @@ export function BackupSection({ sync, onChanged, vaultKey, vaultId }: { sync: Sy
     run('Stopping sync…', async () => {
       await forgetSyncFile()
       setFileName(null)
-      setMessage('Sync stopped. The file itself was not deleted.')
+      setAutoBackupEnabled(false)
+      onAutoBackupChange(false)
+      setMessage('Sync stopped. Automatic backups were turned off. The file itself was not deleted.')
     })
 
   const confirmOlder = () => {
@@ -157,6 +159,34 @@ export function BackupSection({ sync, onChanged, vaultKey, vaultId }: { sync: Sy
               {fileName && (<><Button disabled={isBusy || !sync} onClick={() => void syncNow()}>Sync now</Button><Button variant="secondary" disabled={isBusy} onClick={() => void stop()}>Stop syncing</Button></>)}
             </div>
             {fileName && <p className="text-xs text-[rgb(var(--vk-text-muted))]">If your browser asks for file permission again, allow it so VaultKey can read and update the same sync file safely.</p>}
+            {fileName && (
+              <div className="mt-2 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] p-3">
+                <Toggle
+                  label="Automatically back up to this file"
+                  checked={autoBackupEnabled}
+                  onChange={(e) => {
+                    const on = e.target.checked
+                    setAutoBackupEnabled(on)
+                    onAutoBackupChange(on)
+                  }}
+                />
+                <label className="mt-2 flex flex-col gap-1">
+                  <span className="text-sm font-medium">Backup interval</span>
+                  <select
+                    className="min-h-11 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] px-3 text-base text-[rgb(var(--vk-text))]"
+                    value={autoBackupHours}
+                    onChange={(e) => {
+                      const hours = Number(e.target.value)
+                      setAutoBackupIntervalHours(hours)
+                      onAutoBackupHoursChange(hours)
+                    }}
+                  >
+                    {AUTO_BACKUP_INTERVALS.map((hours) => <option key={hours} value={hours}>Every {hours} hours</option>)}
+                  </select>
+                </label>
+                <p className="mt-2 text-xs text-[rgb(var(--vk-text-muted))]">Runs only while VaultKey is open and unlocked. It writes the encrypted vault to the chosen file without prompts or network requests; it cannot run after the app closes.</p>
+              </div>
+            )}
           </div>
         ) : (
           <p className="mt-2 text-sm text-[rgb(var(--vk-text-muted))]">This browser can’t keep a cloud-folder file in sync by itself. Instead, save a backup file into your cloud folder now and then, and on another device choose it under “Choose a backup file to merge”.</p>

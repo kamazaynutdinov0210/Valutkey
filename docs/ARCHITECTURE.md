@@ -100,6 +100,7 @@ Full type definitions land with M1/M3 in `src/vault/`.
 - **Merge** is per entry, newest edit wins, deletes are kept as tombstones. If both devices changed an entry since the last sync, the newest wins and the other password is kept in history; the person is told how many conflicts there were.
 - **Sync** (`service.ts`): read the file, merge, write the result back. A file that is not VaultKey's, or belongs to another vault, is left alone. The revision is only recorded after a write succeeds.
 - **Folder sync** uses the File System Access API (Chromium on computers). The chosen file's handle is stored on this device. Elsewhere, backup files can be put into a cloud folder by hand.
+- **Scheduled backups** (`autoBackup.ts`) check every minute while the app is unlocked and write an encrypted snapshot to that same chosen file when the 6/12/24/72-hour interval has elapsed. No new location, prompt, or network call is introduced; browsers do not guarantee execution after the app closes.
 - **Restore** (`restore.ts`): the password or recovery key must open the file's own header and the file must pass its integrity check before anything is written. The header is saved last.
 - A newer master-password header (by the sealed `headerChangedAt`) is adopted from the file, so changing the password on one device carries to the others.
 

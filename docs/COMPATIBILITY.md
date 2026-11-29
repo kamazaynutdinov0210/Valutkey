@@ -7,6 +7,7 @@
 | PWA install | Yes (prompt/manual) | Manual/limited | Add to Home Screen |
 | Offline (service worker precache) | Yes | Yes (modern) | Yes (with PWA limits) |
 | Folder/cloud sync (File System Access API) | Yes on supported desktop Chromium | No (use manual backup merge) | No (use manual backup merge) |
+| Scheduled automatic backups | Same requirement as folder sync; in-app only | No (use manual backups) | No (use manual backups) |
 | WebAuthn PRF device unlock | Partial (platform/authenticator dependent) | Limited | Limited/device dependent |
 | Background reminder checks (Periodic Background Sync) | Limited (installed app, browser-dependent) | No | No |
 | Clipboard auto-clear | Supported with restrictions | Supported with restrictions | Supported with restrictions |
@@ -22,7 +23,7 @@
 
 ## Reliability / storage
 - IndexedDB persistence is best-effort unless the browser grants durable storage (Settings → “Protect my data” / install). Browsers may evict data under pressure (Safari ITP notable). Regular encrypted backups are required.
-- Sync is merge-based with integrity-checked manifests; conflicts keep newest and preserve older password in history. One-device-at-a-time sync recommended; let cloud uploads finish before syncing another device.
+- Sync is merge-based with integrity-checked manifests; conflicts keep newest and preserve older password in history. One-device-at-a-time sync recommended; let cloud uploads finish before syncing another device. Scheduled backups reuse the chosen sync file and only run while the app is open and unlocked.
 
 ## Build toolchain (M18)
 - Node.js **20.19+ or 22.12+** is required by Vite 7 / Vitest 4 / vite-plugin-pwa 1.3 (verified on Node 26).

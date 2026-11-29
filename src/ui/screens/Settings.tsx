@@ -24,9 +24,13 @@ interface Props {
   onBackgroundChange: (on: boolean) => void
   sync: SyncService | null
   onSynced: () => Promise<void>
+  autoBackupEnabled: boolean
+  autoBackupHours: number
+  onAutoBackupChange: (on: boolean) => void
+  onAutoBackupHoursChange: (hours: number) => void
 }
 
-export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, background, onBackgroundChange, sync, onSynced }: Props) {
+export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, background, onBackgroundChange, sync, onSynced, autoBackupEnabled, autoBackupHours, onAutoBackupChange, onAutoBackupHoursChange }: Props) {
   const [theme, setThemeState] = useState<ThemePref>(getTheme)
 
   return (
@@ -70,7 +74,7 @@ export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, b
       </label>
 
       <SecuritySection />
-      <BackupSection sync={sync} onChanged={onSynced} vaultKey={vaultKey} vaultId={vaultId} />
+      <BackupSection sync={sync} onChanged={onSynced} vaultKey={vaultKey} vaultId={vaultId} autoBackupEnabled={autoBackupEnabled} autoBackupHours={autoBackupHours} onAutoBackupChange={onAutoBackupChange} onAutoBackupHoursChange={onAutoBackupHoursChange} />
       <ImportSection vault={vault} vaultKey={vaultKey} vaultId={vaultId} />
       <ActivitySection vaultKey={vaultKey} vaultId={vaultId} />
 <PrivacySection />

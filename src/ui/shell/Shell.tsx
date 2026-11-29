@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { syncHint } from '../../pwa/background'
+import { recordActivity } from '../../security/activityStore'
+import { createAutoBackupRunner } from '../../sync/autoBackup'
 import { openSyncTarget } from '../../sync/target'
 import { createIdleLock } from '../../vault/idleLock'
 import { notificationPermission, shouldNotify, showDueNotification, todayKey } from '../../reminders/notify'
 import { dueEntries } from '../../reminders/schedule'
 import { lockVault } from '../lock'
-import { getAutoLockMinutes, getBackgroundEnabled, getLastNotifiedDay, getNotifyEnabled, setLastBackupAt, setLastNotifiedDay } from '../prefs'
+import { getAutoBackupEnabled, getAutoBackupIntervalHours, getAutoLockMinutes, getBackgroundEnabled, getLastBackupAt, getLastNotifiedDay, getNotifyEnabled, setAutoBackupEnabled, setAutoBackupIntervalHours, setLastBackupAt, setLastNotifiedDay } from '../prefs'
 import { useSessionState } from '../hooks'
 import { Generator } from '../screens/Generator'
 import { Reminders } from '../screens/Reminders'
@@ -59,6 +61,8 @@ export function Shell() {
   const vaultKey = sessionState.status === 'unlocked' ? sessionState.vaultKey : undefined
   const vaultId = sessionState.status === 'unlocked' ? sessionState.header.vaultId : undefined
   const [background, setBackground] = useState(getBackgroundEnabled)
+  const [autoBackupEnabled, setAutoBackupOn] = useState(getAutoBackupEnabled)
+  const [autoBackupHours, setAutoBackupHoursTo] = useState(getAutoBackupIntervalHours)
   const sync = useSync()
   const reload = useRef(vault.reload)
   reload.current = vault.reload
@@ -79,6 +83,38 @@ export function Shell() {
       cancelled = true
     }
   }, [vault.ready, sync])
+
+  // Opt-in scheduled backups go to the same local/cloud-folder file chosen in Settings.
+  // They only run while this tab is unlocked, never prompt, and make no network request.
+  useEffect(() => {
+    if (!vault.ready || !sync || !autoBackupEnabled) return
+    let cancelled = false
+    const runner = createAutoBackupRunner({
+      enabled: getAutoBackupEnabled,
+      intervalMs: () => getAutoBackupIntervalHours() * 3_600_000,
+      lastBackupAt: getLastBackupAt,
+      now: Date.now,
+      run: async () => {
+        const target = await openSyncTarget(false).catch(() => null)
+        if (!target || cancelled) return
+        const outcome = await sync.syncWith(target)
+        if (outcome.status === 'older' || cancelled) return
+        setLastBackupAt(Date.now())
+        void recordActivity('backup-created', 'Scheduled backup', vaultKey, vaultId)
+        if (outcome.changedHere) await reload.current()
+      },
+    })
+    runner.start()
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void runner.check()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      cancelled = true
+      runner.stop()
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [vault.ready, sync, autoBackupEnabled, autoBackupHours, vaultKey, vaultId])
   const { overdue, soon } = dueEntries(vault.entries, Date.now())
   const dueCount = overdue.length + soon.length
 
@@ -203,7 +239,7 @@ export function Shell() {
         {tab === 'applications' && <Applications vault={vault} />}
         {tab === 'generator' && <Generator />}
         {tab === 'reminders' && <Reminders vault={vault} />}
-        {tab === 'settings' && <Settings vault={vault} vaultKey={vaultKey} vaultId={vaultId} minutes={minutes} onMinutesChange={setMinutes} background={background} onBackgroundChange={setBackground} sync={sync} onSynced={vault.reload} />}
+        {tab === 'settings' && <Settings vault={vault} vaultKey={vaultKey} vaultId={vaultId} minutes={minutes} onMinutesChange={setMinutes} background={background} onBackgroundChange={setBackground} sync={sync} onSynced={vault.reload} autoBackupEnabled={autoBackupEnabled} autoBackupHours={autoBackupHours} onAutoBackupChange={(on) => { setAutoBackupEnabled(on); setAutoBackupOn(on) }} onAutoBackupHoursChange={(hours) => { setAutoBackupIntervalHours(hours); setAutoBackupHoursTo(hours) }} />}
       </main>
     </div>
   )
