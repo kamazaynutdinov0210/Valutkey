@@ -32,6 +32,19 @@ describe('tab sync lock handling', () => {
     }
   })
 
+  it('runs cleanup before every remote lock', () => {
+    const calls: string[] = []
+    const deps = { onRemoteLock: () => calls.push('cleanup') }
+    const session = {
+      getState: () => ({ status: 'unlocked' as const, header: header('same'), vaultKey: {} as CryptoKey }),
+      lock: () => calls.push('lock'),
+      init: async () => undefined,
+    }
+    handleTabMessage(session, { type: 'locked', vaultId: 'same' }, deps)
+    handleTabMessage(session, { type: 'vault-changed', vaultId: 'other' }, deps)
+    expect(calls).toEqual(['cleanup', 'lock', 'cleanup', 'lock'])
+  })
+
   it('ignores non-replacement messages from a different vault', () => {
     for (const type of ['header-changed', 'locked', 'update-applying'] as const) {
       const { session, locks } = fakeSession({ status: 'unlocked', header: header('current'), vaultKey: {} as CryptoKey })

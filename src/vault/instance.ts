@@ -1,5 +1,6 @@
 import { argon2Worker } from '../crypto/argon2Client'
 import { createSession } from './session'
+import { runRemoteLockCleanup } from './lockHooks'
 import { createTabSync } from './tabSync'
 import { handleTabMessage } from './tabSyncHandler'
 import { guardedSaveHeader, idbHeaderStorage, idbRecordStorage, idbVaultReplacer, writeMeta } from './storage'
@@ -14,7 +15,7 @@ async function scrubDeviceBindings(): Promise<void> {
   ])
 }
 
-const tabSync = createTabSync((msg) => handleTabMessage(sessionRef, msg))
+const tabSync = createTabSync((msg) => handleTabMessage(sessionRef, msg, { onRemoteLock: runRemoteLockCleanup }))
 
 const sessionRef = createSession({
   argon2: argon2Worker,
