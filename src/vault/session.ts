@@ -1,4 +1,5 @@
 import type { Argon2Fn, KdfCosts, VaultHeader } from '../crypto/types'
+import { CryptoError } from '../crypto/errors'
 import { createVault, resetPasswordWithRecovery, unlockWithPassword, unlockWithRecovery } from '../crypto/wrap'
 import type { EncryptedRecord } from '../crypto/types'
 import type { GuardedHeaderSaver, HeaderStorage, RecordStorage, VaultReplacer } from './storage'
@@ -26,6 +27,12 @@ export interface SessionDeps {
   scrubDeviceBindings?: () => Promise<void> // clear device-unlock/sync/hint state tied to the replaced vault
   costs?: KdfCosts // tests use cheaper settings; the app uses the default
   tabSync?: { publish: (msg: TabSyncMessage) => void }
+  sleep?: (ms: number) => Promise<void> // tests inject a no-op/recorder; the app uses setTimeout
+}
+
+/** Third consecutive wrong password adds 1 s, then doubles to a 30 s cap. */
+export function wrongPasswordDelayMs(failures: number): number {
+  return failures < 3 ? 0 : Math.min(30_000, 2 ** (failures - 3) * 1_000)
 }
 
 /**
@@ -34,8 +41,11 @@ export interface SessionDeps {
  */
 export function createSession(deps: SessionDeps) {
   let state: SessionState = { status: 'loading' }
+  let wrongPasswordFailures = 0
   const listeners = new Set<() => void>()
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
   const set = (next: SessionState) => {
+    if (next.status === 'unlocked') wrongPasswordFailures = 0
     state = next
     listeners.forEach((listener) => listener())
   }
@@ -54,6 +64,7 @@ export function createSession(deps: SessionDeps) {
     },
 
     async init(): Promise<void> {
+      wrongPasswordFailures = 0
       const header = await deps.storage.load()
       set(header ? { status: 'locked', header } : { status: 'no-vault' })
     },
@@ -103,8 +114,17 @@ export function createSession(deps: SessionDeps) {
 
     async unlock(password: string): Promise<void> {
       const header = lockedHeader()
-      const vaultKey = await unlockWithPassword(deps.argon2, password, header)
-      set({ status: 'unlocked', header, vaultKey })
+      try {
+        const vaultKey = await unlockWithPassword(deps.argon2, password, header)
+        set({ status: 'unlocked', header, vaultKey })
+      } catch (error) {
+        if (error instanceof CryptoError && error.code === 'wrong-password') {
+          wrongPasswordFailures += 1
+          const delay = wrongPasswordDelayMs(wrongPasswordFailures)
+          if (delay > 0) await sleep(delay)
+        }
+        throw error
+      }
     },
 
     /** Forgot the master password: the recovery key sets a new one. */

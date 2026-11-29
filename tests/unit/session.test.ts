@@ -20,9 +20,9 @@ const memoryStorage = (): HeaderStorage & { saved: VaultHeader | null; saves: nu
   }
   return s
 }
-const make = (storage = memoryStorage()) => ({
+const make = (storage = memoryStorage(), sleep?: (ms: number) => Promise<void>) => ({
   storage,
-  session: createSession({ argon2: argon2idRaw, storage, costs: TEST_COSTS }),
+  session: createSession({ argon2: argon2idRaw, storage, costs: TEST_COSTS, sleep }),
 })
 const PASSWORD = 'correct horse battery staple'
 
@@ -77,6 +77,53 @@ describe('session lifecycle', () => {
     expect(await codeOf(session.unlock('nope nope nope nope'))).toBe('wrong-password')
     expect(session.getState().status).toBe('locked')
     expect(storage.saves).toBe(1)
+  })
+
+  it('backs off repeated wrong passwords in memory only', async () => {
+    const delays: number[] = []
+    const { session, storage } = make(memoryStorage(), async (ms) => { delays.push(ms) })
+    await session.init()
+    await session.commitVault(await session.prepareVault(PASSWORD))
+    session.lock()
+
+    for (let i = 0; i < 8; i++) expect(await codeOf(session.unlock('nope nope nope nope'))).toBe('wrong-password')
+
+    expect(delays).toEqual([1000, 2000, 4000, 8000, 16000, 30000])
+    expect(storage.saves).toBe(1)
+    expect(session.getState().status).toBe('locked')
+  })
+
+  it('clears the password backoff after a successful unlock', async () => {
+    const delays: number[] = []
+    const { session } = make(memoryStorage(), async (ms) => { delays.push(ms) })
+    await session.init()
+    await session.commitVault(await session.prepareVault(PASSWORD))
+    session.lock()
+
+    for (let i = 0; i < 5; i++) expect(await codeOf(session.unlock('nope nope nope nope'))).toBe('wrong-password')
+    expect(delays).toEqual([1000, 2000, 4000])
+
+    expect(await codeOf(session.unlock(PASSWORD))).toBe('no-error')
+    session.lock()
+    expect(await codeOf(session.unlock('nope nope nope nope'))).toBe('wrong-password')
+    expect(delays).toEqual([1000, 2000, 4000])
+  })
+
+  it('clears the password backoff after a recovery reset', async () => {
+    const delays: number[] = []
+    const { session } = make(memoryStorage(), async (ms) => { delays.push(ms) })
+    await session.init()
+    const pending = await session.prepareVault(PASSWORD)
+    await session.commitVault(pending)
+    session.lock()
+
+    for (let i = 0; i < 5; i++) expect(await codeOf(session.unlock('nope nope nope nope'))).toBe('wrong-password')
+    expect(delays).toEqual([1000, 2000, 4000])
+
+    await session.resetWithRecovery(pending.recoveryKey, 'brand new long passphrase')
+    session.lock()
+    expect(await codeOf(session.unlock(PASSWORD))).toBe('wrong-password')
+    expect(delays).toEqual([1000, 2000, 4000])
   })
 
   it('refuses to create a second vault over an existing one', async () => {
