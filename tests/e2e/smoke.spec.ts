@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { createVault, tab } from './helpers'
 
 type CspWindow = { __csp: string[] }
 
@@ -21,6 +22,23 @@ test('loads with no CSP violations or console errors', async ({ page }) => {
 
   expect(await page.evaluate(() => (window as unknown as CspWindow).__csp)).toEqual([])
   expect(problems).toEqual([])
+})
+
+test('makes no external requests during normal local use', async ({ page }) => {
+  const external: string[] = []
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if ((url.protocol === 'http:' || url.protocol === 'https:') && !['localhost', '127.0.0.1'].includes(url.hostname)) {
+      external.push(request.url())
+    }
+  })
+
+  await createVault(page)
+  for (const name of ['Vault', 'Overview', 'Generator', 'Reminders', 'Apps', 'Settings']) {
+    await tab(page, name).click()
+  }
+
+  expect(external, 'unexpected external requests without breach-check consent').toEqual([])
 })
 
 test('serves strict security headers', async ({ request }) => {

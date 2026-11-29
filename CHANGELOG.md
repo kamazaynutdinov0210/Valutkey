@@ -15,6 +15,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 ### Added
 - Meta description and `robots.txt`, clearing the two local Lighthouse SEO findings without changing app behaviour.
 - Documented local Lighthouse 13.6.0 results; deployed-site Lighthouse remains out of scope.
+- Added an E2E guard that fails on any external request during normal local use without breach-check consent.
 
 ## [1.0.0-rc.2] — 2026-11-28
 
