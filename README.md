@@ -3,7 +3,7 @@
 A private password manager and generator that runs in your browser as an installable app (PWA) on phone and desktop.
 Everything is encrypted on your device before it is saved. There is no account and no server: the host only delivers the app's files.
 
-**Status: VaultKey 1.0.0-rc.2.** Automated checks pass at this revision (294 unit tests in 33 files; 84 browser tests on desktop and 360 px phone). It has **not** had an independent security audit and is not labelled production-ready.
+**Status: VaultKey 1.0.0-rc.2.** Automated checks pass at this revision (298 unit tests in 34 files; 84 browser tests on desktop and 360 px phone). It has **not** had an independent security audit and is not labelled production-ready.
 Read [docs/REVIEW_NOTES.md](docs/REVIEW_NOTES.md) before relying on it for anything important.
 
 ## Features

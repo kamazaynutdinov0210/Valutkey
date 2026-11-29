@@ -1,7 +1,7 @@
 import { argon2Worker } from '../crypto/argon2Client'
 import { createSession } from './session'
 import { createTabSync } from './tabSync'
-import type { TabSyncMessage } from './tabSync'
+import { handleTabMessage } from './tabSyncHandler'
 import { guardedSaveHeader, idbHeaderStorage, idbRecordStorage, idbVaultReplacer, writeMeta } from './storage'
 
 async function scrubDeviceBindings(): Promise<void> {
@@ -14,11 +14,7 @@ async function scrubDeviceBindings(): Promise<void> {
   ])
 }
 
-const tabSync = createTabSync((msg: TabSyncMessage) => {
-  const s = sessionRef.getState()
-  if (s.status === 'unlocked' && msg.vaultId !== s.header.vaultId) return
-  if (s.status === 'unlocked') sessionRef.lock()
-})
+const tabSync = createTabSync((msg) => handleTabMessage(sessionRef, msg))
 
 const sessionRef = createSession({
   argon2: argon2Worker,

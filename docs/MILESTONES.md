@@ -23,6 +23,6 @@
 | M18 | Validation: full e2e/axe, regression fixes, dependency audit status, S1/S2 hardening, toolchain upgrade | e2e 68/68 (historical), `audit:prod` 0, dev audit 0 high/critical, unit 275/275 (historical) |
 | M19 | Dashboard wiring (Home tab), entry duplicate action in UI, README WCAG 2.2 note, lint/typecheck green | typecheck, lint, unit 275/275 and e2e 68/68 (historical at M19) |
 | M20 | Applications & Accounts module, automation registry/adapters, automation toggle, snooze, Entry model extensions, a11y transition fix | typecheck, lint, unit 275/275 and e2e 68/68 (historical at M20) |
-| M21 (rc.2) | UX-01 mobile nav/icons/order; PERF-01 atomic bulk import; PERF-02 cached batched health ratings wired into Overview; archived/deleted exclusions; DOC-01 refresh | Fresh rc.2 run: 294 unit tests (33 files), 84 e2e tests, typecheck/lint/lint:actions/build/audit:prod PASS |
+| M21 (rc.2) | UX-01 mobile nav/icons/order; PERF-01 atomic bulk import; PERF-02 cached batched health ratings wired into Overview; archived/deleted exclusions; DOC-01 refresh | Fresh rc.2 run: 298 unit tests (34 files), 84 e2e tests, typecheck/lint/lint:actions/build/audit:prod PASS |
 
 Not built, by decision: a server, accounts, an Electron/Tauri wrapper (the PWA installs on desktop; revisit only if a native feature is needed).
