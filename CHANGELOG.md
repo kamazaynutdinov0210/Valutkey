@@ -12,6 +12,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Cross-tab locks now clear any pending clipboard secret immediately, matching the local lock path.
 - The offline navigation route is now allowlisted to `/` and `/index.html` instead of every path in scope.
 - Repeated wrong master-password attempts now add an in-memory progressive delay (1 s doubling to 30 s). Successful unlock, recovery/device unlock, or vault replacement clears it; no attempt state is persisted.
+- IndexedDB connections now close on `onversionchange`, and blocked opens reject instead of hanging, without introducing connection pooling.
 
 ### Added
 - Meta description and `robots.txt`, clearing the two local Lighthouse SEO findings without changing app behaviour.

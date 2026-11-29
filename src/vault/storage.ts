@@ -29,16 +29,45 @@ const META = 'meta'
 const RECORDS = 'records'
 const HEADER_KEY = 'header'
 
+// Connections are opened per operation. They must still yield promptly if another
+// context upgrades or deletes the database, or that upgrade stays blocked forever.
+const closedConnections = new WeakSet<IDBDatabase>()
+
+function closeDb(db: IDBDatabase): void {
+  if (closedConnections.has(db)) return
+  closedConnections.add(db)
+  db.onversionchange = null
+  db.close()
+}
+
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION)
+    let settled = false
+    const fail = (): void => {
+      if (settled) return
+      settled = true
+      reject(new Error('storage-unavailable'))
+    }
+
     request.onupgradeneeded = () => {
       const db = request.result
       if (!db.objectStoreNames.contains(META)) db.createObjectStore(META)
       if (!db.objectStoreNames.contains(RECORDS)) db.createObjectStore(RECORDS, { keyPath: 'id' })
     }
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(new Error('storage-unavailable'))
+    request.onsuccess = () => {
+      const db = request.result
+      db.onversionchange = () => closeDb(db)
+      // A blocked open may already have rejected; do not leak the late connection.
+      if (settled) {
+        closeDb(db)
+        return
+      }
+      settled = true
+      resolve(db)
+    }
+    request.onerror = () => fail()
+    request.onblocked = () => fail()
   })
 }
 
@@ -49,11 +78,11 @@ function run<T>(store: string, mode: IDBTransactionMode, action: (s: IDBObjectSt
         const tx = db.transaction(store, mode)
         const request = action(tx.objectStore(store))
         tx.oncomplete = () => {
-          db.close()
+          closeDb(db)
           resolve(request.result)
         }
         tx.onerror = tx.onabort = () => {
-          db.close()
+          closeDb(db)
           reject(new Error('storage-unavailable'))
         }
       }),
@@ -79,8 +108,8 @@ export async function guardedPut(expectedVaultId: string, record: EncryptedRecor
       if (!header || header.vaultId !== expectedVaultId) { reject(new StaleSessionError()); return }
       tx.objectStore(RECORDS).put(record)
     }
-    tx.oncomplete = () => { db.close(); resolve() }
-    tx.onerror = tx.onabort = () => { db.close(); reject(new Error('storage-unavailable')) }
+    tx.oncomplete = () => { closeDb(db); resolve() }
+    tx.onerror = tx.onabort = () => { closeDb(db); reject(new Error('storage-unavailable')) }
   })
 }
 
@@ -97,8 +126,8 @@ export async function guardedPutMany(expectedVaultId: string, records: Encrypted
       const store = tx.objectStore(RECORDS)
       for (const r of records) store.put(r)
     }
-    tx.oncomplete = () => { db.close(); resolve() }
-    tx.onerror = tx.onabort = () => { db.close(); reject(new Error('storage-unavailable')) }
+    tx.oncomplete = () => { closeDb(db); resolve() }
+    tx.onerror = tx.onabort = () => { closeDb(db); reject(new Error('storage-unavailable')) }
   })
 }
 
@@ -115,8 +144,8 @@ export async function guardedSaveHeader(next: VaultHeader, expectedBase: VaultHe
       if (JSON.stringify(current ?? null) !== JSON.stringify(expectedBase)) { reject(new StaleSessionError()); return }
       store.put(next, HEADER_KEY)
     }
-    tx.oncomplete = () => { db.close(); resolve() }
-    tx.onerror = tx.onabort = () => { db.close(); reject(new Error('storage-unavailable')) }
+    tx.oncomplete = () => { closeDb(db); resolve() }
+    tx.onerror = tx.onabort = () => { closeDb(db); reject(new Error('storage-unavailable')) }
   })
 }
 
@@ -155,11 +184,11 @@ export const idbVaultReplacer: VaultReplacer = {
       for (const record of records) store.put(record)
       tx.objectStore(META).put(header, HEADER_KEY)
       tx.oncomplete = () => {
-        db.close()
+        closeDb(db)
         resolve()
       }
       tx.onerror = tx.onabort = () => {
-        db.close()
+        closeDb(db)
         reject(new Error('storage-unavailable'))
       }
     })

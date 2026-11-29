@@ -134,7 +134,7 @@ Each mobile destination has an inline, decorative SVG icon (`aria-hidden`, `focu
 
 - `src/vault/entries.ts` `createMany` normalizes and validates every row, seals all records, then writes them with one guarded bulk transaction (`guardedPutMany`) or one `putMany` call for the in-memory test storage. Cache entries are updated only after the write succeeds, so a failed batch leaves no partial import.
 - `src/ui/useVault.ts` exposes `createMany` and performs one React state update after the batch completes. `src/ui/screens/ImportSection.tsx` uses it instead of calling `create` in a loop; invalid rows are deselected and reported in the CSV preview and the final status note.
-- IndexedDB is opened per operation; connections are closed on transaction completion. Version 2 adds the `records` store and upgrades version 1 databases in place. `onversionchange`-driven stale-connection handling remains a documented limitation rather than a claim of connection pooling.
+- IndexedDB is opened per operation; connections close on transaction completion and on `onversionchange`, so another context can upgrade or delete the database without waiting on a stale connection. Blocked opens reject instead of hanging. Version 2 adds the `records` store and upgrades version 1 databases in place. This is not connection pooling.
 
 ## Synchronization and tab coordination
 
