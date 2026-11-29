@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { autoBackupDue, createAutoBackupRunner } from '../../src/sync/autoBackup'
+import type { AutoBackupRun } from '../../src/sync/status'
 
 function harness() {
   let now = 0
@@ -102,5 +103,31 @@ describe('automatic backup scheduling', () => {
     expect(runs).toBe(1)
 
     release()
+  })
+
+  it('reports success and plain-language failures to the local status panel', async () => {
+    const results: AutoBackupRun[] = []
+    let fail = false
+    const runner = createAutoBackupRunner({
+      enabled: () => true,
+      intervalMs: () => 1000,
+      lastBackupAt: () => null,
+      now: () => 10,
+      run: async () => {
+        if (fail) throw new Error('/private/vault/path')
+      },
+      setTimer: () => 1,
+      clearTimer: () => undefined,
+      onResult: (run) => results.push(run),
+      describeError: () => 'The chosen sync file is not available.',
+    })
+
+    runner.start()
+    await Promise.resolve(); await Promise.resolve()
+    expect(results[0]).toEqual({ result: 'success', at: 10 })
+
+    fail = true
+    await runner.check()
+    expect(results[1]).toEqual({ result: 'error', at: 10, message: 'The chosen sync file is not available.' })
   })
 })

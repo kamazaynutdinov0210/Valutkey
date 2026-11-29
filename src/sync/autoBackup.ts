@@ -5,6 +5,8 @@
  * while VaultKey is open and unlocked.
  */
 
+import type { AutoBackupRun } from './status'
+
 export interface AutoBackupDeps {
   enabled(): boolean
   intervalMs(): number
@@ -14,6 +16,8 @@ export interface AutoBackupDeps {
   checkMs?: number
   setTimer?(fn: () => void, ms: number): unknown
   clearTimer?(handle: unknown): void
+  onResult?(result: AutoBackupRun): void
+  describeError?(error: unknown): string
 }
 
 export function autoBackupDue(now: number, lastBackupAt: number | null, intervalMs: number): boolean {
@@ -36,9 +40,15 @@ export function createAutoBackupRunner(deps: AutoBackupDeps) {
     running = true
     try {
       await deps.run()
-    } catch {
+      deps.onResult?.({ result: 'success', at: deps.now() })
+    } catch (error) {
       // A failed automatic attempt must never break the unlocked session.
-      // The next check can retry; no failure detail is persisted or sent anywhere.
+      // The next check can retry. Only a short plain-language result is kept locally.
+      deps.onResult?.({
+        result: 'error',
+        at: deps.now(),
+        message: deps.describeError ? deps.describeError(error) : 'Something went wrong. Please try again.',
+      })
     } finally {
       running = false
     }

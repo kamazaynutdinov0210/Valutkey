@@ -3,7 +3,7 @@
 A private password manager and generator that runs in your browser as an installable app (PWA) on phone and desktop.
 Everything is encrypted on your device before it is saved. There is no account and no server: the host only delivers the app's files.
 
-**Status: VaultKey 1.0.0-rc.2.** Automated checks pass at this revision (307 unit tests in 36 files; 86 browser tests on desktop and 360 px phone). It has **not** had an independent security audit and is not labelled production-ready.
+**Status: VaultKey 1.0.0-rc.2.** Automated checks pass at this revision (313 unit tests in 37 files; 86 browser tests on desktop and 360 px phone). It has **not** had an independent security audit and is not labelled production-ready.
 Read [docs/REVIEW_NOTES.md](docs/REVIEW_NOTES.md) before relying on it for anything important.
 
 ## Features
@@ -12,7 +12,7 @@ Read [docs/REVIEW_NOTES.md](docs/REVIEW_NOTES.md) before relying on it for anyth
 - Vault: title, username, website, password, notes, tags, search, show/hide, copy with a 30-second clipboard clear, encrypted password history.
 - Rotation reminders: per-entry interval, Due soon / Overdue lists, suggested new password from the entry's own settings that you confirm before it replaces the old one.
 - Master password (Argon2id), AES-256-GCM encryption, recovery key, change password, new recovery key, new vault key, optional unlock with fingerprint / face / device PIN.
-- Encrypted backup files, restore on a new device, sync through a file in your own cloud folder (Chrome and Edge on a computer), and opt-in scheduled backups to that file while the app is open.
+- Encrypted backup files, restore on a new device, sync through a file in your own cloud folder (Chrome and Edge on a computer), and opt-in scheduled backups to that file while the app is open, with a local-only status panel for the last backup, next backup, and last scheduled result.
 - Works offline. Installs on phone and desktop. Locks after inactivity and when closed. Light and dark mode. Built for WCAG 2.2 AA (verified via axe on desktop and 360 px phone, light and dark).
 
 ## Quick start (Windows PowerShell, macOS, Linux)

@@ -1,4 +1,6 @@
 // Non-secret preferences. localStorage is fine here: nothing in it can open the vault.
+import { normalizeAutoBackupRun, type AutoBackupRun } from '../sync/status'
+
 export type ThemePref = 'system' | 'light' | 'dark'
 export const AUTO_LOCK_CHOICES = [1, 2, 5, 10, 15] as const
 export const AUTO_BACKUP_INTERVALS = [6, 12, 24, 72] as const
@@ -64,3 +66,17 @@ export function getAutoBackupIntervalHours(): number {
   return (AUTO_BACKUP_INTERVALS as readonly number[]).includes(n) ? n : DEFAULT_AUTO_BACKUP_HOURS
 }
 export const setAutoBackupIntervalHours = (hours: number): void => write('vk.autoBackupHours', String(hours))
+
+/** Last automatic-backup attempt, kept locally as a short result only. */
+export function getAutoBackupRun(): AutoBackupRun | null {
+  try {
+    const raw = read('vk.autoBackupRun')
+    return raw ? normalizeAutoBackupRun(JSON.parse(raw)) : null
+  } catch {
+    return null
+  }
+}
+export function setAutoBackupRun(run: AutoBackupRun): void {
+  const safe = normalizeAutoBackupRun(run)
+  if (safe) write('vk.autoBackupRun', JSON.stringify(safe))
+}

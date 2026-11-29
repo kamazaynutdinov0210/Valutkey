@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { syncHint } from '../../pwa/background'
 import { recordActivity } from '../../security/activityStore'
 import { createAutoBackupRunner } from '../../sync/autoBackup'
@@ -7,7 +7,8 @@ import { createIdleLock } from '../../vault/idleLock'
 import { notificationPermission, shouldNotify, showDueNotification, todayKey } from '../../reminders/notify'
 import { dueEntries } from '../../reminders/schedule'
 import { lockVault } from '../lock'
-import { getAutoBackupEnabled, getAutoBackupIntervalHours, getAutoLockMinutes, getBackgroundEnabled, getLastBackupAt, getLastNotifiedDay, getNotifyEnabled, setAutoBackupEnabled, setAutoBackupIntervalHours, setLastBackupAt, setLastNotifiedDay } from '../prefs'
+import { describeError } from '../messages'
+import { getAutoBackupEnabled, getAutoBackupIntervalHours, getAutoBackupRun, getAutoLockMinutes, getBackgroundEnabled, getLastBackupAt, getLastNotifiedDay, getNotifyEnabled, setAutoBackupEnabled, setAutoBackupIntervalHours, setAutoBackupRun, setLastBackupAt, setLastNotifiedDay } from '../prefs'
 import { useSessionState } from '../hooks'
 import { Generator } from '../screens/Generator'
 import { Reminders } from '../screens/Reminders'
@@ -63,9 +64,17 @@ export function Shell() {
   const [background, setBackground] = useState(getBackgroundEnabled)
   const [autoBackupEnabled, setAutoBackupOn] = useState(getAutoBackupEnabled)
   const [autoBackupHours, setAutoBackupHoursTo] = useState(getAutoBackupIntervalHours)
+  const [lastBackupAt, setLastBackupAtState] = useState(getLastBackupAt)
+  const [autoBackupRun, setAutoBackupRunState] = useState(getAutoBackupRun)
   const sync = useSync()
   const reload = useRef(vault.reload)
   reload.current = vault.reload
+
+  const markBackup = useCallback((): void => {
+    const ts = Date.now()
+    setLastBackupAt(ts)
+    setLastBackupAtState(ts)
+  }, [])
 
   // If a sync file is set up and the browser still allows access, sync quietly after unlocking.
   // It never prompts, and it stops (without writing) if anything looks wrong; Settings explains why.
@@ -76,13 +85,13 @@ export function Shell() {
       const target = await openSyncTarget(false).catch(() => null)
       if (!target || cancelled) return
       const outcome = await sync.syncWith(target).catch(() => null)
-      if (outcome?.status === 'merged') setLastBackupAt(Date.now())
+      if (!cancelled && outcome?.status === 'merged') markBackup()
       if (outcome?.status === 'merged' && outcome.changedHere && !cancelled) await reload.current()
     })()
     return () => {
       cancelled = true
     }
-  }, [vault.ready, sync])
+  }, [vault.ready, sync, markBackup])
 
   // Opt-in scheduled backups go to the same local/cloud-folder file chosen in Settings.
   // They only run while this tab is unlocked, never prompt, and make no network request.
@@ -96,12 +105,24 @@ export function Shell() {
       now: Date.now,
       run: async () => {
         const target = await openSyncTarget(false).catch(() => null)
-        if (!target || cancelled) return
+        if (!target) throw new Error('sync-file-unavailable')
+        if (cancelled) return
         const outcome = await sync.syncWith(target)
-        if (outcome.status === 'older' || cancelled) return
-        setLastBackupAt(Date.now())
+        if (outcome.status === 'older') throw new Error('older-sync-file')
+        if (cancelled) return
+        markBackup()
         void recordActivity('backup-created', 'Scheduled backup', vaultKey, vaultId)
         if (outcome.changedHere) await reload.current()
+      },
+      onResult: (run) => {
+        if (cancelled) return
+        setAutoBackupRun(run)
+        setAutoBackupRunState(run)
+      },
+      describeError: (error) => {
+        if (error instanceof Error && error.message === 'sync-file-unavailable') return 'The chosen sync file is not available. Choose it again in Settings.'
+        if (error instanceof Error && error.message === 'older-sync-file') return 'The file is older than a copy this device has seen, so no backup was written.'
+        return describeError(error)
       },
     })
     runner.start()
@@ -114,7 +135,7 @@ export function Shell() {
       runner.stop()
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [vault.ready, sync, autoBackupEnabled, autoBackupHours, vaultKey, vaultId])
+  }, [vault.ready, sync, autoBackupEnabled, autoBackupHours, vaultKey, vaultId, markBackup])
   const { overdue, soon } = dueEntries(vault.entries, Date.now())
   const dueCount = overdue.length + soon.length
 
@@ -239,7 +260,7 @@ export function Shell() {
         {tab === 'applications' && <Applications vault={vault} />}
         {tab === 'generator' && <Generator />}
         {tab === 'reminders' && <Reminders vault={vault} />}
-        {tab === 'settings' && <Settings vault={vault} vaultKey={vaultKey} vaultId={vaultId} minutes={minutes} onMinutesChange={setMinutes} background={background} onBackgroundChange={setBackground} sync={sync} onSynced={vault.reload} autoBackupEnabled={autoBackupEnabled} autoBackupHours={autoBackupHours} onAutoBackupChange={(on) => { setAutoBackupEnabled(on); setAutoBackupOn(on) }} onAutoBackupHoursChange={(hours) => { setAutoBackupIntervalHours(hours); setAutoBackupHoursTo(hours) }} />}
+        {tab === 'settings' && <Settings vault={vault} vaultKey={vaultKey} vaultId={vaultId} minutes={minutes} onMinutesChange={setMinutes} background={background} onBackgroundChange={setBackground} sync={sync} onSynced={vault.reload} autoBackupEnabled={autoBackupEnabled} autoBackupHours={autoBackupHours} onAutoBackupChange={(on) => { setAutoBackupEnabled(on); setAutoBackupOn(on) }} onAutoBackupHoursChange={(hours) => { setAutoBackupIntervalHours(hours); setAutoBackupHoursTo(hours) }} lastBackupAt={lastBackupAt} autoBackupRun={autoBackupRun} onBackupRecorded={markBackup} />}
       </main>
     </div>
   )

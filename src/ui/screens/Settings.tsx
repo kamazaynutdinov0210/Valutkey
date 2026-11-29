@@ -4,6 +4,7 @@ import { Button, Screen } from '../components'
 import { lockVault } from '../lock'
 import { AUTO_LOCK_CHOICES, getTheme, setAutoLockMinutes, setTheme, type ThemePref } from '../prefs'
 import type { SyncService } from '../../sync/service'
+import type { AutoBackupRun } from '../../sync/status'
 import { BackupSection } from './BackupSection'
 import { SecuritySection } from './SecuritySection'
 import { ActivitySection } from './ActivitySection'
@@ -28,9 +29,12 @@ interface Props {
   autoBackupHours: number
   onAutoBackupChange: (on: boolean) => void
   onAutoBackupHoursChange: (hours: number) => void
+  lastBackupAt: number | null
+  autoBackupRun: AutoBackupRun | null
+  onBackupRecorded: () => void
 }
 
-export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, background, onBackgroundChange, sync, onSynced, autoBackupEnabled, autoBackupHours, onAutoBackupChange, onAutoBackupHoursChange }: Props) {
+export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, background, onBackgroundChange, sync, onSynced, autoBackupEnabled, autoBackupHours, onAutoBackupChange, onAutoBackupHoursChange, lastBackupAt, autoBackupRun, onBackupRecorded }: Props) {
   const [theme, setThemeState] = useState<ThemePref>(getTheme)
 
   return (
@@ -74,7 +78,7 @@ export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, b
       </label>
 
       <SecuritySection />
-      <BackupSection sync={sync} onChanged={onSynced} vaultKey={vaultKey} vaultId={vaultId} autoBackupEnabled={autoBackupEnabled} autoBackupHours={autoBackupHours} onAutoBackupChange={onAutoBackupChange} onAutoBackupHoursChange={onAutoBackupHoursChange} />
+      <BackupSection sync={sync} onChanged={onSynced} vaultKey={vaultKey} vaultId={vaultId} autoBackupEnabled={autoBackupEnabled} autoBackupHours={autoBackupHours} onAutoBackupChange={onAutoBackupChange} onAutoBackupHoursChange={onAutoBackupHoursChange} lastBackupAt={lastBackupAt} autoBackupRun={autoBackupRun} onBackupRecorded={onBackupRecorded} />
       <ImportSection vault={vault} vaultKey={vaultKey} vaultId={vaultId} />
       <ActivitySection vaultKey={vaultKey} vaultId={vaultId} />
 <PrivacySection />

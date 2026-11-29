@@ -87,6 +87,7 @@ Tap **Save a backup file**. Put the file somewhere you trust, such as your cloud
 ### Automatic backups
 - After choosing a sync file, turn on **Automatically back up to this file** and pick 6, 12, 24, or 72 hours.
 - VaultKey writes an encrypted snapshot to that same file while the app is open and unlocked. It never prompts, never sends data over the network, and cannot run after the app closes. Keep occasional manual backup files too.
+- **Backup status** shows the last backup time, the next automatic backup time, and the last scheduled result. That status stays on this device and never contains passwords or file contents.
 
 ## Security (Settings → Security)
 - **Change master password.** Your passwords are not re-encrypted. Your other devices ask for the new one after they next sync.

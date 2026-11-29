@@ -2,11 +2,12 @@
 import { todayKey } from '../../reminders/notify'
 import { describeMerge } from '../../sync/merge'
 import type { MergeOutcome, SyncService } from '../../sync/service'
+import { formatBackupStatus, type AutoBackupRun } from '../../sync/status'
 import { chooseSyncFile, folderSyncSupported, forgetSyncFile, openSyncTarget, syncFileName } from '../../sync/target'
 import { recordActivity } from '../../security/activityStore'
 import { Button, Card, Toggle } from '../components'
 import { saveTextFile } from '../download'
-import { AUTO_BACKUP_INTERVALS, setAutoBackupEnabled, setAutoBackupIntervalHours, setLastBackupAt } from '../prefs'
+import { AUTO_BACKUP_INTERVALS, setAutoBackupEnabled, setAutoBackupIntervalHours } from '../prefs'
 import { describeError } from '../messages'
 
 type Retry = { kind: 'file'; text: string } | { kind: 'sync' }
@@ -17,18 +18,44 @@ function guidance(): string {
     : ''
 }
 
-export function BackupSection({ sync, onChanged, vaultKey, vaultId, autoBackupEnabled, autoBackupHours, onAutoBackupChange, onAutoBackupHoursChange }: { sync: SyncService | null; onChanged: () => Promise<void>; vaultKey?: CryptoKey; vaultId?: string; autoBackupEnabled: boolean; autoBackupHours: number; onAutoBackupChange: (on: boolean) => void; onAutoBackupHoursChange: (hours: number) => void }) {
+const formatTime = (ts: number): string => new Date(ts).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+
+interface Props {
+  sync: SyncService | null
+  onChanged: () => Promise<void>
+  vaultKey?: CryptoKey
+  vaultId?: string
+  autoBackupEnabled: boolean
+  autoBackupHours: number
+  onAutoBackupChange: (on: boolean) => void
+  onAutoBackupHoursChange: (hours: number) => void
+  lastBackupAt: number | null
+  autoBackupRun: AutoBackupRun | null
+  onBackupRecorded: () => void
+}
+
+export function BackupSection({ sync, onChanged, vaultKey, vaultId, autoBackupEnabled, autoBackupHours, onAutoBackupChange, onAutoBackupHoursChange, lastBackupAt, autoBackupRun, onBackupRecorded }: Props) {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
   const [older, setOlder] = useState<Retry | null>(null)
   const [fileName, setFileName] = useState<string | null>(null)
+  const [now, setNow] = useState(Date.now)
   const canFolderSync = folderSyncSupported()
   const isBusy = busy !== ''
+  const statusText = formatBackupStatus(
+    { enabled: autoBackupEnabled, now, lastBackupAt, intervalHours: autoBackupHours, lastAutoBackup: autoBackupRun },
+    formatTime,
+  )
 
   useEffect(() => {
     if (canFolderSync) void syncFileName().then(setFileName)
   }, [canFolderSync])
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   const run = async (label: string, job: () => Promise<void>) => {
     setBusy(label)
@@ -49,10 +76,10 @@ export function BackupSection({ sync, onChanged, vaultKey, vaultId, autoBackupEn
     }
   }
 
-  const report = async (outcome: MergeOutcome, retry: Retry) => {
+  const report = async (outcome: MergeOutcome, retry: Retry): Promise<boolean> => {
     if (outcome.status === 'older') {
       setOlder(retry)
-      return
+      return false
     }
     setOlder(null)
     if (outcome.changedHere) await onChanged()
@@ -61,10 +88,11 @@ export function BackupSection({ sync, onChanged, vaultKey, vaultId, autoBackupEn
     if (outcome.damaged > 0) text += ` ${outcome.damaged} item${outcome.damaged === 1 ? '' : 's'} in the file couldn’t be read and ${outcome.damaged === 1 ? 'was' : 'were'} left as they are. Restore a known-good backup if important data is missing.`
     if (!outcome.changedHere && outcome.damaged === 0) text += ' This device and the file are in sync.'
     setMessage(text)
+    return true
   }
 
-  const runRetry = async (retry: Retry, acceptOlder: boolean) => {
-    if (!sync) return
+  const runRetry = async (retry: Retry, acceptOlder: boolean): Promise<boolean> => {
+    if (!sync) return false
     if (retry.kind === 'file') return report(await sync.mergeText(retry.text, { acceptOlder }), retry)
     const target = await openSyncTarget(true)
     if (!target) throw new Error('no-access')
@@ -75,7 +103,7 @@ export function BackupSection({ sync, onChanged, vaultKey, vaultId, autoBackupEn
     run('Saving backup…', async () => {
       if (!sync) return
       saveTextFile(`vaultkey-backup-${todayKey()}.vaultkey`, await sync.exportFile())
-      setLastBackupAt(Date.now())
+      onBackupRecorded()
       void recordActivity('backup-created', undefined, vaultKey, vaultId)
       setMessage('Backup saved. Keep it somewhere private: anyone who gets it can try to guess your master password.')
     })
@@ -95,7 +123,7 @@ export function BackupSection({ sync, onChanged, vaultKey, vaultId, autoBackupEn
       if (!name) return
       setFileName(name)
       try {
-        await runRetry({ kind: 'sync' }, false)
+        if (await runRetry({ kind: 'sync' }, false)) onBackupRecorded()
       } catch (e) {
         await forgetSyncFile().catch(() => undefined) // do not stay attached to a file that is not ours
         setFileName(await syncFileName())
@@ -105,8 +133,7 @@ export function BackupSection({ sync, onChanged, vaultKey, vaultId, autoBackupEn
 
   const syncNow = () =>
     run('Syncing…', async () => {
-      await runRetry({ kind: 'sync' }, false)
-      setLastBackupAt(Date.now())
+      if (await runRetry({ kind: 'sync' }, false)) onBackupRecorded()
     })
 
   const stop = () =>
@@ -137,6 +164,25 @@ export function BackupSection({ sync, onChanged, vaultKey, vaultId, autoBackupEn
           <li>Sync one device at a time and let your cloud service finish uploading before syncing another device.</li>
           <li>If a merge reports damaged or conflicting items, keep the backup file and restore a known-good copy if needed.</li>
         </ul>
+      </div>
+
+      <div className="rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-3" role="note" aria-label="Backup status">
+        <p className="font-medium">Backup status</p>
+        <dl className="mt-1 space-y-1 text-sm text-[rgb(var(--vk-text-muted))]">
+          <div className="flex flex-wrap gap-x-1">
+            <dt className="font-medium text-[rgb(var(--vk-text))]">Last backup:</dt>
+            <dd>{statusText.lastBackup}</dd>
+          </div>
+          <div className="flex flex-wrap gap-x-1">
+            <dt className="font-medium text-[rgb(var(--vk-text))]">Next automatic backup:</dt>
+            <dd>{statusText.nextBackup}</dd>
+          </div>
+          <div className="flex flex-wrap gap-x-1">
+            <dt className="font-medium text-[rgb(var(--vk-text))]">Last scheduled result:</dt>
+            <dd className={autoBackupRun?.result === 'error' ? 'font-medium text-red-800 dark:text-red-300' : ''}>{statusText.lastScheduled}</dd>
+          </div>
+        </dl>
+        <p className="mt-2 text-xs text-[rgb(var(--vk-text-muted))]">This status stays on this device and never contains passwords or file contents.</p>
       </div>
 
       <div className="flex flex-wrap gap-2">

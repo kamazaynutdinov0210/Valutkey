@@ -101,6 +101,7 @@ Full type definitions land with M1/M3 in `src/vault/`.
 - **Sync** (`service.ts`): read the file, merge, write the result back. A file that is not VaultKey's, or belongs to another vault, is left alone. The revision is only recorded after a write succeeds.
 - **Folder sync** uses the File System Access API (Chromium on computers). The chosen file's handle is stored on this device. Elsewhere, backup files can be put into a cloud folder by hand.
 - **Scheduled backups** (`autoBackup.ts`) check every minute while the app is unlocked and write an encrypted snapshot to that same chosen file when the 6/12/24/72-hour interval has elapsed. No new location, prompt, or network call is introduced; browsers do not guarantee execution after the app closes.
+- **Backup status** (`status.ts`, `prefs.ts`) keeps only non-secret timestamps and a short plain-language result on this device. The Settings panel calculates the next due time from the last successful backup; an unreadable or older file is reported as a local status message, not as a vault change.
 - **Restore** (`restore.ts`): the password or recovery key must open the file's own header and the file must pass its integrity check before anything is written. The header is saved last.
 - A newer master-password header (by the sealed `headerChangedAt`) is adopted from the file, so changing the password on one device carries to the others.
 
