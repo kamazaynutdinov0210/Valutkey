@@ -12,6 +12,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Cross-tab locks now clear any pending clipboard secret immediately, matching the local lock path.
 - The offline navigation route is now allowlisted to `/` and `/index.html` instead of every path in scope.
 
+### Added
+- Meta description and `robots.txt`, clearing the two local Lighthouse SEO findings without changing app behaviour.
+- Documented local Lighthouse 13.6.0 results; deployed-site Lighthouse remains out of scope.
+
 ## [1.0.0-rc.2] — 2026-11-28
 
 ### Added

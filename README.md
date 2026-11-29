@@ -70,7 +70,7 @@ npm run build
    ```
 4. **Pick a final address before anyone uses it.** Saved data and passkeys belong to the exact web address. Moving to a different domain starts from nothing; people would restore from a backup file.
 5. **Updating:** deploy the new build. People see "A new version of VaultKey is ready" and restart when they choose (this locks the vault). Never serve an old `sw.js` from a long-lived cache.
-6. After deploying, check the security headers (for example with securityheaders.com) and run Lighthouse's PWA audit on the live address.
+6. After deploying, check the security headers (for example with securityheaders.com) and run Lighthouse audits on the live address.
 
 ## Project layout
 ```
