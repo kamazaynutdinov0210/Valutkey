@@ -1,5 +1,10 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { createVault, lockNow, MASTER, tab, unlock } from './helpers'
+
+async function waitForServiceWorkerControl(page: Page): Promise<void> {
+  await page.goto('/')
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null, undefined, { timeout: 30_000 })
+}
 
 test('works with no internet: reload, unlock, save and read a password', async ({ page, context }) => {
   await createVault(page)
@@ -36,4 +41,41 @@ test('Settings explains how to install and how to keep data safe', async ({ page
   await expect(page.getByRole('heading', { name: 'Reminders' })).toBeVisible()
   // the closed-app option is off and cannot be switched on without notification permission
   await expect(page.getByLabel('Also remind me when VaultKey is closed')).toBeDisabled()
+})
+
+test('precache contains the app shell and only same-origin static files', async ({ page }) => {
+  await waitForServiceWorkerControl(page)
+
+  const cache = await page.evaluate(async () => {
+    const paths: string[] = []
+    const external: string[] = []
+    for (const name of await caches.keys()) {
+      const storage = await caches.open(name)
+      for (const request of await storage.keys()) {
+        const url = new URL(request.url)
+        // Workbox appends a revision query to precache keys; the path is the stable value.
+        paths.push(url.pathname)
+        if (url.origin !== location.origin) external.push(request.url)
+      }
+    }
+    return { paths, external }
+  })
+
+  expect(cache.paths).toContain('/index.html')
+  expect(cache.external).toEqual([])
+  expect(cache.paths.every((path) => path.startsWith('/'))).toBe(true)
+})
+
+test('offline navigation serves the app document but not arbitrary paths', async ({ page, context }) => {
+  await waitForServiceWorkerControl(page)
+  await context.setOffline(true)
+
+  // An unknown path is not an app route, so it must not be served from the app shell.
+  await page.goto('/not-a-vaultkey-route', { waitUntil: 'commit' }).catch(() => undefined)
+  await expect(page.locator('link[rel="manifest"]')).toHaveCount(0)
+
+  await page.goto('/index.html')
+  await expect(page.locator('link[rel="manifest"]')).toBeAttached()
+
+  await context.setOffline(false)
 })
