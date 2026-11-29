@@ -14,6 +14,10 @@ export const CSP_DIRECTIVES = {
   'connect-src': ["'self'"],
   'manifest-src': ["'self'"],
   'worker-src': ["'self'"],
+  // Trusted Types is a progressive enhancement: unsupported browsers ignore both directives.
+  // The only allowed policy rejects every script URL except our worker and service worker.
+  'trusted-types': ['default'],
+  'require-trusted-types-for': ["'script'"],
   'base-uri': ["'none'"],
   'form-action': ["'none'"],
   'frame-ancestors': ["'none'"],

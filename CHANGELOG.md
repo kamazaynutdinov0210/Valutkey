@@ -19,6 +19,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Added an E2E guard that fails on any external request during normal local use.
 - Opt-in scheduled backups to the chosen sync file (6/12/24/72 hours), running only while the app is open and unlocked, with no prompts or network requests.
 - Local backup status panel showing the last backup time, next automatic backup time, and last scheduled result/error without storing secrets.
+- Trusted Types trial behind a capability check: where supported, CSP requires script URLs to pass one narrow policy that allows only VaultKey's service worker and Argon2 worker; unsupported browsers are unchanged.
 
 ### Removed
 - Optional HIBP breach-check feature and its consent preference. The app has no external request capability; CSP `connect-src` is `'self'` only.

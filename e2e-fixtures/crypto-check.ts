@@ -1,5 +1,8 @@
 // Test-only page: proves the real Argon2 worker + WebAssembly run under the strict CSP.
 import { argon2Worker, createVault, openRecord, sealRecord, unlockWithPassword } from '../src/crypto'
+import { initTrustedTypes } from '../src/security/trustedTypes'
+
+initTrustedTypes()
 
 const COSTS = { memKiB: 19456, iterations: 2, parallelism: 1 } as const
 const PASSWORD = 'correct horse battery staple'

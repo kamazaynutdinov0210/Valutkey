@@ -13,6 +13,8 @@ export const ARGON2_TIMEOUT_MS = 60_000
  */
 export const argon2Worker: Argon2Fn = (password, salt, costs) =>
   new Promise((resolve, reject) => {
+    // Vite needs this exact pattern to emit a separate, cacheable worker file.
+    // The Trusted Types default policy approves that same-origin URL before the sink uses it.
     const worker = new Worker(new URL('./argon2.worker.ts', import.meta.url), { type: 'module' })
     let settled = false
 

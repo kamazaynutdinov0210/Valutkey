@@ -33,5 +33,5 @@ Read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) and [docs/SECURITY_AUDIT.md](d
 
 ## Hardening notes
 
-- CSP and headers are single-sourced in `security-headers.ts` and emitted to `dist/_headers`; verify on your host. `connect-src` is `'self'` only.
+- CSP and headers are single-sourced in `security-headers.ts` and emitted to `dist/_headers`; verify on your host. `connect-src` is `'self'` only. Trusted Types are required for script URLs where supported, using one narrow local policy.
 - There is no breach-check feature and no external request capability; all vault data and health analysis stay on the device.

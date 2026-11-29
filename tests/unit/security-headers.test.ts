@@ -13,6 +13,13 @@ describe('Content Security Policy', () => {
     expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval'")
   })
 
+  it('requires Trusted Types for script sinks and allows only the local policy', () => {
+    expect(csp).toContain("require-trusted-types-for 'script'")
+    expect(csp).toContain('trusted-types default')
+    expect(csp).not.toContain("'allow-duplicates'")
+    expect(csp).not.toMatch(/trusted-types \*/)
+  })
+
   it('denies everything by default and allows only same-origin connections', () => {
     expect(csp).toContain("default-src 'none'")
     expect(csp).toContain("connect-src 'self'")

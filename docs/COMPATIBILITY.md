@@ -6,6 +6,7 @@
 | Core vault (Web Crypto AES-GCM/HKDF, IndexedDB, Argon2id WASM worker) | Yes | Yes (modern) | Yes (modern) |
 | PWA install | Yes (prompt/manual) | Manual/limited | Add to Home Screen |
 | Offline (service worker precache) | Yes | Yes (modern) | Yes (with PWA limits) |
+| Trusted Types script-URL policy | Yes (capability check; strict CSP tested) | Ignored where unsupported; existing CSP still applies | Ignored where unsupported; existing CSP still applies |
 | Folder/cloud sync (File System Access API) | Yes on supported desktop Chromium | No (use manual backup merge) | No (use manual backup merge) |
 | Scheduled automatic backups | Same requirement as folder sync; in-app only | No (use manual backups) | No (use manual backups) |
 | WebAuthn PRF device unlock | Partial (platform/authenticator dependent) | Limited | Limited/device dependent |
