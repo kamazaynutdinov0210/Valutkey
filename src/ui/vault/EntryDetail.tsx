@@ -1,9 +1,7 @@
 ﻿import { describeDue, describeRotation, rotationStatus } from '../../reminders/schedule'
 import { safeHttpUrl, type Entry } from '../../vault/entry'
-import { checkPasswordBreach } from '../../security/breach'
-import { getBreachConsent, setBreachConsent } from '../prefs'
 import { secretClipboard } from '../clipboard'
-import { Button, Card, Screen, Toggle } from '../components'
+import { Button, Card, Screen } from '../components'
 import type { VaultApi } from '../useVault'
 import { useState, type ReactNode } from 'react'
 
@@ -24,8 +22,6 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault:
   const [note, setNote] = useState('')
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [breachBusy, setBreachBusy] = useState(false)
-  const [breachConsent, setBreachConsentState] = useState(getBreachConsent)
   const [shownHistory, setShownHistory] = useState<Record<number, boolean>>({})
   const link = safeHttpUrl(entry.url)
 
@@ -35,16 +31,6 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault:
   }
   const remove = async () => { setBusy(true); try { await vault.remove(entry.id) } catch { setNote('Couldn’t delete this. Please try again.'); setBusy(false) } }
   const duplicate = async () => { setBusy(true); try { const copy = await vault.duplicate(entry.id); setNote(`Duplicated as “${copy.title}”.`) } catch { setNote('Couldn’t duplicate this. Please try again.') } finally { setBusy(false) } }
-  const checkBreach = async () => {
-    if (!breachConsent) { setNote('Turn on breach checking first. It is optional and privacy-preserving.'); return }
-    setBreachBusy(true); setNote('Checking breach status…')
-    try {
-      const r = await checkPasswordBreach(entry.password)
-      if (!r.checked) setNote(r.reason === 'offline' ? 'No internet connection. Breach check is unavailable offline.' : 'Breach check failed. Try again later.')
-      else if (r.breached) setNote(`This password appears in known data breaches (${r.count.toLocaleString()} times). Change it.`)
-      else setNote('This password was not found in the checked breach dataset. That does not guarantee it is safe.')
-    } finally { setBreachBusy(false) }
-  }
   const restoreHistory = async (index: number) => {
     if (!window.confirm('Restore this previous password? The current password will be saved to history.')) return
     setBusy(true)
@@ -62,14 +48,9 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault:
 
       <Card className="gap-4">
         {entry.username && <Row label="Username" action={<Button variant="secondary" onClick={() => void copy(entry.username, 'Username')}>Copy username</Button>}>{entry.username}</Row>}
-        <Row label="Password" action={<><Button variant="secondary" aria-pressed={show} onClick={() => setShow(!show)}>{show ? 'Hide password' : 'Show password'}</Button><Button onClick={() => void copy(entry.password, 'Password')}>Copy password</Button><Button variant="secondary" disabled={breachBusy} onClick={() => void checkBreach()}>{breachBusy ? 'Checking…' : 'Check breach'}</Button></>}>
+        <Row label="Password" action={<><Button variant="secondary" aria-pressed={show} onClick={() => setShow(!show)}>{show ? 'Hide password' : 'Show password'}</Button><Button onClick={() => void copy(entry.password, 'Password')}>Copy password</Button></>}>
           <span data-testid="password-value" className="font-mono text-lg">{show ? entry.password : '••••••••••'}</span>
         </Row>
-        <details className="rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-3 text-sm">
-          <summary className="cursor-pointer font-medium">Breach check (optional)</summary>
-          <p className="pt-2 text-[rgb(var(--vk-text-muted))]">Uses k-anonymity: only the first 5 characters of a SHA-1 hash are sent. Your password is never sent. SHA-1 is used only for this lookup protocol, not for vault encryption. No lookup runs without your consent.</p>
-          <div className="pt-2"><Toggle label="Allow breach checking" checked={breachConsent} onChange={(e) => { setBreachConsent(e.target.checked); setBreachConsentState(e.target.checked) }} /></div>
-        </details>
         {entry.url && <Row label="Website">{link ? <a href={link} target="_blank" rel="noopener noreferrer" className="text-[rgb(var(--vk-accent))] underline underline-offset-2">{entry.url}</a> : entry.url}</Row>}
         {entry.category && <Row label="Category">{entry.category}</Row>}
         {entry.notes && <Row label="Notes"><span className="whitespace-pre-wrap text-base">{entry.notes}</span></Row>}

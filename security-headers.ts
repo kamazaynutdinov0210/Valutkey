@@ -10,9 +10,8 @@ export const CSP_DIRECTIVES = {
   'style-src': ["'self'"],
   'img-src': ["'self'", 'data:'],
   'font-src': ["'self'"],
-  // Same-origin only for app data. Breach checking (when explicitly enabled by the user)
-  // uses a separate, consent-gated request to the fixed HIBP range endpoint; CSP must allow it.
-  'connect-src': ["'self'", 'https://api.pwnedpasswords.com'],
+  // Same-origin only. The app has no external connections at all.
+  'connect-src': ["'self'"],
   'manifest-src': ["'self'"],
   'worker-src': ["'self'"],
   'base-uri': ["'none'"],

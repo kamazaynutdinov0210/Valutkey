@@ -13,9 +13,10 @@ describe('Content Security Policy', () => {
     expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval'")
   })
 
-  it('denies everything by default and limits network egress', () => {
+  it('denies everything by default and allows only same-origin connections', () => {
     expect(csp).toContain("default-src 'none'")
-    expect(csp).toContain("connect-src 'self' https://api.pwnedpasswords.com")
+    expect(csp).toContain("connect-src 'self'")
+    expect(csp).not.toContain('pwnedpasswords')
   })
 
   it('has no wildcard or plain-http sources', () => {

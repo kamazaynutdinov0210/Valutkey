@@ -33,5 +33,5 @@ Read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) and [docs/SECURITY_AUDIT.md](d
 
 ## Hardening notes
 
-- CSP and headers are single-sourced in `security-headers.ts` and emitted to `dist/_headers`; verify on your host.
-- Breach checking is opt-in, consent-gated, k-anonymity only (5-char SHA-1 prefix). SHA-1 is used only for that lookup protocol, never for vault encryption.
+- CSP and headers are single-sourced in `security-headers.ts` and emitted to `dist/_headers`; verify on your host. `connect-src` is `'self'` only.
+- There is no breach-check feature and no external request capability; all vault data and health analysis stay on the device.

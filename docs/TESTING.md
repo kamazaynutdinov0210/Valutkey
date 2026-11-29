@@ -15,7 +15,7 @@
 - Cryptographic primitives and KDF validation.
 - Entry normalization, search, import CSV.
 - Sync service and merge.
-- Password health, breach check, activity.
+- Password health and activity.
 - Device unlock.
 - Applications logic (filtering, sorting, grouping, due/overdue).
 

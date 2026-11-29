@@ -38,7 +38,7 @@ test('makes no external requests during normal local use', async ({ page }) => {
     await tab(page, name).click()
   }
 
-  expect(external, 'unexpected external requests without breach-check consent').toEqual([])
+  expect(external, 'unexpected external requests').toEqual([])
 })
 
 test('serves strict security headers', async ({ request }) => {

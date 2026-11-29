@@ -3,7 +3,7 @@
 A private password manager and generator that runs in your browser as an installable app (PWA) on phone and desktop.
 Everything is encrypted on your device before it is saved. There is no account and no server: the host only delivers the app's files.
 
-**Status: VaultKey 1.0.0-rc.2.** Automated checks pass at this revision (304 unit tests in 36 files; 86 browser tests on desktop and 360 px phone). It has **not** had an independent security audit and is not labelled production-ready.
+**Status: VaultKey 1.0.0-rc.2.** Automated checks pass at this revision (300 unit tests in 35 files; 86 browser tests on desktop and 360 px phone). It has **not** had an independent security audit and is not labelled production-ready.
 Read [docs/REVIEW_NOTES.md](docs/REVIEW_NOTES.md) before relying on it for anything important.
 
 ## Features
@@ -99,6 +99,5 @@ docs/            architecture, threat model, review notes, user guide, milestone
 ## Security in one paragraph
 Your master password is stretched with Argon2id (64 MiB, 3 passes) and split into two independent values: one verifies the password, the other unlocks a random
 256-bit vault key. That key encrypts every entry with AES-256-GCM, with each entry's id and the vault id bound in so entries cannot be moved or swapped. The vault key is also
-stored locked under a random 256-bit recovery key. The unlocked key is a non-extractable browser key held only in memory. Vault data is never sent anywhere. The only
-external connection allowed by the policy is an optional, consent-gated 5-character SHA-1 prefix request to Have I Been Pwned for breach checking; no plaintext
-password or full hash leaves the browser. See [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md).
+stored locked under a random 256-bit recovery key. The unlocked key is a non-extractable browser key held only in memory. Vault data is never sent anywhere. CSP
+restricts all connections to the same origin; there is no breach-check service and no external request capability. See [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md).
