@@ -18,9 +18,9 @@
 ## Performance notes
 - Vault entries decrypt on unlock into in-memory session state and are dropped on lock (zero-knowledge/offline design). Search/filter/sort run over decrypted in-memory entries only.
 - M17: vault list derivations (`tags`, `categories`, filtered/sorted results) are memoized to reduce unnecessary recomputation during UI updates.
-- Entry list currently renders all filtered items (no virtualization). Practical for typical personal vault sizes; very large vaults may benefit from list virtualization and incremental rendering in a future pass.
+- Entry list renders filtered items in batches of 200 with a “Show next 200” control, so very large vaults do not mount every row at once. Every item remains reachable by keyboard; full windowed virtualization is not used.
 - Password strength (zxcvbn) and Argon2id are compute-intensive by design; KDF runs in a worker and UI shows busy states. Typed-password strength is scored on the first 100 characters only: a 1024-character password takes about 10 seconds to score in full locally. For longer passwords the meter states that the rating is a lower bound and the true strength may be higher.
-- Build is chunk-split by Vite/Rollup; precache payload reported at build time (~2 MB). Further code-splitting of heavy/optional paths (e.g. dictionaries/tools) is a future optimization.
+- Build is chunk-split by Vite/Rollup; precache payload reported at build time (~2 MB across 18 entries). The heavy zxcvbn core and dictionaries are already lazy-loaded on first typed-password rating and precached for offline use. Further splitting was reviewed and not adopted: more precache entries add request and cache complexity without a measured benefit, and every dynamic chunk must remain precached or the strength meter breaks offline.
 
 ## Reliability / storage
 - IndexedDB persistence is best-effort unless the browser grants durable storage (Settings → “Protect my data” / install). Browsers may evict data under pressure (Safari ITP notable). Regular encrypted backups are required.

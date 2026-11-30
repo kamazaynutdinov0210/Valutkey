@@ -1,4 +1,4 @@
-﻿import { useMemo } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { allCategories, allTags, searchEntries, type SortKey } from '../../vault/search'
 import { Button, EmptyState, Field, Screen, Toggle } from '../components'
 import type { VaultApi } from '../useVault'
@@ -24,10 +24,16 @@ interface Props {
 
 const SELECT = 'min-h-11 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] px-3 text-base text-[rgb(var(--vk-text))]'
 
+// Rendering a very large vault all at once makes the list slow. Show batches; every item stays
+// reachable by pressing the button, so keyboard access and E2E selectors are unchanged.
+const PAGE_SIZE = 200
+
 export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, dueCount, onReview, onHealth, sort, onSort, favoritesOnly, onFavoritesOnly, category, onCategory }: Props) {
   const tags = useMemo(() => allTags(vault.entries), [vault.entries])
   const categories = useMemo(() => allCategories(vault.entries), [vault.entries])
   const shown = useMemo(() => searchEntries(vault.entries, query, tag, { sort, favoritesOnly, category }), [vault.entries, query, tag, sort, favoritesOnly, category])
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  useEffect(() => { setVisibleCount(PAGE_SIZE) }, [query, tag, sort, favoritesOnly, category])
   return (
     <Screen title="Vault">
       {dueCount > 0 && (
@@ -80,7 +86,7 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
         <EmptyState><p role="status">Nothing matches your search.</p></EmptyState>
       ) : (
         <ul className="flex flex-col gap-2">
-          {shown.map((e) => (
+          {shown.slice(0, visibleCount).map((e) => (
             <li key={e.id}>
               <button type="button" onClick={() => onOpen(e.id)} className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] px-4 py-3 text-left shadow-sm transition-colors hover:bg-[rgb(var(--vk-surface-2))]">
                 <span className="min-w-0">
@@ -93,6 +99,13 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
             </li>
           ))}
         </ul>
+      )}
+
+      {shown.length > visibleCount && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="status" className="text-sm text-[rgb(var(--vk-text-muted))]">Showing first {visibleCount} of {shown.length} passwords.</p>
+          <Button variant="secondary" onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}>Show next {PAGE_SIZE} passwords</Button>
+        </div>
       )}
 
       {vault.damaged > 0 && (

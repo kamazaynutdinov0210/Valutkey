@@ -34,6 +34,7 @@
 | M29 | Large CSV previews are paged and count hidden selected rows | `tests/e2e/entries.spec.ts`, `docs/IMPORT_EXPORT.md` |
 | M30 | Vault-load errors clear on retry; reminder day is stored only after a notification is shown; one timestamp per vault-header operation | `tests/unit/suggest-notify.test.ts`, `tests/unit/rotate.test.ts` |
 | M31 | Applications automation filters/stat, native modal dialog focus handling, shared toast/skeleton, explicit long-password strength cap, build-time version footer | `tests/e2e/applications.spec.ts`, `tests/e2e/a11y.spec.ts`, `tests/unit/strength-typed.test.ts`, `tests/e2e/offline.spec.ts` |
+| M32 | Entry list renders in batches of 200; further code-splitting reviewed and not adopted (heavy paths already lazy-loaded and precached) | `tests/e2e/entries.spec.ts`, `docs/COMPATIBILITY.md` |
 
 Current verification: **328 unit tests in 39 files** and **94 browser tests** (desktop + phone-360), typecheck/lint/lint:actions/build/audit:prod PASS.
 

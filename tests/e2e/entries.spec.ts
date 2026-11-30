@@ -112,6 +112,28 @@ test('CSV preview lets the person review rows beyond the first page', async ({ p
   await expect(preview.getByText('Row 81')).toBeVisible()
 })
 
+test('a large vault reveals the rest of the list on demand', async ({ page }) => {
+  await createVault(page)
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' }).click()
+
+  const rows = Array.from({ length: 201 }, (_, i) => `Bulk ${i + 1},user${i + 1},pw${i + 1},,`).join('\n')
+  await page.getByLabel('Choose CSV file').setInputFiles({
+    name: 'bulk.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(`title,username,password,url,notes\n${rows}\n`),
+  })
+  await page.getByRole('button', { name: 'Import selected (201)' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Vault' }).click()
+
+  await expect(page.getByText('Showing first 200 of 201 passwords.')).toBeVisible()
+  await expect(page.getByText('Bulk 1', { exact: true })).toBeVisible()
+  // Titles sort alphabetically, so "Bulk 99" is the last row in this fixture.
+  await expect(page.getByText('Bulk 99', { exact: true })).not.toBeVisible()
+  await page.getByRole('button', { name: 'Show next 200 passwords' }).click()
+  await expect(page.getByText('Bulk 99', { exact: true })).toBeVisible()
+  await expect(page.getByText(/Showing first 200 of 201/)).not.toBeVisible()
+})
+
 test('hash tool: SHA-256 of "abc" and the plain-language notice', async ({ page }) => {
   await createVault(page)
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Generator' }).click()

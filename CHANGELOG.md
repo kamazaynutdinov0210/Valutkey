@@ -33,6 +33,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Both Applications modals use the shared native dialog with Escape close, initial focus and focus restoration; toasts and skeletons are shared components.
 - Large CSV previews are paged, with hidden selected rows counted so the import total cannot be understated.
 - Settings footer shows the build-time version from `package.json` instead of a hand-maintained string.
+- Large vaults reveal entries in batches of 200, so very long lists no longer mount every row at once.
 
 ### Removed
 - Optional HIBP breach-check feature and its consent preference. The app has no external request capability; CSP `connect-src` is `'self'` only.
