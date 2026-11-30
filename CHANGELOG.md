@@ -16,6 +16,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Sync merges prefer the guarded vault-id writer, so a stale tab cannot write records into a vault another tab replaced.
 - Vault replacement now previews only the backup's non-secret vault id and record count before the destructive step.
 - Vault-load errors clear on the next successful load or reload; header creation and recovery rotation capture one timestamp per operation.
+- Removed a stale duplicate CI workflow outside `.github/workflows`; the action-pin checker now covers any top-level `workflows/` copy too.
 - The reminder day is recorded only after the browser reports that the notification was shown; a blocked notification no longer throws or silently suppresses later reminders.
 
 ### Changed
