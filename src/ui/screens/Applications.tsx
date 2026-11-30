@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { safeHttpUrl } from '../../vault/entry'
 import type { Entry, EntryInput } from '../../vault/entry'
 import { buildApplicationGroups, isDueSoon, isOverdue } from '../../vault/applications'
@@ -24,7 +24,18 @@ export function Applications({ vault }: Props) {
   const [newPassword, setNewPassword] = useState('')
   const [confirm, setConfirm] = useState(false)
 
-  const showToast = (msg: string) => { setToast(msg); window.setTimeout(() => setToast(null), 3000) }
+  const toastTimer = useRef<number | null>(null)
+  useEffect(() => () => {
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current)
+  }, [])
+  const showToast = (msg: string) => {
+    setToast(msg)
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => {
+      setToast(null)
+      toastTimer.current = null
+    }, 3000)
+  }
 
   // grouping handled by buildApplicationGroups
 

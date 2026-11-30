@@ -45,6 +45,31 @@ test.describe('applications module', () => {
     await expect(page.getByText(/No applications match/)).toBeVisible()
   })
 
+  test('a newer toast dismisses on its own timer, not the previous one', async ({ page }) => {
+    await createVault(page)
+    await tab(page, 'Vault').click()
+    await page.getByRole('button', { name: 'Add password' }).click()
+    await page.getByLabel('Title').fill('Example bank')
+    await page.getByLabel('Password', { exact: true }).fill('a-typed-password-1')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Example bank' })).toBeVisible()
+    await tab(page, 'Apps').click()
+    await page.clock.install()
+
+    const toast = page.getByText('Saved.', { exact: true })
+    await page.getByRole('button', { name: 'Favorite' }).click()
+    await expect(toast).toBeVisible()
+    await page.clock.fastForward(2000)
+    await page.getByRole('button', { name: 'Snooze 7d' }).click()
+    await expect(toast).toBeVisible()
+
+    // The first toast's 3-second timer would have fired by now; the second one must still be visible.
+    await page.clock.fastForward(1500)
+    await expect(toast).toBeVisible()
+    await page.clock.fastForward(1600)
+    await expect(toast).toHaveCount(0)
+  })
+
   test('automation filters are reachable and count only flagged accounts', async ({ page }) => {
     await createVault(page)
     await tab(page, 'Vault').click()
