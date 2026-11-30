@@ -37,7 +37,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Large CSV previews are paged, with hidden selected rows counted so the import total cannot be understated.
 - Settings footer shows the build-time version from `package.json` instead of a hand-maintained string.
 - Large vaults reveal entries in batches of 200, so very long lists no longer mount every row at once.
-- Axe WCAG sweeps now cover Overview, Applications and an open destructive dialog in light/dark on desktop and phone.
+- Axe WCAG sweeps now cover Overview, Applications, Password Health, recovery confirmation, locked/unlock, and destructive/assisted dialogs in light/dark on desktop and phone.
 - Direct unit coverage for vault-load state clearing, plus a fake-clock browser test for toast timer replacement.
 - Basic Open Graph/Twitter metadata pointing to the existing same-origin app icon; a dedicated 1200x630 card remains open.
 

@@ -4,7 +4,7 @@ import { expect, type Page } from '@playwright/test'
 export const MASTER = 'plume sunset harbor violet onion fabric ladder'
 export const RECOVERY_PATTERN = /^([0-9A-Z]{4}-){13}[0-9A-Z]{4}$/
 
-export async function createVault(page: Page): Promise<string> {
+export async function createVault(page: Page, onRecoveryKey?: (page: Page) => Promise<void>): Promise<string> {
   await page.goto('/')
   await page.getByLabel('Master password').fill(MASTER)
   await page.getByLabel('Type it again').fill(MASTER)
@@ -13,6 +13,7 @@ export async function createVault(page: Page): Promise<string> {
   await create.click()
   await expect(page.getByTestId('recovery-key')).toBeVisible({ timeout: 30_000 })
   const key = ((await page.getByTestId('recovery-key').textContent()) ?? '').trim()
+  if (onRecoveryKey) await onRecoveryKey(page)
   await page.getByLabel('I saved my recovery key').check()
   await page.getByRole('button', { name: 'Continue' }).click()
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()

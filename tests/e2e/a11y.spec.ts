@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { createVault, tab } from './helpers'
+import { createVault, lockNow, tab, unlock } from './helpers'
 
 // WCAG 2.2 levels A and AA: the standard the project targets (2.0/2.1 A/AA are subsets).
 // Best-practice rules are not part of it.
@@ -49,7 +49,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await scan(page, 'restore screen', found)
     await page.getByRole('button', { name: 'Back', exact: true }).click()
 
-    await createVault(page)
+    await createVault(page, async () => scan(page, 'recovery key confirmation', found))
     await scan(page, 'empty vault', found)
 
     await addEntry(page)
@@ -63,6 +63,15 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Back to vault' }).click()
     await scan(page, 'vault list', found)
 
+    await page.getByRole('button', { name: 'Password Health' }).click()
+    await scan(page, 'password health', found)
+    await page.getByRole('button', { name: 'Back to vault' }).click()
+
+    await lockNow(page)
+    await scan(page, 'locked/unlock screen', found)
+    await unlock(page)
+    await tab(page, 'Vault').click()
+
     await tab(page, 'Overview').click()
     await scan(page, 'overview', found)
     await tab(page, 'Apps').click()
@@ -70,6 +79,10 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Delete' }).click()
     await expect(page.getByRole('dialog', { name: 'Confirm delete' })).toBeVisible()
     await scan(page, 'applications: confirm delete dialog', found)
+    await page.getByRole('button', { name: 'Cancel' }).click()
+    await page.getByRole('button', { name: 'Change password' }).click()
+    await expect(page.getByRole('dialog', { name: 'Change password' })).toBeVisible()
+    await scan(page, 'applications: change password dialog', found)
     await page.getByRole('button', { name: 'Cancel' }).click()
 
     await tab(page, 'Generator').click()
