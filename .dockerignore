@@ -1,0 +1,81 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+out/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Repository metadata not needed by an app image
+.git/
+.github/
+.gitignore
+.gitattributes
+.editorconfig
+
+# Docs and tests are not needed to build the offline app image
+docs/
+tests/
+playwright.config.ts
+vitest.config.ts
+
+# Environment files, credentials, keys, and certificates
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.der
+*.asc
+*.gpg
+*.pgp
+*.secret
+*.token
+credentials*.json
+secrets*.json
+token*.json
+
+# Local vault data, imports, exports, and backups
+*.vaultkey
+*.vault
+*.csv
+*.tsv
+*.jsonl
+*.db
+*.sqlite*
+*.backup
+*.bak
+backups/
+exports/
+imports/
+sync-data/
+data/
+vault/
+.vault/
+.local/
+*.local
+
+# Playwright traces, reports, and local auth state
+test-results/
+playwright-report/
+blob-report/
+e2e-full.log
+.storage/
+playwright/.auth/
+storageState*.json
+*storage-state*.json
+*auth-state*.json
+auth.json
+
+# IDE and OS files
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

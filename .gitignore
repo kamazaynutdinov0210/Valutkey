@@ -12,14 +12,32 @@ test-results/
 blob-report/
 e2e-full.log
 *.log
+.storage/
+playwright/.auth/
+storageState*.json
+*storage-state*.json
+*auth-state*.json
+auth.json
 
 # Environment / secrets
 .env
 .env.*
+*.env
 *.pem
 *.key
 *.p12
 *.pfx
+*.crt
+*.cer
+*.der
+*.asc
+*.gpg
+*.pgp
+*.secret
+*.token
+credentials*.json
+secrets*.json
+token*.json
 
 # Editor / IDE
 .vscode/
@@ -31,6 +49,26 @@ e2e-full.log
 Thumbs.db
 desktop.ini
 
-# Local-only
+# Local-only vault data, imports, exports, and backups
+*.vaultkey
+*.vault
+*.csv
+*.tsv
+*.jsonl
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.backup
+*.bak
+/backups/
+/exports/
+/imports/
+/sync-data/
+/data/
+/vault/
+/.vault/
 *.local
 .vite/

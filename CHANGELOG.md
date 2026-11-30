@@ -19,6 +19,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Vault-load errors clear on the next successful load or reload; header creation and recovery rotation capture one timestamp per operation.
 - Removed a stale duplicate CI workflow outside `.github/workflows`; the action-pin checker now covers any top-level `workflows/` copy too.
 - The reminder day is recorded only after the browser reports that the notification was shown; a blocked notification no longer throws or silently suppresses later reminders.
+- Added `.dockerignore` and expanded `.gitignore` to keep local vault/import/backup files, environment and credential files, keys/certificates, and Playwright auth state out of commits and Docker build contexts.
+- Added documentation-hygiene guidance: docs and examples use placeholders only and must not contain real master passwords, recovery keys, backups, tokens, or private keys; the existing docs were checked and no real secrets were found.
 
 ### Changed
 - Typed-password strength ratings now state when they are a lower bound: scoring is capped at the first 100 characters (full scoring of a 1024-character password takes about 10 seconds locally), so long passwords are no longer silently understated.
