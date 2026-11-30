@@ -70,7 +70,7 @@ test.describe('applications module', () => {
     await expect(toast).toHaveCount(0)
   })
 
-  test('automation filters are reachable and count only flagged accounts', async ({ page }) => {
+  test('automation filters are reachable and report zero flagged accounts', async ({ page }) => {
     await createVault(page)
     await tab(page, 'Vault').click()
     await page.getByRole('button', { name: 'Add password' }).click()
@@ -81,7 +81,7 @@ test.describe('applications module', () => {
     await expect(page.getByRole('heading', { name: 'Example bank' })).toBeVisible()
 
     await tab(page, 'Apps').click()
-    await expect(page.getByText('Automation flagged', { exact: true }).first()).toBeVisible()
+    await expect(page.getByTestId('automation-flag-count')).toHaveText('0')
     const filter = page.getByRole('combobox', { name: 'Filter applications' })
     await filter.selectOption('auto-on')
     await expect(page.getByText(/No applications match/)).toBeVisible()

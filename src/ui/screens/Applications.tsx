@@ -134,7 +134,7 @@ export function Applications({ vault }: Props) {
         <Card><div className="text-2xl font-bold">{stats.totalApps}</div><div className="text-sm">Applications</div></Card>
         <Card><div className="text-2xl font-bold">{stats.totalAccounts}</div><div className="text-sm">Accounts</div></Card>
         <Card><div className="text-2xl font-bold">{stats.due + stats.overdue}</div><div className="text-sm">Due/Overdue</div></Card>
-        <Card><div className="text-2xl font-bold">{stats.autoOn}</div><div className="text-sm">Automation flagged</div></Card>
+        <Card><div data-testid="automation-flag-count" className="text-2xl font-bold">{stats.autoOn}</div><div className="text-sm">Automation flagged</div></Card>
         <Card><div className="text-2xl font-bold">{stats.archived}</div><div className="text-sm">Archived</div></Card>
       </div>
       <p className="text-xs text-[rgb(var(--vk-text-muted))]">Automation flags are notes on an account only. VaultKey never changes a password at a provider automatically.</p>
