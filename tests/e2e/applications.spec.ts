@@ -27,8 +27,22 @@ test.describe('applications module', () => {
     await expect(page.getByText('Example bank')).toBeVisible()
 
     // permanent delete with confirmation
-    await page.getByRole('button', { name: 'Delete' }).click()
-    await expect(page.getByText('Permanently delete')).toBeVisible().catch(() => {})
+    const deleteButton = page.getByRole('button', { name: 'Delete' })
+    const dialog = page.getByRole('dialog', { name: 'Confirm delete' })
+    await deleteButton.click()
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByText(/Permanently delete/)).toBeVisible()
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).not.toBeVisible()
+    await expect(page.getByText('Example bank')).toBeVisible()
+
+    await deleteButton.click()
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('button', { name: 'Delete' }).click()
+    await expect(dialog).not.toBeVisible()
+    await expect(page.getByText('Deleted.')).toBeVisible()
+    await expect(page.getByText('Example bank')).toHaveCount(0)
+    await expect(page.getByText(/No applications match/)).toBeVisible()
   })
 
   test('automation filters are reachable and count only flagged accounts', async ({ page }) => {
