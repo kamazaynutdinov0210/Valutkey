@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { safeHttpUrl } from '../../vault/entry'
 import type { Entry, EntryInput } from '../../vault/entry'
 import { buildApplicationGroups, isDueSoon, isOverdue } from '../../vault/applications'
-import { Card, Screen, Skeleton, Toast, Toggle } from '../components'
+import { Button, Card, Screen, Skeleton, Toast, Toggle } from '../components'
 import { Dialog } from '../Dialog'
 import type { VaultApi } from '../useVault'
 
@@ -137,7 +137,7 @@ export function Applications({ vault }: Props) {
           className="min-h-11 flex-1 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] px-3 text-base text-[rgb(var(--vk-text))]"
           aria-label="Search"
         />
-        <select value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className="min-h-11 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] px-3 text-base text-[rgb(var(--vk-text))]">
+        <select aria-label="Filter applications" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className="min-h-11 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] px-3 text-base text-[rgb(var(--vk-text))]">
           <option value="all">All active</option>
           <option value="active">Active</option>
           <option value="archived">Archived</option>
@@ -147,7 +147,7 @@ export function Applications({ vault }: Props) {
           <option value="auto-on">Automation flagged</option>
           <option value="auto-off">Automation not flagged</option>
         </select>
-        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="min-h-11 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] px-3 text-base text-[rgb(var(--vk-text))]">
+        <select aria-label="Sort applications" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="min-h-11 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] px-3 text-base text-[rgb(var(--vk-text))]">
           <option value="name">Sort: Name</option>
           <option value="lastChange">Sort: Last change</option>
           <option value="nextChange">Sort: Next change</option>
@@ -191,7 +191,7 @@ export function Applications({ vault }: Props) {
                   <button type="button" disabled={busyId === e.id} onClick={() => void toggleFavorite(e)} className="min-h-11 rounded-xl border border-[rgb(var(--vk-border))] px-3 text-sm font-medium text-[rgb(var(--vk-text))]">
                     {e.favorite ? 'Unfavorite' : 'Favorite'}
                   </button>
-                  <Toggle label={e.reminderEnabled !== false ? 'Reminders ON' : 'Reminders OFF'} checked={e.reminderEnabled !== false} disabled={busyId === e.id} onChange={() => void toggleReminder(e)} />
+                  <Toggle label={`Reminders for ${e.username || e.email || e.title}`} checked={e.reminderEnabled !== false} disabled={busyId === e.id} onChange={() => void toggleReminder(e)} />
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" disabled={busyId === e.id} onClick={() => { setChangeTarget(e); setNewPassword(''); setConfirm(false) }} className="min-h-11 rounded-xl bg-[rgb(var(--vk-accent-strong))] px-3 text-sm font-semibold text-white">
@@ -205,9 +205,9 @@ export function Applications({ vault }: Props) {
                   ) : (
                     <button type="button" disabled={busyId === e.id} onClick={() => void archive(e)} className="min-h-11 rounded-xl border border-[rgb(var(--vk-border))] px-3 text-sm font-medium text-[rgb(var(--vk-text))]">Archive</button>
                   )}
-                  <button type="button" disabled={busyId === e.id} onClick={() => setConfirmDelete(e)} className="min-h-11 rounded-xl border border-red-700 px-3 text-sm font-medium text-red-800">
+                  <Button variant="danger" disabled={busyId === e.id} onClick={() => setConfirmDelete(e)}>
                     Delete
-                  </button>
+                  </Button>
                 </div>
                 {e.lastChangeError && <p className="text-xs text-red-800 dark:text-red-300">Last change failed: {e.lastChangeError}</p>}
               </li>
@@ -262,7 +262,7 @@ export function Applications({ vault }: Props) {
           <div className="flex flex-col gap-3">
             <p>Permanently delete “{confirmDelete.title}”? This cannot be undone.</p>
             <div className="flex gap-2">
-              <button disabled={busyId === confirmDelete.id} onClick={() => void permanentDelete(confirmDelete)} className="min-h-11 rounded-xl bg-red-700 px-3 text-sm font-semibold text-white">Delete</button>
+              <Button variant="danger" disabled={busyId === confirmDelete.id} onClick={() => void permanentDelete(confirmDelete)}>Delete</Button>
               <button onClick={() => setConfirmDelete(null)} className="min-h-11 rounded-xl border border-[rgb(var(--vk-border))] px-3 text-sm font-medium">Cancel</button>
             </div>
           </div>

@@ -63,6 +63,15 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Back to vault' }).click()
     await scan(page, 'vault list', found)
 
+    await tab(page, 'Overview').click()
+    await scan(page, 'overview', found)
+    await tab(page, 'Apps').click()
+    await scan(page, 'applications', found)
+    await page.getByRole('button', { name: 'Delete' }).click()
+    await expect(page.getByRole('dialog', { name: 'Confirm delete' })).toBeVisible()
+    await scan(page, 'applications: confirm delete dialog', found)
+    await page.getByRole('button', { name: 'Cancel' }).click()
+
     await tab(page, 'Generator').click()
     await scan(page, 'generator (password)', found)
     await page.getByRole('button', { name: 'Passphrase' }).click()

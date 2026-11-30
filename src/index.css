@@ -34,7 +34,7 @@
       --vk-accent-soft: 6 78 59;
       --vk-success: 74 222 128;
       --vk-warning: 251 191 36;
-      --vk-danger: 248 113 113;
+      --vk-danger: 220 38 38;
     }
   }
   /* Manual theme override support */
@@ -66,7 +66,7 @@
     --vk-accent-soft: 6 78 59;
     --vk-success: 74 222 128;
     --vk-warning: 251 191 36;
-    --vk-danger: 248 113 113;
+    --vk-danger: 220 38 38;
   }
   body {
     background-color: rgb(var(--vk-bg));

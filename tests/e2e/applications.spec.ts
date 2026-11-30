@@ -18,12 +18,12 @@ test.describe('applications module', () => {
 
     // archive
     await page.getByRole('button', { name: 'Archive' }).click()
-    await page.getByRole('combobox').nth(0).selectOption('archived')
+    await page.getByRole('combobox', { name: 'Filter applications' }).selectOption('archived')
     await expect(page.getByText('Example bank')).toBeVisible()
 
     // restore
     await page.getByRole('button', { name: 'Restore' }).click()
-    await page.getByRole('combobox').nth(0).selectOption('all')
+    await page.getByRole('combobox', { name: 'Filter applications' }).selectOption('all')
     await expect(page.getByText('Example bank')).toBeVisible()
 
     // permanent delete with confirmation
@@ -57,7 +57,7 @@ test.describe('applications module', () => {
 
     await tab(page, 'Apps').click()
     await expect(page.getByText('Automation flagged', { exact: true }).first()).toBeVisible()
-    const filter = page.getByRole('combobox').nth(0)
+    const filter = page.getByRole('combobox', { name: 'Filter applications' })
     await filter.selectOption('auto-on')
     await expect(page.getByText(/No applications match/)).toBeVisible()
     await filter.selectOption('auto-off')
