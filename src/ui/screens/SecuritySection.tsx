@@ -5,7 +5,7 @@ import { wipe } from '../../crypto/ct'
 import { rotateVaultKey } from '../../crypto/rotate'
 import type { VaultHeader } from '../../crypto/types'
 import { changeMasterPassword, rotateRecoveryKey, unwrapVaultKeyBytes } from '../../crypto/wrap'
-import { replaceFromText } from '../../sync/restore'
+import { previewBackup, replaceFromText } from '../../sync/restore'
 import { forgetSyncFile, idbSyncState } from '../../sync/target'
 import { clearDeviceUnlock, DeviceUnlockError, enrollDeviceUnlock } from '../../unlock/device'
 import { idbDeviceUnlock, webauthnProvider } from '../../unlock/webauthn'
@@ -299,12 +299,14 @@ function DeviceUnlock({ header, available, on, onChange }: { header: VaultHeader
 
 function ReplaceVault({ onDone }: { onDone: (text: string) => void }) {
   const [text, setText] = useState<string | null>(null)
+  const [preview, setPreview] = useState<{ vaultId: string; recordCount: number } | null>(null)
+  const [previewError, setPreviewError] = useState('')
   const [useRecovery, setUseRecovery] = useState(false)
   const [password, setPassword] = useState('')
   const [recoveryKey, setRecoveryKey] = useState('')
   const [understood, setUnderstood] = useState(false)
   const { busy, error, run } = useAction()
-  const ready = Boolean(text) && understood && (useRecovery ? recoveryKey !== '' : password !== '')
+  const ready = Boolean(text) && preview !== null && understood && (useRecovery ? recoveryKey !== '' : password !== '')
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -333,9 +335,36 @@ function ReplaceVault({ onDone }: { onDone: (text: string) => void }) {
         accept=".vaultkey,application/json"
         onChange={(e) => {
           const file = e.target.files?.[0]
-          void (file ? file.text() : Promise.resolve(null)).then(setText)
+          void (file ? file.text() : Promise.resolve(null)).then((value) => {
+            setText(value)
+            if (!value) {
+              setPreview(null)
+              setPreviewError('')
+              return
+            }
+            try {
+              setPreview(previewBackup(value))
+              setPreviewError('')
+            } catch {
+              setPreview(null)
+              setPreviewError('That file is not a readable VaultKey backup.')
+            }
+          })
         }}
       />
+      {preview && (
+        <dl className="rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-700">
+          <div>
+            <dt className="font-medium">Backup vault ID</dt>
+            <dd className="break-all" data-testid="backup-preview-vault-id">{preview.vaultId}</dd>
+          </div>
+          <div>
+            <dt className="font-medium">Entries in file</dt>
+            <dd data-testid="backup-preview-count">{preview.recordCount}</dd>
+          </div>
+        </dl>
+      )}
+      {previewError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{previewError}</p>}
       {useRecovery ? (
         <Field label="Recovery key of that file" value={recoveryKey} onChange={(e) => setRecoveryKey(e.target.value)} {...PRIVATE} />
       ) : (

@@ -7,7 +7,7 @@ import type { EncryptedRecord, VaultHeader } from '../../src/crypto/types'
 import { changeMasterPassword, createVault, unlockWithPassword } from '../../src/crypto/wrap'
 import { defaultSettings } from '../../src/generator'
 import { openManifest, parseVaultFile, SyncError } from '../../src/sync/file'
-import { restoreFromText } from '../../src/sync/restore'
+import { previewBackup, restoreFromText } from '../../src/sync/restore'
 import { createSyncService } from '../../src/sync/service'
 import { createVaultService } from '../../src/vault/entries'
 import type { EntryInput } from '../../src/vault/entry'
@@ -372,6 +372,12 @@ describe('restoring a backup onto a device with nothing', () => {
     const seen: { header?: VaultHeader; key?: CryptoKey } = {}
     return { seen, session: { adoptVault: async (header: VaultHeader, key: CryptoKey) => void Object.assign(seen, { header, key }) } }
   }
+
+  it('previews only non-secret backup details before replacement', async () => {
+    const { text } = await backup()
+    expect(previewBackup(text)).toEqual({ vaultId: base.header.vaultId, recordCount: 1 })
+    expect(() => previewBackup('{"x":1}')).toThrow(SyncError)
+  })
 
   it('works with the master password', async () => {
     const { text } = await backup()

@@ -144,6 +144,8 @@ test('another device can be brought up to date after a new vault key', async ({ 
   await tab(other, 'Settings').click()
   await other.getByRole('button', { name: 'Replace this vault with a backup file', exact: true }).click()
   await other.getByLabel('Backup file to use').setInputFiles(second)
+  await expect(other.getByTestId('backup-preview-vault-id')).toBeVisible()
+  await expect(other.getByTestId('backup-preview-count')).toHaveText('1')
   await other.getByLabel('Master password of that file').fill(MASTER)
   await other.getByLabel('I understand this replaces everything on this device').check()
   await other.getByRole('button', { name: 'Replace this vault', exact: true }).click()

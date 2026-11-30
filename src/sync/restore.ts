@@ -7,6 +7,12 @@ import type { SyncStateStore } from './service'
 
 export type Secret = { password: string } | { recoveryKey: string }
 
+/** Non-secret details shown before a destructive replacement. Parsing alone proves no authenticity. */
+export function previewBackup(text: string): { vaultId: string; recordCount: number } {
+  const file = parseVaultFile(text)
+  return { vaultId: file.header.vaultId, recordCount: file.records.length }
+}
+
 /**
  * Opens a backup file: the password or recovery key must unlock the file's own header, and the file must
  * pass its integrity check. Nothing is written anywhere.
