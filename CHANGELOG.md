@@ -14,6 +14,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Repeated wrong master-password attempts now add an in-memory progressive delay (1 s doubling to 30 s). Successful unlock, recovery/device unlock, or vault replacement clears it; no attempt state is persisted.
 - IndexedDB connections now close on `onversionchange`, and blocked opens reject instead of hanging, without introducing connection pooling.
 
+### Changed
+- Typed-password strength ratings now state when they are a lower bound: scoring is capped at the first 100 characters (full scoring of a 1024-character password takes about 10 seconds locally), so long passwords are no longer silently understated.
+
 ### Added
 - Meta description and `robots.txt`, clearing the two local Lighthouse SEO findings without changing app behaviour.
 - Documented local Lighthouse 13.6.0 results; deployed-site Lighthouse remains out of scope.

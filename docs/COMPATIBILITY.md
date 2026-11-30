@@ -19,7 +19,7 @@
 - Vault entries decrypt on unlock into in-memory session state and are dropped on lock (zero-knowledge/offline design). Search/filter/sort run over decrypted in-memory entries only.
 - M17: vault list derivations (`tags`, `categories`, filtered/sorted results) are memoized to reduce unnecessary recomputation during UI updates.
 - Entry list currently renders all filtered items (no virtualization). Practical for typical personal vault sizes; very large vaults may benefit from list virtualization and incremental rendering in a future pass.
-- Password strength (zxcvbn) and Argon2id are compute-intensive by design; KDF runs in a worker and UI shows busy states.
+- Password strength (zxcvbn) and Argon2id are compute-intensive by design; KDF runs in a worker and UI shows busy states. Typed-password strength is scored on the first 100 characters only: a 1024-character password takes about 10 seconds to score in full locally. For longer passwords the meter states that the rating is a lower bound and the true strength may be higher.
 - Build is chunk-split by Vite/Rollup; precache payload reported at build time (~2 MB). Further code-splitting of heavy/optional paths (e.g. dictionaries/tools) is a future optimization.
 
 ## Reliability / storage

@@ -53,6 +53,14 @@ export function rateGenerated(settings: GeneratorSettings): Strength {
   )
 }
 
+/**
+ * zxcvbn's runtime grows sharply with length: scoring a 1024-character password takes about 10 seconds
+ * locally. Bound the input so the meter stays responsive. Passwords beyond the cap are therefore rated
+ * as a lower bound, and the UI says so instead of silently ignoring the rest.
+ */
+export const MAX_ZXCVBN_INPUT = 100
+const LONG_PASSWORD_NOTE = `Passwords over ${MAX_ZXCVBN_INPUT} characters are rated on the first ${MAX_ZXCVBN_INPUT} characters only, so the true strength may be higher.`
+
 type Estimator = typeof import('@zxcvbn-ts/core').zxcvbn
 let estimator: Promise<Estimator> | undefined
 
@@ -82,7 +90,10 @@ function loadEstimator(): Promise<Estimator> {
 export async function ratePassword(password: string, userInputs: string[] = []): Promise<Strength> {
   if (password.length === 0) return strengthFromBits(0)
   const zxcvbn = await loadEstimator()
-  const result = zxcvbn(password.slice(0, 100), userInputs)
+  const result = zxcvbn(password.slice(0, MAX_ZXCVBN_INPUT), userInputs)
   const bits = result.guessesLog10 * Math.log2(10)
-  return strengthFromBits(bits, result.feedback.warning || result.feedback.suggestions[0])
+  const hint = [result.feedback.warning || result.feedback.suggestions[0], password.length > MAX_ZXCVBN_INPUT ? LONG_PASSWORD_NOTE : '']
+    .filter(Boolean)
+    .join(' ')
+  return strengthFromBits(bits, hint || undefined)
 }

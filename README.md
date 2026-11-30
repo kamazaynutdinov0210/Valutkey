@@ -8,7 +8,7 @@ Read [docs/REVIEW_NOTES.md](docs/REVIEW_NOTES.md) before relying on it for anyth
 
 ## Features
 - Password generator (8-128 characters, upper/lower/digits/symbols, no look-alikes, passphrases) with an exact strength meter. Uses `crypto.getRandomValues`.
-- Strength check for passwords you already use (pattern-aware), and a hash tool (SHA-256/512, bcrypt, Argon2id) that is clearly a utility, not how your vault is stored.
+- Strength check for passwords you already use (pattern-aware; for passwords over 100 characters the rating covers only the first 100 and may understate the true strength), and a hash tool (SHA-256/512, bcrypt, Argon2id) that is clearly a utility, not how your vault is stored.
 - Vault: title, username, website, password, notes, tags, search, show/hide, copy with a 30-second clipboard clear, encrypted password history.
 - Rotation reminders: per-entry interval, Due soon / Overdue lists, suggested new password from the entry's own settings that you confirm before it replaces the old one.
 - Master password (Argon2id), AES-256-GCM encryption, recovery key, change password, new recovery key, new vault key, optional unlock with fingerprint / face / device PIN.
