@@ -1,5 +1,7 @@
 // Test-only page: proves the real Argon2 worker + WebAssembly run under the strict CSP.
-import { argon2Worker, createVault, openRecord, sealRecord, unlockWithPassword } from '../src/crypto'
+import { argon2Worker } from '../src/crypto/argon2Client'
+import { openRecord, sealRecord } from '../src/crypto/records'
+import { createVault, unlockWithPassword } from '../src/crypto/wrap'
 import { initTrustedTypes } from '../src/security/trustedTypes'
 
 initTrustedTypes()

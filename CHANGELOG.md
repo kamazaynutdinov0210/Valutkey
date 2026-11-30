@@ -38,6 +38,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Large vaults reveal entries in batches of 200, so very long lists no longer mount every row at once.
 - Axe WCAG sweeps now cover Overview, Applications and an open destructive dialog in light/dark on desktop and phone.
 - Direct unit coverage for vault-load state clearing, plus a fake-clock browser test for toast timer replacement.
+- Basic Open Graph/Twitter metadata pointing to the existing same-origin app icon; a dedicated 1200x630 card remains open.
 
 ### Fixed
 - Permanent-delete browser test now asserts the confirmation dialog and exercises cancel and confirm paths instead of swallowing a failed assertion.
@@ -46,6 +47,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 
 ### Removed
 - Optional HIBP breach-check feature and its consent preference. The app has no external request capability; CSP `connect-src` is `'self'` only.
+- Unused automation adapter/registry scaffolding and the unused crypto barrel; the CSP test fixture now imports concrete crypto modules.
+- Unused category preset constants that implied a picker the UI does not provide. Free-form categories remain supported and the dashboard's legacy secure-note count is unchanged.
 
 ## [1.0.0-rc.2] — 2026-11-28
 

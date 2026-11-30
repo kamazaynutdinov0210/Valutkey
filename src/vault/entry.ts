@@ -2,22 +2,9 @@ import { defaultSettings, parseSettings, type GeneratorSettings } from '../gener
 
 export type RotationUnit = 'day' | 'week' | 'month'
 
-/** The categories offered by the form. Free-form values are still accepted for old entries. */
-export const ENTRY_CATEGORIES = [
-  'Website login',
-  'Application',
-  'Email account',
-  'Financial account',
-  'Secure note',
-  'Identity',
-  'Wi-Fi',
-  'Other',
-] as const
-export type EntryCategory = (typeof ENTRY_CATEGORIES)[number]
-export const NOTE_CATEGORY: EntryCategory = 'Secure note'
-export function isEntryCategory(value: string): value is EntryCategory {
-  return (ENTRY_CATEGORIES as readonly string[]).includes(value)
-}
+/** Legacy category value still used by the dashboard's secure-note count. */
+export const NOTE_CATEGORY = 'Secure note'
+
 export interface Rotation {
   every: number
   unit: RotationUnit
