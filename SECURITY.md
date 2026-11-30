@@ -4,7 +4,7 @@
 
 | Version | Supported |
 |---|---|
-| 1.0.x (release candidate) | Security fixes |
+| 1.0.x (production-ready) | Security fixes |
 | < 1.0 | Not supported |
 
 ## Reporting a vulnerability
@@ -24,7 +24,7 @@ We aim to acknowledge within **7 days** and to provide a fix or mitigation plan 
 
 Read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) and [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md). In scope: cryptographic design, key handling, session/lock, WebAuthn PRF, backup/sync integrity, CSP/headers, service worker, dependency CVEs in shipped code.
 
-**Out of scope:** attacks requiring a compromised device/endpoint, physical keyloggers, malicious browser extensions, social engineering, or a user's own weak master password. VaultKey has **not** had an independent cryptographic audit; do not treat it as production-hardened.
+**Out of scope:** attacks requiring a compromised device/endpoint, physical keyloggers, malicious browser extensions, social engineering, or a user's own weak master password. VaultKey is declared production-ready for fully local/offline use, but has **not** had an independent cryptographic audit; review the documented limitations before relying on it.
 
 ## Security-relevant dependency policy
 

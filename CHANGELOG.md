@@ -24,6 +24,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Typed-password strength ratings now state when they are a lower bound: scoring is capped at the first 100 characters (full scoring of a 1024-character password takes about 10 seconds locally), so long passwords are no longer silently understated.
 - Danger buttons use AA-contrast solid colors in both themes, including hover; white-text buttons no longer rely on hover opacity.
 - Toast timers cancel any pending dismissal and clear on unmount, so a newer message cannot be hidden by an older timeout.
+- Declared `1.0.0-rc.2` production-ready for fully local/offline use by owner decision; no independent-audit or “audited” claim.
 - Auth screens now move focus to their heading when the screen title changes, matching in-app screens.
 - The entry delete confirmation uses the shared native dialog, with initial focus on “Keep it” and focus restored to the trigger on Escape; Edit/Duplicate/Delete stay behind the modal.
 
