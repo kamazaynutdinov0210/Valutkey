@@ -3,6 +3,7 @@ import { createVaultService } from '../vault/entries'
 import type { Entry, EntryInput } from '../vault/entry'
 import { idbRecordStorage } from '../vault/storage'
 import { useSessionState } from './hooks'
+import { initialVaultLoadState, vaultEntriesChanged, vaultLoadFailed, vaultLoadSucceeded, vaultLoadStarted } from './vaultLoadState'
 
 /** Holds the decrypted entries while the vault is unlocked. Lives in the Shell, so it is dropped on lock. */
 export function useVault() {
@@ -13,27 +14,19 @@ export function useVault() {
     () => (vaultKey ? createVaultService({ vaultKey, vaultId, storage: idbRecordStorage }) : null),
     [vaultKey, vaultId],
   )
-  const [entries, setEntries] = useState<Entry[]>([])
-  const [damaged, setDamaged] = useState(0)
-  const [ready, setReady] = useState(false)
-  const [error, setError] = useState('')
+  const [load, setLoad] = useState(initialVaultLoadState)
 
   useEffect(() => {
     if (!service) return
     let cancelled = false
-    setReady(false)
-    setError('')
+    setLoad(vaultLoadStarted)
     service
       .load()
       .then((result) => {
-        if (cancelled) return
-        setEntries(service.list())
-        setDamaged(result.damaged)
-        setReady(true)
-        setError('')
+        if (!cancelled) setLoad((state) => vaultLoadSucceeded(state, service.list(), result.damaged))
       })
       .catch(() => {
-        if (!cancelled) setError('VaultKey couldn’t open your saved passwords. Close it and try again.')
+        if (!cancelled) setLoad(vaultLoadFailed)
       })
     return () => {
       cancelled = true
@@ -44,75 +37,73 @@ export function useVault() {
     if (!service) throw new Error('locked')
     return service
   }
+  const refresh = () => setLoad((state) => vaultEntriesChanged(state, need().list()))
   return {
-    ready,
-    error,
-    entries,
-    damaged,
+    ready: load.ready,
+    error: load.error,
+    entries: load.entries,
+    damaged: load.damaged,
     /** Re-reads everything from storage (after a sync or a merge changed it). */
     async reload(): Promise<void> {
       const svc = need()
-      setError('')
+      setLoad(vaultLoadStarted)
       try {
         const result = await svc.load()
-        setEntries(svc.list())
-        setDamaged(result.damaged)
-        setReady(true)
-        setError('')
+        setLoad((state) => vaultLoadSucceeded(state, svc.list(), result.damaged))
       } catch (e) {
-        setError('VaultKey couldn’t open your saved passwords. Close it and try again.')
+        setLoad(vaultLoadFailed)
         throw e
       }
     },
     async create(input: EntryInput): Promise<Entry> {
       const entry = await need().create(input)
-      setEntries(need().list())
+      refresh()
       return entry
     },
     /** Bulk import: one storage transaction and one React state update for the whole batch. */
     async createMany(inputs: EntryInput[]): Promise<Entry[]> {
       const created = await need().createMany(inputs)
-      setEntries(need().list())
+      refresh()
       return created
     },
     async update(id: string, input: EntryInput): Promise<Entry> {
       const entry = await need().update(id, input)
-      setEntries(need().list())
+      refresh()
       return entry
     },
     async patch(id: string, changes: Partial<EntryInput>): Promise<Entry> {
       const entry = await need().patch(id, changes)
-      setEntries(need().list())
+      refresh()
       return entry
     },
     async rotate(id: string, newPassword: string): Promise<Entry> {
       const entry = await need().rotate(id, newPassword)
-      setEntries(need().list())
+      refresh()
       return entry
     },
     async restoreHistory(id: string, index: number): Promise<Entry> {
       const entry = await need().restoreHistory(id, index)
-      setEntries(need().list())
+      refresh()
       return entry
     },
     async toggleFavorite(id: string): Promise<Entry> {
       const entry = await need().toggleFavorite(id)
-      setEntries(need().list())
+      refresh()
       return entry
     },
     async markAccessed(id: string): Promise<void> {
       try {
         await need().markAccessed(id)
-        setEntries(need().list())
+        refresh()
       } catch { /* ignore */ }
     },
     async remove(id: string): Promise<void> {
       await need().remove(id)
-      setEntries(need().list())
+      refresh()
     },
     async duplicate(id: string): Promise<Entry> {
       const entry = await need().duplicate(id)
-      setEntries(need().list())
+      refresh()
       return entry
     },
   }
