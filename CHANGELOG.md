@@ -13,6 +13,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - The offline navigation route is now allowlisted to `/` and `/index.html` instead of every path in scope.
 - Repeated wrong master-password attempts now add an in-memory progressive delay (1 s doubling to 30 s). Successful unlock, recovery/device unlock, or vault replacement clears it; no attempt state is persisted.
 - IndexedDB connections now close on `onversionchange`, and blocked opens reject instead of hanging, without introducing connection pooling.
+- Sync merges prefer the guarded vault-id writer, so a stale tab cannot write records into a vault another tab replaced.
+- Vault replacement now previews only the backup's non-secret vault id and record count before the destructive step.
+- Vault-load errors clear on the next successful load or reload; header creation and recovery rotation capture one timestamp per operation.
+- The reminder day is recorded only after the browser reports that the notification was shown; a blocked notification no longer throws or silently suppresses later reminders.
 
 ### Changed
 - Typed-password strength ratings now state when they are a lower bound: scoring is capped at the first 100 characters (full scoring of a 1024-character password takes about 10 seconds locally), so long passwords are no longer silently understated.
@@ -25,6 +29,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Local backup status panel showing the last backup time, next automatic backup time, and last scheduled result/error without storing secrets.
 - Trusted Types trial behind a capability check: where supported, CSP requires script URLs to pass one narrow policy that allows only VaultKey's service worker and Argon2 worker; unsupported browsers are unchanged.
 - Local PWA checks that precache entries are same-origin static files and that offline navigation serves only the app document routes.
+- Applications automation filters and a flagged-account count; flags are metadata only and never change a password at a provider.
+- Both Applications modals use the shared native dialog with Escape close, initial focus and focus restoration; toasts and skeletons are shared components.
+- Large CSV previews are paged, with hidden selected rows counted so the import total cannot be understated.
+- Settings footer shows the build-time version from `package.json` instead of a hand-maintained string.
 
 ### Removed
 - Optional HIBP breach-check feature and its consent preference. The app has no external request capability; CSP `connect-src` is `'self'` only.

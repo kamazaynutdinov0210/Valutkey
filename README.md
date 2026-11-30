@@ -3,7 +3,7 @@
 A private password manager and generator that runs in your browser as an installable app (PWA) on phone and desktop.
 Everything is encrypted on your device before it is saved. There is no account and no server: the host only delivers the app's files.
 
-**Status: VaultKey 1.0.0-rc.2.** Automated checks pass at this revision (320 unit tests in 39 files; 90 browser tests on desktop and 360 px phone). It has **not** had an independent security audit and is not labelled production-ready.
+**Status: VaultKey 1.0.0-rc.2.** Automated checks pass at this revision (328 unit tests in 39 files; 94 browser tests on desktop and 360 px phone). It has **not** had an independent security audit and is not labelled production-ready.
 Read [docs/REVIEW_NOTES.md](docs/REVIEW_NOTES.md) before relying on it for anything important.
 
 ## Features
@@ -16,7 +16,7 @@ Read [docs/REVIEW_NOTES.md](docs/REVIEW_NOTES.md) before relying on it for anyth
 - Works offline. Installs on phone and desktop. Locks after inactivity and when closed. Light and dark mode. Built for WCAG 2.2 AA (verified via axe on desktop and 360 px phone, light and dark).
 
 ## Quick start (Windows PowerShell, macOS, Linux)
-Requires Node.js 20 or newer. Run the commands one at a time. (Older Windows PowerShell does not understand `&&`.)
+Requires Node.js 20.19+ or 22.12+ (Vite 7 / Vitest 4). Run the commands one at a time. (Older Windows PowerShell does not understand `&&`.)
 
 ```powershell
 npm install

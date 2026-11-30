@@ -39,6 +39,7 @@ test('Settings explains how to install and how to keep data safe', async ({ page
   await expect(page.getByRole('heading', { name: 'Install on this device' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Keep my data safe' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Reminders' })).toBeVisible()
+  await expect(page.getByText(/VaultKey 1\.0\.0-rc\.2 \(release candidate\)/)).toBeVisible()
   // the closed-app option is off and cannot be switched on without notification permission
   await expect(page.getByLabel('Also remind me when VaultKey is closed')).toBeDisabled()
 })

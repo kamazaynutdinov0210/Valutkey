@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { SECURITY_HEADERS, toHeadersFile } from './security-headers'
+
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 
 // Emits dist/_headers so the host applies the same CSP we test against.
 const headersFile = (): Plugin => ({
@@ -12,6 +15,7 @@ const headersFile = (): Plugin => ({
 })
 
 export default defineConfig(({ mode }) => ({
+  define: { __VAULTKEY_VERSION__: JSON.stringify(version) },
   plugins: [
     react(),
     VitePWA({

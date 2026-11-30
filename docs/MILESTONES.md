@@ -13,7 +13,7 @@
 | M8 | Accessibility scans and fixes, headers, documentation, review notes | axe scans in light and dark, tap-target and focus tests |
 | M9 | Device-unlock enrollment race/state guard; restore atomicity; whole-vault binding scrub | `tests/unit/device-unlock.test.ts`, entries tests |
 | M10 | Password Health foundation (`analyzeVaultHealth`) + UI | `tests/unit/health.test.ts` |
-| M11 | k-anonymity breach check (opt-in, consent-gated) + CSP `connect-src` | `tests/unit/breach.test.ts`, `security-headers.test.ts` |
+| M11 (superseded) | Opt-in breach check was removed in rc.2; CSP `connect-src` is `'self'` only | `security-headers.test.ts`, `docs/SECURITY_AUDIT.md` |
 | M12 | CSV import: preview/mapping/dedup/unsafe-URL removal | `tests/unit/importCsv.test.ts` |
 | M13 | Security Activity 2.0: metadata-only log, encrypted-at-rest when unlocked | `tests/unit/activity.test.ts` |
 | M14 | Vault org: sort/favorites/category/last-used filters + UI | `tests/unit/search.test.ts`, e2e |
@@ -22,12 +22,19 @@
 | M17 | Performance (memoized derivations) + compatibility matrix | `docs/COMPATIBILITY.md` |
 | M18 | Validation: full e2e/axe, regression fixes, dependency audit status, S1/S2 hardening, toolchain upgrade | e2e 68/68 (historical), `audit:prod` 0, dev audit 0 high/critical, unit 275/275 (historical) |
 | M19 | Dashboard wiring (Home tab), entry duplicate action in UI, README WCAG 2.2 note, lint/typecheck green | typecheck, lint, unit 275/275 and e2e 68/68 (historical at M19) |
-| M20 | Applications & Accounts module, automation registry/adapters, automation toggle, snooze, Entry model extensions, a11y transition fix | typecheck, lint, unit 275/275 and e2e 68/68 (historical at M20) |
-| M21 (rc.2) | UX-01 mobile nav/icons/order; PERF-01 atomic bulk import; PERF-02 cached batched health ratings wired into Overview; archived/deleted exclusions; DOC-01 refresh | Historical M21 run: 304 unit tests (36 files), 86 e2e tests; current post-removal run: 320 unit tests (39 files), 90 e2e tests, typecheck/lint/lint:actions/build/audit:prod PASS |
+| M20 | Applications & Accounts module, automation registry/manual adapter, snooze, Entry model extensions, a11y transition fix (no UI automation toggle shipped; flags are metadata only) | typecheck, lint, unit 275/275 and e2e 68/68 (historical at M20) |
+| M21 (rc.2) | UX-01 mobile nav/icons/order; PERF-01 atomic bulk import; PERF-02 cached batched health ratings wired into Overview; archived/deleted exclusions; DOC-01 refresh | Historical M21 run: 304 unit tests (36 files), 86 e2e tests; count superseded by later rows |
 | M22 | Opt-in scheduled encrypted backups to the chosen sync file, 6/12/24/72-hour intervals, in-app only | `tests/unit/autoBackup.test.ts` |
 | M23 | Local backup status panel: last backup, next automatic backup, and last scheduled result/error | `tests/unit/backupStatus.test.ts` |
 | M24 | Trusted Types trial behind a capability check; strict same-origin script-URL policy for the service worker and Argon2 worker | `tests/unit/trustedTypes.test.ts`, `tests/unit/security-headers.test.ts` |
 | M25 | IndexedDB `onversionchange` handling and blocked-open rejection without connection pooling | `tests/unit/storage.test.ts` |
 | M26 | Local PWA checks for same-origin precache contents and offline app-route navigation | `tests/e2e/offline.spec.ts` |
+| M27 | Sync merges use the guarded vault-id writer, so a stale tab cannot write into a replaced vault | `tests/unit/sync-service.test.ts` |
+| M28 | Non-secret vault id and record count preview before destructive backup replacement | `tests/unit/sync-service.test.ts`, `tests/e2e/security.spec.ts` |
+| M29 | Large CSV previews are paged and count hidden selected rows | `tests/e2e/entries.spec.ts`, `docs/IMPORT_EXPORT.md` |
+| M30 | Vault-load errors clear on retry; reminder day is stored only after a notification is shown; one timestamp per vault-header operation | `tests/unit/suggest-notify.test.ts`, `tests/unit/rotate.test.ts` |
+| M31 | Applications automation filters/stat, native modal dialog focus handling, shared toast/skeleton, explicit long-password strength cap, build-time version footer | `tests/e2e/applications.spec.ts`, `tests/e2e/a11y.spec.ts`, `tests/unit/strength-typed.test.ts`, `tests/e2e/offline.spec.ts` |
+
+Current verification: **328 unit tests in 39 files** and **94 browser tests** (desktop + phone-360), typecheck/lint/lint:actions/build/audit:prod PASS.
 
 Not built, by decision: a server, accounts, an Electron/Tauri wrapper (the PWA installs on desktop; revisit only if a native feature is needed).
