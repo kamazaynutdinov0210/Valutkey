@@ -42,7 +42,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Large vaults reveal entries in batches of 200, so very long lists no longer mount every row at once.
 - Axe WCAG sweeps now cover Overview, Applications, Password Health, recovery confirmation, locked/unlock, and destructive/assisted dialogs in light/dark on desktop and phone.
 - Direct unit coverage for vault-load state clearing, plus a fake-clock browser test for toast timer replacement.
-- Basic Open Graph/Twitter metadata pointing to the existing same-origin app icon; a dedicated 1200x630 card remains open.
+- Basic Open Graph/Twitter metadata pointing to the existing same-origin app icon, with static tests for the tags; a dedicated 1200x630 card remains open.
 
 ### Fixed
 - Permanent-delete browser test now asserts the confirmation dialog and exercises cancel and confirm paths instead of swallowing a failed assertion.
