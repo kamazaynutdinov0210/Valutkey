@@ -80,12 +80,14 @@ export async function createVault(
   const recovery = await generateRecoveryKey()
   try {
     const rkek = await recoveryKek(recovery.payload)
+    // One timestamp per operation: these fields describe the same event and must not drift apart.
+    const now = Date.now()
     const header: VaultHeader = {
       formatVersion: 1,
       vaultId,
-      changedAt: (Date.now()),
-      passwordChangedAt: (Date.now()),
-      recoveryChangedAt: (Date.now()),
+      changedAt: now,
+      passwordChangedAt: now,
+      recoveryChangedAt: now,
       kdf,
       verifier: toB64(verifier),
       wrapped: {
@@ -172,8 +174,9 @@ export async function rotateRecoveryKey(
   const recovery = await generateRecoveryKey()
   try {
     const recoveryWrap = await encrypt(await recoveryKek(recovery.payload), vk, wrapAad(header.vaultId, 'recovery'))
+    const now = Date.now()
     return {
-      header: { ...header, changedAt: Math.max(Date.now(), header.passwordChangedAt ?? header.changedAt ?? 0), recoveryChangedAt: Date.now(), wrapped: { ...header.wrapped, recovery: recoveryWrap } },
+      header: { ...header, changedAt: Math.max(now, header.passwordChangedAt ?? header.changedAt ?? 0), recoveryChangedAt: now, wrapped: { ...header.wrapped, recovery: recoveryWrap } },
       recoveryKey: recovery.text,
     }
   } finally {

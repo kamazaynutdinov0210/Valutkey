@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { argon2idRaw } from '../../src/crypto/argon2'
 import { CryptoError } from '../../src/crypto/errors'
 import { openRecord, sealRecord } from '../../src/crypto/records'
@@ -33,6 +33,35 @@ describe('a new recovery key', () => {
   })
   it('needs the current master password', async () => {
     expect(await codeOf(rotateRecoveryKey(argon2idRaw, vault.header, 'not the password'))).toBe('wrong-password')
+  })
+})
+
+describe('header timestamps', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('stamps creation with one instant', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-06-15T12:00:00Z'))
+    const created = await createVault(argon2idRaw, PASSWORD, TEST_COSTS)
+    const at = Date.parse('2026-06-15T12:00:00Z')
+
+    expect(created.header.changedAt).toBe(at)
+    expect(created.header.passwordChangedAt).toBe(at)
+    expect(created.header.recoveryChangedAt).toBe(at)
+  })
+
+  it('stamps recovery rotation once and keeps the original password time', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-06-15T12:00:00Z'))
+    const created = await createVault(argon2idRaw, PASSWORD, TEST_COSTS)
+    vi.setSystemTime(new Date('2026-07-01T09:00:00Z'))
+
+    const { header } = await rotateRecoveryKey(argon2idRaw, created.header, PASSWORD)
+    expect(header.changedAt).toBe(header.recoveryChangedAt)
+    expect(header.recoveryChangedAt).toBe(Date.parse('2026-07-01T09:00:00Z'))
+    expect(header.passwordChangedAt).toBe(created.header.passwordChangedAt)
   })
 })
 
