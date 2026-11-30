@@ -3,7 +3,7 @@ import { argon2idRaw } from '../../src/crypto/argon2'
 import { CryptoError } from '../../src/crypto/errors'
 import { openRecord } from '../../src/crypto/records'
 import { DEFAULT_KDF } from '../../src/crypto/kdf'
-import type { VaultHeader } from '../../src/crypto/types'
+import type { EncryptedRecord, VaultHeader } from '../../src/crypto/types'
 import { changeMasterPassword, createVault, unlockWithPassword } from '../../src/crypto/wrap'
 import { defaultSettings } from '../../src/generator'
 import { openManifest, parseVaultFile, SyncError } from '../../src/sync/file'
@@ -11,6 +11,7 @@ import { restoreFromText } from '../../src/sync/restore'
 import { createSyncService } from '../../src/sync/service'
 import { createVaultService } from '../../src/vault/entries'
 import type { EntryInput } from '../../src/vault/entry'
+import { StaleSessionError } from '../../src/vault/storage'
 import { memoryRecords, memoryState, memoryTarget } from './memory'
 import { TEST_COSTS } from './helpers'
 
@@ -35,7 +36,7 @@ const input = (over: Partial<EntryInput> = {}): EntryInput => ({
 })
 
 /** One device: its own storage and sync state, sharing the vault's key and the fake clock. */
-async function device(name: string, header: VaultHeader = base.header) {
+async function device(name: string, header: VaultHeader = base.header, putManyGuarded?: (expectedVaultId: string, records: EncryptedRecord[]) => Promise<void>) {
   const vaultKey = await unlockWithPassword(argon2idRaw, PASSWORD, base.header) // a separate key object, same key bytes
   let current = header
   const adopted: VaultHeader[] = []
@@ -52,6 +53,7 @@ async function device(name: string, header: VaultHeader = base.header) {
       adopted.push(h)
     },
     records,
+    putManyGuarded,
     state,
     now: tick,
     newId,
@@ -248,6 +250,28 @@ describe('refusing files it should not touch', () => {
     expect(outcome.damaged).toBe(1)
     expect(outcome.stats.added).toBe(1)
     expect(parseVaultFile(t.text ?? '').records).toHaveLength(2) // still both in the file
+  })
+
+  it('aborts a merge when a guarded write finds a replaced vault', async () => {
+    const a = await device('a')
+    await a.vault.create(input({ title: 'Remote' }))
+    const text = await a.sync.exportFile()
+
+    let calls = 0
+    const b = await device('b', base.header, async (vaultId, records) => {
+      calls++
+      expect(vaultId).toBe(base.header.vaultId)
+      expect(records.length).toBeGreaterThan(0)
+      throw new StaleSessionError()
+    })
+    const result = await codeOf(b.sync.mergeText(text))
+
+    expect(result).toBe('other')
+    expect(calls).toBe(1)
+    // A fresh sync state may be created, but the merge must not advance the revision or adopt a header.
+    expect(b.state.data?.revision).toBe(0)
+    expect(b.state.data?.lastSyncedAt).toBeNull()
+    expect(b.adopted).toEqual([])
   })
 
   it('refuses a file made by a newer version of the app', async () => {

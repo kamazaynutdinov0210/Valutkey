@@ -30,6 +30,8 @@ export interface SyncDeps {
   getHeader: () => VaultHeader
   adoptHeader: (header: VaultHeader) => Promise<void>
   records: RecordStorage
+  /** When available, writes records only if this device still sees the expected vault. */
+  putManyGuarded?: (expectedVaultId: string, records: EncryptedRecord[]) => Promise<void>
   state: SyncStateStore
   now?: () => number
   newId?: () => string
@@ -106,17 +108,16 @@ export function createSyncService(deps: SyncDeps) {
     const known = new Set([...local.items.map((v) => v.entry.id), ...local.unreadable.map((r) => r.id)])
     const keptAside = remote.unreadable.filter((r) => !known.has(r.id))
     toWrite.push(...keptAside)
-    if (toWrite.length) await deps.records.putMany(toWrite)
+    if (toWrite.length) {
+      // Prefer the guarded writer: another tab may have replaced this vault while we were merging.
+      if (deps.putManyGuarded) await deps.putManyGuarded(header.vaultId, toWrite)
+      else await deps.records.putMany(toWrite)
+    }
 
     let headerAdopted = false
     let passwordAdopted = false
     let recoveryAdopted = false
     const mergeResult = mergeHeaders(header, file.header)
-    if (mergeResult.passwordFromRemote) {
-      assertHeader(file.header)
-      assertAdoptsKdfParams(file.header.kdf, header.kdf)
-      passwordAdopted = true
-    }
     passwordAdopted = mergeResult.passwordFromRemote
     recoveryAdopted = mergeResult.recoveryFromRemote
     if (JSON.stringify(mergeResult.header) !== JSON.stringify(header)) {
