@@ -15,6 +15,7 @@ export function assertHeader(h: VaultHeader): void {
     h.formatVersion === 1 &&
     typeof h.vaultId === 'string' &&
     h.vaultId.length > 0 &&
+    !h.vaultId.includes('|') &&
     fromB64(h.verifier).length === 32
   if (!ok) throw new CryptoError('invalid-header')
   assertKdfParams(h.kdf)

@@ -134,6 +134,12 @@ describe('tampering and unsafe headers', () => {
     expect(await codeOf(unlockWithPassword(argon2, PASSWORD, fewPasses))).toBe('invalid-header')
   })
 
+  it('refuses a vault id containing the AAD delimiter before decryption', async () => {
+    const bad = clone(header)
+    bad.vaultId = `${header.vaultId}|tampered`
+    expect(await codeOf(unlockWithPassword(argon2, PASSWORD, bad))).toBe('invalid-header')
+  })
+
   it('refuses an unknown format version', async () => {
     const bad = { ...clone(header), formatVersion: 2 } as unknown as VaultHeader
     expect(await codeOf(unlockWithPassword(argon2, PASSWORD, bad))).toBe('invalid-header')

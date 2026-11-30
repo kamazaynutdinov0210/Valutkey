@@ -13,6 +13,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - The offline navigation route is now allowlisted to `/` and `/index.html` instead of every path in scope.
 - Repeated wrong master-password attempts now add an in-memory progressive delay (1 s doubling to 30 s). Successful unlock, recovery/device unlock, or vault replacement clears it; no attempt state is persisted.
 - IndexedDB connections now close on `onversionchange`, and blocked opens reject instead of hanging, without introducing connection pooling.
+- Vault headers containing the `|` AAD delimiter in the vault id are now rejected as `invalid-header` before decryption.
 - Sync merges prefer the guarded vault-id writer, so a stale tab cannot write records into a vault another tab replaced.
 - Vault replacement now previews only the backup's non-secret vault id and record count before the destructive step.
 - Vault-load errors clear on the next successful load or reload; header creation and recovery rotation capture one timestamp per operation.
