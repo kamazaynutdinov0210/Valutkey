@@ -22,7 +22,7 @@ Light and dark values are defined in `:root`, `@media (prefers-color-scheme: dar
 ## Typography
 
 - UI: a system sans-serif stack; Inter is used only when already installed locally (no web font is downloaded).
-- Technical values: a system monospace stack; JetBrains Mono is used only when already installed locally.
+- Technical values: Tailwind's system monospace stack via `font-mono`; no web font is downloaded.
 
 ## Accessibility
 

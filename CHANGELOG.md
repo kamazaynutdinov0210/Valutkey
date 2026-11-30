@@ -47,7 +47,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 ### Fixed
 - Permanent-delete browser test now asserts the confirmation dialog and exercises cancel and confirm paths instead of swallowing a failed assertion.
 - Automation-count browser test asserts the numeric flagged-account stat; its name no longer claims more than it proves.
-- Documentation corrected for M9–M33, category-preset scope, locally available fonts/contrast, and automation limitations after removing the unused adapter scaffolding.
+- Documentation corrected for M9–M33, category-preset scope, locally available fonts/contrast, current UI animation/dialog behavior, and automation limitations after removing the unused adapter scaffolding.
 
 ### Removed
 - Optional HIBP breach-check feature and its consent preference. The app has no external request capability; CSP `connect-src` is `'self'` only.
