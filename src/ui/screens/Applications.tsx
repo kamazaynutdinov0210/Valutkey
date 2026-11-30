@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { safeHttpUrl } from '../../vault/entry'
 import type { Entry, EntryInput } from '../../vault/entry'
 import { buildApplicationGroups, isDueSoon, isOverdue } from '../../vault/applications'
-import { Card, Screen, Toggle } from '../components'
+import { Card, Screen, Skeleton, Toast, Toggle } from '../components'
 import { Dialog } from '../Dialog'
 import type { VaultApi } from '../useVault'
 
@@ -109,7 +109,7 @@ export function Applications({ vault }: Props) {
     return (
       <Screen title="Applications & Accounts">
         <div className="flex flex-col gap-3" aria-busy="true">
-          {[1, 2, 3].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-[rgb(var(--vk-surface-2))]" />)}
+          {[1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}
         </div>
       </Screen>
     )
@@ -117,11 +117,7 @@ export function Applications({ vault }: Props) {
 
   return (
     <Screen title="Applications & Accounts">
-      {toast && (
-        <div role="status" className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-[rgb(var(--vk-text))] px-4 py-2 text-sm text-[rgb(var(--vk-bg))] shadow-lg">
-          {toast}
-        </div>
-      )}
+      {toast && <Toast>{toast}</Toast>}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Card><div className="text-2xl font-bold">{stats.totalApps}</div><div className="text-sm">Applications</div></Card>

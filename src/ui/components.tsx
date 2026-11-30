@@ -128,6 +128,15 @@ export function Skeleton({ className = '' }: { className?: string }) {
   return <div aria-hidden="true" className={`animate-pulse rounded-xl bg-[rgb(var(--vk-surface-2))] ${className}`} />
 }
 
+/** Polite status message. The caller controls how long it stays visible. */
+export function Toast({ children }: { children: ReactNode }) {
+  return (
+    <div role="status" aria-live="polite" className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-[rgb(var(--vk-text))] px-4 py-2 text-sm text-[rgb(var(--vk-bg))] shadow-lg">
+      {children}
+    </div>
+  )
+}
+
 export function Screen({ title, children }: { title: string; children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null)
   // A new screen replaces the one that had focus. Moving focus to its heading tells screen readers where they are
