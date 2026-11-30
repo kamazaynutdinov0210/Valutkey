@@ -150,8 +150,11 @@ export function Shell() {
     const today = todayKey()
     const lastDay = getLastNotifiedDay()
     if (shouldNotify({ enabled: getNotifyEnabled(), permission: notificationPermission(), count: dueCount, lastDay, today })) {
-      setLastNotifiedDay(today)
-      void showDueNotification(dueCount)
+      let cancelled = false
+      void showDueNotification(dueCount).then((shown) => {
+        if (!cancelled && shown) setLastNotifiedDay(today)
+      })
+      return () => { cancelled = true }
     }
   }, [vault.ready, dueCount])
 

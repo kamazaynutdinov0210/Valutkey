@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defaultSettings } from '../../src/generator'
 import type { FillFn } from '../../src/generator/random'
-import { dayKey, dueMessage, shouldNotify } from '../../src/reminders/notify'
+import { dayKey, dueMessage, shouldNotify, showDueNotification } from '../../src/reminders/notify'
 import { suggestPassword } from '../../src/reminders/suggest'
 import type { Entry } from '../../src/vault/entry'
 
@@ -67,5 +67,31 @@ describe('notification text', () => {
   it('formats day keys', () => {
     expect(dayKey({ y: 2026, m: 3, d: 8 })).toBe('2026-03-08')
     expect(dayKey({ y: 2026, m: 12, d: 31 })).toBe('2026-12-31')
+  })
+})
+
+describe('showDueNotification', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('uses the service worker registration when one is available', async () => {
+    let shown = 0
+    vi.stubGlobal('navigator', {
+      serviceWorker: { getRegistration: async () => ({ showNotification: async () => void shown++ }) },
+    })
+    expect(await showDueNotification(2)).toBe(true)
+    expect(shown).toBe(1)
+  })
+
+  it('falls back safely and reports failure instead of throwing', async () => {
+    vi.stubGlobal('navigator', { serviceWorker: undefined })
+    let calls = 0
+    vi.stubGlobal('Notification', class { constructor() { calls++ } })
+    expect(await showDueNotification(1)).toBe(true)
+    expect(calls).toBe(1)
+
+    vi.stubGlobal('Notification', class { constructor() { throw new Error('blocked') } })
+    expect(await showDueNotification(1)).toBe(false)
   })
 })
