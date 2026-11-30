@@ -17,6 +17,7 @@
     --vk-success: 22 163 74;
     --vk-warning: 217 119 6;
     --vk-danger: 220 38 38;
+    --vk-danger-hover: 185 28 28;
     --vk-radius: 1rem;
     --vk-shadow: 0 1px 2px 0 rgb(5 9 7 / 0.05);
   }
@@ -35,6 +36,7 @@
       --vk-success: 74 222 128;
       --vk-warning: 251 191 36;
       --vk-danger: 220 38 38;
+      --vk-danger-hover: 185 28 28;
     }
   }
   /* Manual theme override support */
@@ -52,6 +54,7 @@
     --vk-success: 22 163 74;
     --vk-warning: 217 119 6;
     --vk-danger: 220 38 38;
+    --vk-danger-hover: 185 28 28;
   }
   [data-theme='dark'] {
     --vk-bg: 5 9 7;
@@ -67,6 +70,7 @@
     --vk-success: 74 222 128;
     --vk-warning: 251 191 36;
     --vk-danger: 220 38 38;
+    --vk-danger-hover: 185 28 28;
   }
   body {
     background-color: rgb(var(--vk-bg));

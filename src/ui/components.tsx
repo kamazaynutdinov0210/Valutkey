@@ -7,7 +7,7 @@ const BUTTON_STYLES = {
   primary: 'bg-[rgb(var(--vk-accent-strong))] text-white shadow-sm hover:bg-[rgb(var(--vk-accent-stronger))] active:scale-[0.98]',
   secondary:
     'border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] text-[rgb(var(--vk-text))] shadow-sm hover:bg-[rgb(var(--vk-surface-2))]',
-  danger: 'bg-[rgb(var(--vk-danger))] text-white shadow-sm hover:opacity-90 active:scale-[0.98]',
+  danger: 'bg-[rgb(var(--vk-danger))] text-white shadow-sm hover:bg-[rgb(var(--vk-danger-hover))] active:scale-[0.98]',
 }
 
 export function Button({ variant = 'primary', className = '', ...props }: ButtonProps) {

@@ -20,6 +20,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 
 ### Changed
 - Typed-password strength ratings now state when they are a lower bound: scoring is capped at the first 100 characters (full scoring of a 1024-character password takes about 10 seconds locally), so long passwords are no longer silently understated.
+- Danger buttons use AA-contrast solid colors in both themes, including hover; white-text buttons no longer rely on hover opacity.
+- Toast timers cancel any pending dismissal and clear on unmount, so a newer message cannot be hidden by an older timeout.
 
 ### Added
 - Meta description and `robots.txt`, clearing the two local Lighthouse SEO findings without changing app behaviour.
@@ -34,6 +36,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Large CSV previews are paged, with hidden selected rows counted so the import total cannot be understated.
 - Settings footer shows the build-time version from `package.json` instead of a hand-maintained string.
 - Large vaults reveal entries in batches of 200, so very long lists no longer mount every row at once.
+- Axe WCAG sweeps now cover Overview, Applications and an open destructive dialog in light/dark on desktop and phone.
+- Direct unit coverage for vault-load state clearing, plus a fake-clock browser test for toast timer replacement.
+
+### Fixed
+- Permanent-delete browser test now asserts the confirmation dialog and exercises cancel and confirm paths instead of swallowing a failed assertion.
+- Automation-count browser test asserts the numeric flagged-account stat; its name no longer claims more than it proves.
+- Documentation corrected for M9–M32, category-preset scope, and locally available fonts/contrast.
 
 ### Removed
 - Optional HIBP breach-check feature and its consent preference. The app has no external request capability; CSP `connect-src` is `'self'` only.

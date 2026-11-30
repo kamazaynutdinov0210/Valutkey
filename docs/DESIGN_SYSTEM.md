@@ -17,15 +17,16 @@ Light and dark values are defined in `:root`, `@media (prefers-color-scheme: dar
 - `--vk-accent-stronger` — hover state for solid accent buttons
 - `--vk-accent-soft` — selected navigation and soft highlights
 - `--vk-success`, `--vk-warning`, `--vk-danger` — status colors
+- `--vk-danger-hover` — hover state for solid danger buttons (white text, >= 4.5:1)
 
 ## Typography
 
-- UI: Inter / system sans-serif
-- Technical values: JetBrains Mono (passwords, recovery keys, hashes, metadata)
+- UI: a system sans-serif stack; Inter is used only when already installed locally (no web font is downloaded).
+- Technical values: a system monospace stack; JetBrains Mono is used only when already installed locally.
 
 ## Accessibility
 
 - All interactive elements use visible focus rings.
-- Color pairs maintain WCAG 2.2 AA contrast (>= 4.5:1 for normal text).
+- Color pairs exercised by the axe checks meet WCAG 2.2 AA contrast (>= 4.5:1 for normal text) in both themes.
 - Reduced motion is respected globally.
-- No hover opacity is used on white-text buttons.
+- Hover states use solid colors, not opacity, on white-text buttons.
