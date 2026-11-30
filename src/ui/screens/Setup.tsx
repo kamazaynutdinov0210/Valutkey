@@ -26,7 +26,7 @@ export function Setup() {
   }
 
   if (pending) return <AuthLayout title="Save your recovery key" subtitle="This is the only way back in if you forget your master password."><SaveRecoveryKey pending={pending} /></AuthLayout>
-  if (restoring) return <AuthLayout title="Restore from a backup" subtitle="Import an encrypted backup to this device."><Restore onBack={() => setRestoring(false)} embedded /></AuthLayout>
+  if (restoring) return <AuthLayout title="Restore from a backup" subtitle="Import an encrypted backup to this device."><Restore onBack={() => setRestoring(false)} /></AuthLayout>
 
   return (
     <AuthLayout title="Welcome to VaultKey" subtitle="Create your local, encrypted vault. No account or server is required.">

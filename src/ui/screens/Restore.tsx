@@ -12,7 +12,7 @@ import { describeError } from '../messages'
 const PRIVATE = { autoComplete: 'off', autoCapitalize: 'off', autoCorrect: 'off', spellCheck: false } as const
 
 /** Set up this device from a backup file: for a new device, or after the browser cleared its data. */
-export function Restore({ onBack, embedded = false }: { onBack: () => void; embedded?: boolean }) {
+export function Restore({ onBack }: { onBack: () => void }) {
   const [text, setText] = useState<string | null>(null)
   const [useRecovery, setUseRecovery] = useState(false)
   const [password, setPassword] = useState('')
@@ -38,9 +38,9 @@ export function Restore({ onBack, embedded = false }: { onBack: () => void; embe
   }
 
   const ready = Boolean(text) && (useRecovery ? recoveryKey !== '' : password !== '')
-  const form = (
+  return (
     <form onSubmit={submit} className="flex flex-col gap-4 transition-opacity duration-200 motion-reduce:transition-none">
-      {!embedded && <p>Choose the backup or sync file, then enter the master password you used when it was made. If you have changed your master password since, use your recovery key instead.</p>}
+      <p>Choose the backup or sync file, then enter the master password you used when it was made. If you have changed your master password since, use your recovery key instead.</p>
       <Field label="Backup file" type="file" accept=".vaultkey,application/json" onChange={(e) => void choose(e.target.files?.[0])} />
       {useRecovery ? <Field label="Recovery key" value={recoveryKey} onChange={(e) => setRecoveryKey(e.target.value)} {...PRIVATE} /> : <Field label="Master password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} {...PRIVATE} />}
       <Toggle label="Use my recovery key instead" checked={useRecovery} onChange={(e) => setUseRecovery(e.target.checked)} />
@@ -49,6 +49,4 @@ export function Restore({ onBack, embedded = false }: { onBack: () => void; embe
       <Button variant="secondary" onClick={onBack} disabled={busy} className="w-full">Back</Button>
     </form>
   )
-  if (embedded) return form
-  return <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-5 px-5 py-10"><h1 className="text-3xl font-bold">Restore from a backup</h1>{form}</main>
 }
