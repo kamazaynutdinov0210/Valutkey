@@ -3,8 +3,7 @@
 A private password manager and generator that runs in your browser as an installable app (PWA) on phone and desktop.
 Everything is encrypted on your device before it is saved. There is no account and no server: the host only delivers the app's files.
 
-**Status: VaultKey 1.0.0-rc.2 — production-ready for fully local/offline use.** Automated checks pass at this revision (335 unit tests in 41 files; 98 browser tests on desktop and 360 px phone). It has **not** had an independent security audit, and no “audited” claim is made.
-Read [docs/REVIEW_NOTES.md](docs/REVIEW_NOTES.md) before relying on it for anything important.
+**Status: VaultKey 1.0.0-rc.2 — production-ready for fully local/offline use.** Automated checks pass at this revision (335 unit tests in 41 files; 98 browser tests on desktop and 360 px phone). It has **not** had an independent security audit, and no “audited” claim is made. Review the documented limitations before relying on it for anything important.
 
 ## Features
 - Password generator (8-128 characters, upper/lower/digits/symbols, no look-alikes, passphrases) with an exact strength meter. Uses `crypto.getRandomValues`.
@@ -84,21 +83,21 @@ src/pwa/         install, updates, persistent storage, closed-app reminders
 src/ui/          screens and components
 src/sw.ts        service worker
 tests/unit/      Vitest      tests/e2e/   Playwright (+ axe accessibility)
-docs/            architecture, threat model, review notes, user guide, milestones
+docs/            architecture, automation limits, compatibility, import/export, user guide, milestones, testing
 ```
 
 ## Documentation
 - [User guide](docs/USER_GUIDE.md): installing on phone and desktop, everyday use, backups, recovery.
 - [Architecture](docs/ARCHITECTURE.md): layers, key hierarchy, data model, encryption flow.
-- [Threat model](docs/THREAT_MODEL.md): what it protects against and what it does not.
-- [Review notes](docs/REVIEW_NOTES.md): where to look first, assumptions, known limits.
 - [Automation limitations](docs/AUTOMATION_LIMITATIONS.md): why automation flags are notes only and never change a provider password.
-- [Internal security review](docs/INTERNAL_SECURITY_REVIEW.md): rc.2 read-only review, findings, and explicit non-audit status.
-- [Platform QA matrix](docs/PLATFORM_QA_MATRIX.md): what was simulated, what needs real devices and cloud providers.
+- [Compatibility](docs/COMPATIBILITY.md): supported browsers and platforms.
+- [Import/export](docs/IMPORT_EXPORT.md): backup and sync file formats.
+- [Password history](docs/PASSWORD_HISTORY.md): how old passwords are stored.
+- [Testing](docs/TESTING.md): how the automated checks are run.
 - [Milestones](docs/MILESTONES.md): how it was built.
 
 ## Security in one paragraph
 Your master password is stretched with Argon2id (64 MiB, 3 passes) and split into two independent values: one verifies the password, the other unlocks a random
 256-bit vault key. That key encrypts every entry with AES-256-GCM, with each entry's id and the vault id bound in so entries cannot be moved or swapped. The vault key is also
 stored locked under a random 256-bit recovery key. The unlocked key is a non-extractable browser key held only in memory. Vault data is never sent anywhere. CSP
-restricts all connections to the same origin, and where Trusted Types are supported it requires script URLs to pass a narrow local-only policy; there is no breach-check service and no external request capability. Repeated wrong master-password attempts are slowed locally, without storing attempt state. See [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md).
+restricts all connections to the same origin, and where Trusted Types are supported it requires script URLs to pass a narrow local-only policy; there is no breach-check service and no external request capability. Repeated wrong master-password attempts are slowed locally, without storing attempt state. The header policy lives in `security-headers.ts`.

@@ -68,7 +68,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Local, metadata-only security activity timeline (encrypted sealed record when vault key is available).
 - Vault organization: sort (title/updated/recent/added), favorites-only, category filter, category field, and `markAccessed` (recently used).
 - Reliability UX for backup/sync: permission/conflict/rollback/offline guidance, busy states, older-copy confirmation.
-- `docs/COMPATIBILITY.md`, `docs/IMPORT_EXPORT.md`, `docs/PRIVACY.md`, `docs/SECURITY_AUDIT.md`, `docs/COMPLETE_PROJECT_AUDIT.md`.
+- `docs/COMPATIBILITY.md`, `docs/IMPORT_EXPORT.md`.
 - Repository scaffolding: `LICENSE` (MIT), `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue/PR templates, Dependabot, CodeQL, `.editorconfig`, `.gitattributes`.
 - Mobile navigation icons with a consistent tab order and accessible reminder badge (UX-01).
 - Atomic bulk import through one `createMany` transaction with per-row validation feedback (PERF-01).

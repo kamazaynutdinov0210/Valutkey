@@ -13,7 +13,7 @@
 | M8 | Accessibility scans and fixes, headers, documentation, review notes | axe scans in light and dark, tap-target and focus tests |
 | M9 | Device-unlock enrollment race/state guard; restore atomicity; whole-vault binding scrub | `tests/unit/device-unlock.test.ts`, entries tests |
 | M10 | Password Health foundation (`analyzeVaultHealth`) + UI | `tests/unit/health.test.ts` |
-| M11 (superseded) | Opt-in breach check was removed in rc.2; CSP `connect-src` is `'self'` only | `security-headers.test.ts`, `docs/SECURITY_AUDIT.md` |
+| M11 (superseded) | Opt-in breach check was removed in rc.2; CSP `connect-src` is `'self'` only | `security-headers.test.ts` |
 | M12 | CSV import: preview/mapping/dedup/unsafe-URL removal | `tests/unit/importCsv.test.ts` |
 | M13 | Security Activity 2.0: metadata-only log, encrypted-at-rest when unlocked | `tests/unit/activity.test.ts` |
 | M14 | Vault org: sort/favorites/category/last-used filters + UI | `tests/unit/search.test.ts`, e2e |
