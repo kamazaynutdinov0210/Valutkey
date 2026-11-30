@@ -123,12 +123,14 @@ export function Applications({ vault }: Props) {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Card><div className="text-2xl font-bold">{stats.totalApps}</div><div className="text-sm">Applications</div></Card>
         <Card><div className="text-2xl font-bold">{stats.totalAccounts}</div><div className="text-sm">Accounts</div></Card>
         <Card><div className="text-2xl font-bold">{stats.due + stats.overdue}</div><div className="text-sm">Due/Overdue</div></Card>
+        <Card><div className="text-2xl font-bold">{stats.autoOn}</div><div className="text-sm">Automation flagged</div></Card>
         <Card><div className="text-2xl font-bold">{stats.archived}</div><div className="text-sm">Archived</div></Card>
       </div>
+      <p className="text-xs text-[rgb(var(--vk-text-muted))]">Automation flags are notes on an account only. VaultKey never changes a password at a provider automatically.</p>
 
       <div className="flex flex-wrap gap-2">
         <input
@@ -146,7 +148,8 @@ export function Applications({ vault }: Props) {
           <option value="due">Due soon</option>
           <option value="overdue">Overdue</option>
           <option value="favorites">Favorites</option>
-
+          <option value="auto-on">Automation flagged</option>
+          <option value="auto-off">Automation not flagged</option>
         </select>
         <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="min-h-11 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] px-3 text-base text-[rgb(var(--vk-text))]">
           <option value="name">Sort: Name</option>
@@ -217,9 +220,9 @@ export function Applications({ vault }: Props) {
         </Card>
       ))}
 
-      {changeTarget && (
-        <div role="dialog" aria-label="Change password" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[rgb(var(--vk-surface))] p-4 shadow-xl">
+      <Dialog open={changeTarget !== null} onClose={() => { setChangeTarget(null); setNewPassword(''); setConfirm(false) }} label="Change password">
+        {changeTarget && (
+          <div className="flex w-full max-w-md flex-col">
             <h2 className="text-lg font-semibold">Change password for {changeTarget.username || changeTarget.title}</h2>
             <p className="mt-1 text-sm text-[rgb(var(--vk-text-muted))]">
               This only updates VaultKey after you confirm the new password was accepted by the provider. Opening the provider page does not mean it changed.
@@ -240,6 +243,7 @@ export function Applications({ vault }: Props) {
                 onChange={(e) => setNewPassword(e.target.value)}
                 className="min-h-11 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] px-3 text-base text-[rgb(var(--vk-text))]"
                 autoComplete="new-password"
+                data-autofocus
               />
             </label>
             <label className="mt-2 flex items-center gap-2 text-sm">
@@ -255,8 +259,8 @@ export function Applications({ vault }: Props) {
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Dialog>
       <Dialog open={confirmDelete !== null} onClose={() => setConfirmDelete(null)} label="Confirm delete">
         {confirmDelete && (
           <div className="flex flex-col gap-3">

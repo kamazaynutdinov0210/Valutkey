@@ -31,6 +31,25 @@ test.describe('applications module', () => {
     await expect(page.getByText('Permanently delete')).toBeVisible().catch(() => {})
   })
 
+  test('automation filters are reachable and count only flagged accounts', async ({ page }) => {
+    await createVault(page)
+    await tab(page, 'Vault').click()
+    await page.getByRole('button', { name: 'Add password' }).click()
+    await page.getByLabel('Title').fill('Example bank')
+    await page.getByLabel('Username or email').fill('sam@example.com')
+    await page.getByLabel('Password', { exact: true }).fill('a-typed-password-1')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Example bank' })).toBeVisible()
+
+    await tab(page, 'Apps').click()
+    await expect(page.getByText('Automation flagged', { exact: true }).first()).toBeVisible()
+    const filter = page.getByRole('combobox').nth(0)
+    await filter.selectOption('auto-on')
+    await expect(page.getByText(/No applications match/)).toBeVisible()
+    await filter.selectOption('auto-off')
+    await expect(page.getByText('Example bank')).toBeVisible()
+  })
+
   test('assisted change modal preserves old password until confirmation', async ({ page }) => {
     await createVault(page)
     await tab(page, 'Vault').click()
@@ -43,15 +62,24 @@ test.describe('applications module', () => {
     await expect(page.getByRole('heading', { name: 'Example bank' })).toBeVisible()
 
     await tab(page, 'Apps').click()
-    await page.getByRole('button', { name: 'Change password' }).click()
+    const changeButton = page.getByRole('button', { name: 'Change password' })
+    await changeButton.focus()
+    await changeButton.click()
     await expect(page.getByRole('dialog', { name: 'Change password' })).toBeVisible()
+    await expect(page.getByLabel('Confirmed new password')).toBeFocused()
+
+    // Escape closes without saving and gives focus back to the button that opened it.
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog', { name: 'Change password' })).not.toBeVisible()
+    await expect(changeButton).toBeFocused()
 
     // cancel without saving keeps old password
+    await changeButton.click()
     await page.getByRole('button', { name: 'Cancel' }).click()
     await expect(page.getByRole('dialog', { name: 'Change password' })).not.toBeVisible()
 
     // reopen and confirm
-    await page.getByRole('button', { name: 'Change password' }).click()
+    await changeButton.click()
     await page.getByLabel('Confirmed new password').fill('new-password-2')
     await page.getByLabel('I confirmed this password works on the provider').check()
     await page.getByRole('button', { name: 'Save new password' }).click()

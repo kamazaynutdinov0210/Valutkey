@@ -1,14 +1,21 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 
+const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])'
+
+/** A native modal dialog: Escape closes it, focus moves inside on open, and returns on close. */
 export function Dialog({ open, onClose, children, label }: { open: boolean; onClose: () => void; children: ReactNode; label?: string }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
-    if (!d) return
-    if (open) {
-      if (!d.open) d.showModal()
-    } else {
+    if (!d || !open) return
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    if (!d.open) d.showModal()
+    // [data-autofocus] wins when a dialog has several controls.
+    const target = d.querySelector<HTMLElement>('[data-autofocus]') ?? d.querySelector<HTMLElement>(FOCUSABLE)
+    if (target) target.focus()
+    return () => {
       if (d.open) d.close()
+      if (previous?.isConnected) previous.focus()
     }
   }, [open])
   return (
