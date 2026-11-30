@@ -22,6 +22,7 @@ export function useVault() {
     if (!service) return
     let cancelled = false
     setReady(false)
+    setError('')
     service
       .load()
       .then((result) => {
@@ -29,6 +30,7 @@ export function useVault() {
         setEntries(service.list())
         setDamaged(result.damaged)
         setReady(true)
+        setError('')
       })
       .catch(() => {
         if (!cancelled) setError('VaultKey couldn’t open your saved passwords. Close it and try again.')
@@ -50,9 +52,17 @@ export function useVault() {
     /** Re-reads everything from storage (after a sync or a merge changed it). */
     async reload(): Promise<void> {
       const svc = need()
-      const result = await svc.load()
-      setEntries(svc.list())
-      setDamaged(result.damaged)
+      setError('')
+      try {
+        const result = await svc.load()
+        setEntries(svc.list())
+        setDamaged(result.damaged)
+        setReady(true)
+        setError('')
+      } catch (e) {
+        setError('VaultKey couldn’t open your saved passwords. Close it and try again.')
+        throw e
+      }
     },
     async create(input: EntryInput): Promise<Entry> {
       const entry = await need().create(input)
