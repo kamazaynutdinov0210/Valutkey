@@ -8,12 +8,13 @@ import { describeError } from '../messages'
 
 export function ImportSection({ vault, vaultKey, vaultId }: { vault: VaultApi; vaultKey?: CryptoKey; vaultId?: string }) {
   const [preview, setPreview] = useState<ImportPreview | null>(null)
+  const [visibleCount, setVisibleCount] = useState(80)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
 
   const choose = async (file: File | undefined) => {
-    setError(''); setNote(''); setPreview(null)
+    setError(''); setNote(''); setPreview(null); setVisibleCount(80)
     if (!file) return
     try {
       const text = await file.text()
@@ -56,11 +57,19 @@ export function ImportSection({ vault, vaultKey, vaultId }: { vault: VaultApi; v
           <p><strong>Detected:</strong> {preview.detectedFormat}. <strong>Rows:</strong> {preview.records.length}. Select items to import.</p>
           {preview.errors.map((e) => <p key={e} className="text-amber-800 dark:text-amber-300" role="status">{e}</p>)}
           <ul className="mt-2 max-h-56 space-y-1 overflow-auto" aria-label="Import preview">
-            {preview.records.slice(0, 80).map((r, i) => (
+            {preview.records.slice(0, visibleCount).map((r, i) => (
               <li key={i}><label className="flex cursor-pointer gap-2 rounded p-1 hover:bg-[rgb(var(--vk-surface))]"><input type="checkbox" checked={r.selected} onChange={() => toggle(i)} /><span className="min-w-0"><span className="font-medium">{r.title}</span> {r.username ? <span className="text-[rgb(var(--vk-text-muted))]">({r.username})</span> : ''} {r.duplicateOf ? <em className="text-[rgb(var(--vk-text-muted))]">— {r.duplicateOf}</em> : ''} {r.errors.length ? <em className="text-amber-700 dark:text-amber-300">— {r.errors.join(' ')}</em> : ''}</span></label></li>
             ))}
           </ul>
-          {preview.records.length > 80 && <p className="text-[rgb(var(--vk-text-muted))]">Showing first 80 rows in preview.</p>}
+          {preview.records.length > visibleCount && (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-[rgb(var(--vk-text-muted))]">
+                Showing first {visibleCount} of {preview.records.length} rows.
+                {` ${preview.records.slice(visibleCount).filter((r) => r.selected).length} selected row(s) are not shown.`}
+              </p>
+              <Button onClick={() => setVisibleCount((n) => n + 80)}>Show next 80 rows</Button>
+            </div>
+          )}
           <Button disabled={busy || !preview.records.some((r) => r.selected)} onClick={() => void run()} className="mt-3">{busy ? 'Importing…' : `Import selected (${preview.records.filter((r)=>r.selected).length})`}</Button>
         </div>
       )}

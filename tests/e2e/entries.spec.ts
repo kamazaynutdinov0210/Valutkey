@@ -91,6 +91,27 @@ test('only web addresses become links', async ({ page }) => {
   await expect(page.getByRole('link')).toHaveCount(0)
 })
 
+test('CSV preview lets the person review rows beyond the first page', async ({ page }) => {
+  await createVault(page)
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' }).click()
+
+  const rows = Array.from({ length: 81 }, (_, i) => `Row ${i + 1},user${i + 1},pw${i + 1},,`).join('\n')
+  await page.getByLabel('Choose CSV file').setInputFiles({
+    name: 'bulk.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(`title,username,password,url,notes\n${rows}\n`),
+  })
+
+  const preview = page.getByRole('list', { name: 'Import preview' })
+  await expect(preview.getByRole('checkbox')).toHaveCount(80)
+  await expect(page.getByText(/Showing first 80 of 81 rows/)).toBeVisible()
+  await expect(page.getByText(/1 selected row\(s\) are not shown/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Show next 80 rows' }).click()
+  await expect(preview.getByRole('checkbox')).toHaveCount(81)
+  await expect(preview.getByText('Row 81')).toBeVisible()
+})
+
 test('hash tool: SHA-256 of "abc" and the plain-language notice', async ({ page }) => {
   await createVault(page)
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Generator' }).click()
