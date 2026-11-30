@@ -2,6 +2,7 @@
 import { safeHttpUrl, type Entry } from '../../vault/entry'
 import { secretClipboard } from '../clipboard'
 import { Button, Card, Screen } from '../components'
+import { Dialog } from '../Dialog'
 import type { VaultApi } from '../useVault'
 import { useState, type ReactNode } from 'react'
 
@@ -81,21 +82,20 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault:
       <p className="text-sm text-[rgb(var(--vk-text-muted))]">Saved {date(entry.createdAt)}. Last changed {date(entry.updatedAt)}{entry.lastAccessedAt ? `. Last used ${date(entry.lastAccessedAt)}.` : '.'}</p>
       <p role="status" aria-live="polite" className="min-h-6 text-sm">{note}</p>
 
-      {confirming ? (
-        <div role="alertdialog" aria-label="Delete password" className="flex flex-col gap-3 rounded-2xl border border-red-700 bg-red-50 p-4 dark:border-red-400 dark:bg-red-950/20">
+      <Dialog open={confirming} onClose={() => setConfirming(false)} label="Delete password">
+        <div className="flex w-full max-w-md flex-col gap-3">
           <p className="font-medium">Delete “{entry.title}”? This can’t be undone.</p>
           <div className="flex gap-2">
             <Button variant="danger" disabled={busy} onClick={() => void remove()} className="flex-1">Yes, delete</Button>
-            <Button variant="secondary" disabled={busy} onClick={() => setConfirming(false)} className="flex-1">Keep it</Button>
+            <Button data-autofocus variant="secondary" disabled={busy} onClick={() => setConfirming(false)} className="flex-1">Keep it</Button>
           </div>
         </div>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={onEdit} className="flex-1">Edit</Button>
-          <Button variant="secondary" onClick={() => void duplicate()} disabled={busy} className="flex-1">Duplicate</Button>
-          <Button variant="secondary" onClick={() => setConfirming(true)} className="flex-1">Delete</Button>
-        </div>
-      )}
+      </Dialog>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={onEdit} className="flex-1">Edit</Button>
+        <Button variant="secondary" onClick={() => void duplicate()} disabled={busy} className="flex-1">Duplicate</Button>
+        <Button variant="secondary" onClick={() => setConfirming(true)} className="flex-1">Delete</Button>
+      </div>
     </Screen>
   )
 }

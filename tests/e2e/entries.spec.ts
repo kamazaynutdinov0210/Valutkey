@@ -65,10 +65,21 @@ test('save, find, reveal, copy, edit and delete a password', async ({ page, cont
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('1 earlier password is kept.')).toBeVisible()
 
-  // delete needs a second tap
-  await page.getByRole('button', { name: 'Delete', exact: true }).click()
-  await expect(page.getByText('This can’t be undone.')).toBeVisible()
-  await page.getByRole('button', { name: 'Yes, delete' }).click()
+  // delete needs a second tap, and the modal can be dismissed without deleting
+  const deleteButton = page.getByRole('button', { name: 'Delete', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'Delete password' })
+  await deleteButton.click()
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByText('This can’t be undone.')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Keep it' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).not.toBeVisible()
+  await expect(deleteButton).toBeFocused()
+
+  await deleteButton.click()
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Yes, delete' }).click()
+  await expect(dialog).not.toBeVisible()
   await expect(page.getByRole('button', { name: /Example bank/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Work email/ })).toBeVisible()
 })

@@ -1,6 +1,11 @@
-﻿import type { ReactNode } from 'react'
+﻿import { useEffect, useRef, type ReactNode } from 'react'
 
 export function AuthLayout({ brand, title, subtitle, children, aside }: { brand?: string; title: string; subtitle?: string; children: ReactNode; aside?: ReactNode }) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  // Auth screens replace each other in place; focus the heading so screen readers announce the new screen.
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+  }, [title])
   return (
     <div className="min-h-dvh bg-[rgb(var(--vk-bg))] text-[rgb(var(--vk-text))]">
       <div className="mx-auto grid min-h-dvh w-full max-w-6xl lg:grid-cols-[1.1fr_minmax(0,480px)]">
@@ -24,7 +29,7 @@ export function AuthLayout({ brand, title, subtitle, children, aside }: { brand?
           <div className="w-full max-w-md rounded-3xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] p-6 shadow-lg sm:p-8">
             <div className="mb-6">
               <p className="text-sm font-semibold text-[rgb(var(--vk-accent))] lg:hidden">{brand ?? 'VaultKey'}</p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight">{title}</h1>
+              <h1 ref={heading} tabIndex={-1} className="mt-1 text-2xl font-semibold tracking-tight focus:outline-none">{title}</h1>
               {subtitle && <p className="mt-2 text-sm text-[rgb(var(--vk-text-muted))]">{subtitle}</p>}
             </div>
             {children}
