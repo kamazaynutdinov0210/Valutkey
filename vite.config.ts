@@ -34,7 +34,7 @@ export default defineConfig(({ mode }) => ({
         scope: '/',
         display: 'standalone',
         background_color: '#0f172a',
-        theme_color: '#1e3a8a',
+        theme_color: '#047857',
         categories: ['security', 'utilities'],
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },

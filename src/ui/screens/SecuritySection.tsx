@@ -164,7 +164,8 @@ function NewRecoveryKey({ header, onPending, onDone }: { header: VaultHeader; on
         intro: 'This replaces your old recovery key, which stops working once you continue. Store the new one somewhere safe. It is shown just once.',
         confirmLabel: 'Use this recovery key',
         commit: async () => {
-          await session.replaceHeader(next.header) // only saved after the person confirmed they stored it
+          await session.replaceHeader(next.header, header) // only saved after the person confirmed they stored it; HDR-001 base
+          void recordActivity('recovery-rotated')
           onDone('New recovery key saved. The old one no longer works.')
         },
       })
@@ -211,6 +212,7 @@ function NewVaultKey({ header, onPending, onDone }: { header: VaultHeader; onPen
             throw new Error('Your vault changed while you were saving the key. Nothing was changed; please start again.')
           }
           await session.replaceVault({ header: next.header, vaultKey: next.vaultKey, records: next.records })
+          void recordActivity('vault-key-rotated', undefined, next.vaultKey, next.header.vaultId)
           await clearDeviceUnlock(idbDeviceUnlock) // it was tied to the old key
           await forgetSyncFile().catch(() => undefined)
           await writeMeta('syncState', null).catch(() => undefined) // a new vault starts a new sync history
@@ -259,6 +261,7 @@ function DeviceUnlock({ header, available, on, onChange }: { header: VaultHeader
           onClick={() =>
             void run(async () => {
               await clearDeviceUnlock(idbDeviceUnlock)
+              void recordActivity('device-unlock-disabled')
               onChange(false)
             })
           }
@@ -289,6 +292,7 @@ function DeviceUnlock({ header, available, on, onChange }: { header: VaultHeader
         wipe(keyBytes)
       }
       setCurrent('')
+      void recordActivity('device-unlock-enabled')
       onChange(true)
     })
   }

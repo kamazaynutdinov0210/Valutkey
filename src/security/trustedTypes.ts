@@ -29,7 +29,7 @@ function locationOrigin(): string {
 }
 
 /** Allow only same-origin script URLs VaultKey itself loads. */
-export function isAllowedScriptUrl(value: string, base: string = locationHref(), origin: string = locationOrigin()): boolean {
+export function isAllowedScriptUrl(value: string, base: string = locationHref(), origin: string = locationOrigin(), allowDev: boolean = import.meta.env.DEV): boolean {
   if (typeof value !== 'string' || value.length === 0 || value.length > MAX_URL_LENGTH) return false
 
   let url: URL
@@ -45,8 +45,8 @@ export function isAllowedScriptUrl(value: string, base: string = locationHref(),
   const path = url.pathname
   if (path === '/sw.js') return url.search === '' && url.hash === ''
   if (/^\/assets\/argon2\.worker-[A-Za-z0-9_-]+\.js$/.test(path)) return url.search === '' && url.hash === ''
-  // Vite's dev URL has a query string; production uses the hashed assets path above.
-  return path === '/src/argon2.worker.ts' || path.endsWith('/src/argon2.worker.ts')
+  // SEC-004: Vite's dev URL has a query string; production uses the hashed assets path above. Dev path only allowed in dev.
+  return allowDev && (path === '/src/argon2.worker.ts' || path.endsWith('/src/argon2.worker.ts'))
 }
 
 function browserFactory(): TrustedTypesFactory | null {

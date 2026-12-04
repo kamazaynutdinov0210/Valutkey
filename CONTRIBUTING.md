@@ -12,7 +12,7 @@ Thanks for your interest. VaultKey is a security-sensitive, offline-first passwo
 ## Development setup
 
 ```powershell
-# Node.js 20.19+ or 22.12+
+# Node.js 22.12+
 npm ci                 # reproducible install from package-lock.json
 npm run dev            # dev server
 npm run build          # typecheck + production build

@@ -1,7 +1,8 @@
-﻿import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { session } from '../../vault/instance'
 import type { PendingVault } from '../../vault/session'
 import { requestPersistence } from '../../pwa/persist'
+import { recordActivity } from '../../security/activityStore'
 import { Button } from '../components'
 import { describeError } from '../messages'
 import { PasswordChoice, usePasswordChoice } from '../PasswordChoice'
@@ -49,7 +50,7 @@ function SaveRecoveryKey({ pending }: { pending: PendingVault }) {
       recoveryKey={pending.recoveryKey}
       intro={<><p>If you forget your master password, this key is the <strong>only</strong> way back in. Write it on paper or store it somewhere safe that is not on this device. It is shown just once.</p></>}
       confirmLabel="Continue"
-      onConfirm={async () => { await session.commitVault(pending); void requestPersistence() }}
+      onConfirm={async () => { await session.commitVault(pending); void requestPersistence(); void recordActivity('vault-created', undefined, pending.vaultKey, pending.header.vaultId) }}
     />
   )
 }

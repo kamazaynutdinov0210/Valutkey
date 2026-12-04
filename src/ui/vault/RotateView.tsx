@@ -1,6 +1,7 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { strengthFromBits } from '../../generator'
 import { suggestPassword } from '../../reminders/suggest'
+import { recordActivity } from '../../security/activityStore'
 import { EntryError, safeHttpUrl, type Entry } from '../../vault/entry'
 import { secretClipboard } from '../clipboard'
 import { Button, Card, Screen, StrengthMeter } from '../components'
@@ -24,7 +25,7 @@ export function RotateView({ vault, entry, onDone, onCancel }: { vault: VaultApi
   }
   const save = async () => {
     setBusy(true); setError('')
-    try { await vault.rotate(entry.id, suggestion.value); onDone() }
+    try { await vault.rotate(entry.id, suggestion.value); void recordActivity('rotation-confirmed'); onDone() }
     catch (e) { setError(e instanceof EntryError ? e.message : 'Couldn’t save. Please try again.'); setBusy(false) }
   }
 

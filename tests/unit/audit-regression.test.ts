@@ -56,3 +56,13 @@ describe('DATA-001 regression (R1)', () => {
   })
   it('MAX_RECORDS is 20000', () => { expect(MAX_RECORDS).toBe(20_000) })
 })
+
+describe('IMP-001 regression (R4)', () => {
+  it('preserves email separately when a username column also exists', async () => {
+    const { importCsv } = await import('../../src/sync/importCsv')
+    const csv = 'username,email,title,password\nsam,sam@work.example,Bank,secret-pass-123'
+    const prev = importCsv(csv)
+    expect(prev.records[0]?.username).toBe('sam')
+    expect(prev.records[0]?.email).toBe('sam@work.example')
+  })
+})
