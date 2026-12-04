@@ -1,4 +1,4 @@
-﻿# Compatibility & Performance (M17)
+# Compatibility & Performance (M17)
 
 ## Browser / OS support (expected)
 | Capability | Chromium (Chrome/Edge, desktop/Android) | Firefox | Safari (macOS/iOS/iPadOS) |
@@ -27,7 +27,7 @@
 - Sync is merge-based with integrity-checked manifests; conflicts keep newest and preserve older password in history. One-device-at-a-time sync recommended; let cloud uploads finish before syncing another device. Scheduled backups reuse the chosen sync file and only run while the app is open and unlocked.
 
 ## Build toolchain (M18)
-- Node.js **20.19+ or 22.12+** is required by Vite 7 / Vitest 4 / vite-plugin-pwa 1.3 (verified on Node 26).
+- Node.js **22.12+** is required by Vite 7 / Vitest 4 / vite-plugin-pwa 1.3 (Node 20 is no longer supported; verified on Node 26).
 - Upgraded dev toolchain: Vite 7.3, Vitest 4.1, `@vitejs/plugin-react` 5.2, vite-plugin-pwa 1.3, ESLint 9.39, `typescript-eslint` 8.72, TypeScript 5.9, Playwright 1.65.
 - TypeScript is kept on 5.9 because `typescript-eslint` 8.x supports `<6.1.0` (TypeScript 7 is not yet compatible).
 - Playwright browsers: `npx playwright install chromium` for the active Playwright version.

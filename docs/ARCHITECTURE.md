@@ -82,8 +82,7 @@ Full type definitions land with M1/M3 in `src/vault/`.
 - Closed-app notifications were added in M5 as an opt-in background reminder that stores only the next due date.
 
 ## M5 install, offline and updates (`src/pwa/`, `src/sw.ts`)
-- `sw.ts` precaches every built file (including the Argon2 worker, its WebAssembly and the typed-password dictionaries), serves the app shell for any
-  navigation, claims open pages on activation (offline works without a second reload), and handles notification taps and the optional periodic check.
+- `sw.ts` precaches every built file (including the Argon2 worker, its WebAssembly and the typed-password dictionaries), serves the app shell only for `/` and `/index.html` (`src/pwa/navigationRoutes.ts`, no client-side routes), claims open pages on activation (offline works without a second reload), and handles notification taps and the optional periodic check.
 - Updates: the new worker waits. `pwa/updates.ts` raises a banner; "Restart to update" installs it and reloads, which locks the vault. Code never changes under an unlocked vault.
 - `pwa/install.ts` captures Chrome/Edge's one-time install event early; iPhone/iPad get Share-menu steps; everything else gets generic steps.
 - `pwa/persist.ts` asks the browser for durable storage after setup and from Settings.
@@ -100,10 +99,10 @@ Full type definitions land with M1/M3 in `src/vault/`.
 - **Merge** is per entry, newest edit wins, deletes are kept as tombstones. If both devices changed an entry since the last sync, the newest wins and the other password is kept in history; the person is told how many conflicts there were.
 - **Sync** (`service.ts`): read the file, merge, write the result back. A file that is not VaultKey's, or belongs to another vault, is left alone. The revision is only recorded after a write succeeds.
 - **Folder sync** uses the File System Access API (Chromium on computers). The chosen file's handle is stored on this device. Elsewhere, backup files can be put into a cloud folder by hand.
-- **Scheduled backups** (`autoBackup.ts`) check every minute while the app is unlocked and write an encrypted snapshot to that same chosen file when the 6/12/24/72-hour interval has elapsed. No new location, prompt, or network call is introduced; browsers do not guarantee execution after the app closes.
+- **Scheduled backups** (`autoBackup.ts`) check every minute while the app is unlocked and, when the 6/12/24/72-hour interval has elapsed, run the same `syncWith` on that chosen file: **merge with what is on disk + write the combined encrypted result** (not just a snapshot copy). No new location, prompt, or network call is introduced; browsers do not guarantee execution after the app closes.
 - **Backup status** (`status.ts`, `prefs.ts`) keeps only non-secret timestamps and a short plain-language result on this device. The Settings panel calculates the next due time from the last successful backup; an unreadable or older file is reported as a local status message, not as a vault change.
 - **Restore** (`restore.ts`): the password or recovery key must open the file's own header and the file must pass its integrity check before anything is written. The header is saved last.
-- A newer master-password header (by the sealed `headerChangedAt`) is adopted from the file, so changing the password on one device carries to the others.
+- A newer header is adopted from the file by per-group timestamps (`passwordChangedAt` for the password group, `recoveryChangedAt` for the recovery group; `headerMerge.ts`), not a single `headerChangedAt` on the manifest; a far-future timestamp does not auto-win (SYNC-001). Changing the password on one device carries to the others.
 
 ## M7 key management and device unlock (`src/crypto/rotate.ts`, `src/unlock/`)
 - **Change master password**: re-wraps the same Vault Key under a new password key (new salt). Data is not re-encrypted. Other synced devices adopt the new header (by `changedAt`) after their next sync.

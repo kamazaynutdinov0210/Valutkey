@@ -97,7 +97,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - **Argon2 bounding (S2):** worker client enforces a 60s timeout (`kdf-timeout`) and the worker re-validates memory/iteration limits as defense in depth.
 
 ### Changed (toolchain)
-- Upgraded dev toolchain to Vite 7.3 / Vitest 4.1 / `@vitejs/plugin-react` 5.2 / vite-plugin-pwa 1.3 / ESLint 9.39 / `typescript-eslint` 8.72 / TypeScript 5.9 / Playwright 1.65. Cleared all high/critical dev advisories (the fresh rc.2 full audit now reports 0 vulnerabilities after a scoped transitive override). Node 20.19+/22.12+ required.
+- Upgraded dev toolchain to Vite 7.3 / Vitest 4.1 / `@vitejs/plugin-react` 5.2 / vite-plugin-pwa 1.3 / ESLint 9.39 / `typescript-eslint` 8.72 / TypeScript 5.9 / Playwright 1.65. Cleared all high/critical dev advisories (the fresh rc.2 full audit now reports 0 vulnerabilities after a scoped transitive override). Node 22.12+ required (Node 20 no longer supported).
 - Accessibility scans now target WCAG 2.2 A/AA (light + dark, desktop + phone).
 - CI/CD: all workflow actions pinned to 40-hex commit SHAs; `npm run lint:actions` enforces this.
 - Full `npm audit` reports 0 vulnerabilities after a scoped override pins `workbox-build`'s transitive `glob` to 14.0.6; `npm audit fix --force` is intentionally avoided. `npm run audit:prod` remains clean.

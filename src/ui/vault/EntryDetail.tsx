@@ -24,6 +24,7 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault:
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [shownHistory, setShownHistory] = useState<Record<number, boolean>>({})
+  const [restoreIndex, setRestoreIndex] = useState<number | null>(null) // UX-001: no window.confirm
   const link = safeHttpUrl(entry.url)
 
   const copy = async (text: string, what: string) => {
@@ -71,7 +72,7 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault:
                 <div className="flex flex-wrap gap-2 pt-2">
                   <Button variant="secondary" onClick={() => setShownHistory((s) => ({ ...s, [i]: !s[i] }))}>{shownHistory[i] ? 'Hide' : 'Reveal'}</Button>
                   <Button variant="secondary" onClick={() => void copy(h.password, 'Historical password')}>Copy</Button>
-                  <Button variant="secondary" disabled={busy} onClick={() => void restoreHistory(i)}>Restore</Button>
+                  <Button variant="secondary" disabled={busy} onClick={() => setRestoreIndex(i)}>Restore</Button>
                 </div>
               </li>
             ))}
@@ -82,6 +83,15 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault:
       <p className="text-sm text-[rgb(var(--vk-text-muted))]">Saved {date(entry.createdAt)}. Last changed {date(entry.updatedAt)}{entry.lastAccessedAt ? `. Last used ${date(entry.lastAccessedAt)}.` : '.'}</p>
       <p role="status" aria-live="polite" className="min-h-6 text-sm">{note}</p>
 
+      <Dialog open={restoreIndex !== null} onClose={() => setRestoreIndex(null)} label="Restore previous password">
+        <div className="flex w-full max-w-md flex-col gap-3">
+          <p className="font-medium">Restore this previous password? The current password will be saved to history.</p>
+          <div className="flex gap-2">
+            <Button data-autofocus disabled={busy} onClick={() => void restoreHistory(restoreIndex ?? 0)} className="flex-1">Restore</Button>
+            <Button variant="secondary" disabled={busy} onClick={() => setRestoreIndex(null)} className="flex-1">Cancel</Button>
+          </div>
+        </div>
+      </Dialog>
       <Dialog open={confirming} onClose={() => setConfirming(false)} label="Delete password">
         <div className="flex w-full max-w-md flex-col gap-3">
           <p className="font-medium">Delete “{entry.title}”? This can’t be undone.</p>
