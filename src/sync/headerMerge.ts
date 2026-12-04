@@ -13,7 +13,9 @@ function rChanged(h: VaultHeader): number {
   return h.recoveryChangedAt ?? h.changedAt ?? 0
 }
 
-export function mergeHeaders(local: VaultHeader, remote: VaultHeader): HeaderMergeResult {
+export const MAX_CLOCK_SKEW_MS = 86_400_000 // 24h tolerance for slightly-fast clocks
+
+export function mergeHeaders(local: VaultHeader, remote: VaultHeader, now: number = Date.now()): HeaderMergeResult {
   if (local.vaultId !== remote.vaultId) throw new Error('vault-id-mismatch')
   if (local.formatVersion !== remote.formatVersion) throw new Error('format-version-mismatch')
 
@@ -27,10 +29,12 @@ export function mergeHeaders(local: VaultHeader, remote: VaultHeader): HeaderMer
 
   const header: VaultHeader = { ...local }
 
-  // password group
-  if (remoteP > localP) {
+  // password group (SYNC-001: a remote timestamp too far in the future does not auto-win)
+  const remotePFuture = remoteP > now + MAX_CLOCK_SKEW_MS
+  const remoteRFuture = remoteR > now + MAX_CLOCK_SKEW_MS
+  if (remoteP > localP && !remotePFuture) {
     passwordFromRemote = true
-  } else if (remoteP === localP) {
+  } else if (remoteP === localP && !remotePFuture) {
     // deterministic tie-break by verifier
     if (remote.verifier !== local.verifier && remote.verifier > local.verifier) passwordFromRemote = true
   }
@@ -44,9 +48,9 @@ export function mergeHeaders(local: VaultHeader, remote: VaultHeader): HeaderMer
   }
 
   // recovery group
-  if (remoteR > localR) {
+  if (remoteR > localR && !remoteRFuture) {
     recoveryFromRemote = true
-  } else if (remoteR === localR) {
+  } else if (remoteR === localR && !remoteRFuture) {
     if (remote.wrapped.recovery.ct !== local.wrapped.recovery.ct && remote.wrapped.recovery.ct > local.wrapped.recovery.ct) recoveryFromRemote = true
   }
   if (recoveryFromRemote) {

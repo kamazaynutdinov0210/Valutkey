@@ -1,4 +1,4 @@
-﻿import { describeDue, describeRotation, rotationStatus } from '../../reminders/schedule'
+import { describeDue, describeRotation, effectiveRotationStatus } from '../../reminders/schedule'
 import { safeHttpUrl, type Entry } from '../../vault/entry'
 import { secretClipboard } from '../clipboard'
 import { Button, Card, Screen } from '../components'
@@ -56,7 +56,7 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault:
         {entry.category && <Row label="Category">{entry.category}</Row>}
         {entry.notes && <Row label="Notes"><span className="whitespace-pre-wrap text-base">{entry.notes}</span></Row>}
         {entry.tags.length > 0 && <Row label="Tags"><span className="flex flex-wrap gap-1">{entry.tags.map((t) => <span key={t} className="rounded-full bg-[rgb(var(--vk-surface-2))] px-2.5 py-0.5 text-sm">{t}</span>)}</span></Row>}
-        {entry.rotation && <Row label="Reminder" action={<Button variant="secondary" onClick={onRotate}>Change password</Button>}><span className="text-base">Change it {describeRotation(entry.rotation)}. {describeDue(rotationStatus(entry.rotation, Date.now()))}.</span></Row>}
+        {(() => { const st = effectiveRotationStatus(entry, Date.now()); return st ? <Row label="Reminder" action={<Button variant="secondary" onClick={onRotate}>Change password</Button>}><span className="text-base">Change it {describeRotation(entry.rotation!)}. {describeDue(st)}.</span></Row> : null })()}
       </Card>
 
       {entry.history.length > 0 && (

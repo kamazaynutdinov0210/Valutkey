@@ -1,4 +1,4 @@
-﻿import { openRecord, sealRecord } from '../crypto/records'
+import { openRecord, sealRecord } from '../crypto/records'
 import { LIMITS, normalizeInput, parseEntry, toEntryInput, EntryError, type Entry, type EntryInput, type HistoryItem } from './entry'
 import type { RecordStorage } from './storage'
 import { guardedPut, guardedPutMany } from './storage'
@@ -11,6 +11,7 @@ export interface VaultServiceDeps {
   newId?: () => string
 }
 
+const MAX_VAULT_RECORDS = 20_000 // DATA-001: keep total (incl. tombstones) within sync-file limit
 const pushHistory = (old: Entry, time: number, reason: HistoryItem['reason']): HistoryItem[] =>
   [{ password: old.password, replacedAt: time, reason }, ...old.history].slice(0, LIMITS.history)
 
@@ -55,6 +56,7 @@ export function createVaultService(deps: VaultServiceDeps) {
     async create(input: EntryInput): Promise<Entry> {
       const { rotation, ...clean } = normalizeInput(input)
       const time = now()
+      if (cache.size + 1 > MAX_VAULT_RECORDS) throw new EntryError('Too many passwords to sync; remove some first.')
       const entry: Entry = { ...clean, id: newId(), createdAt: time, updatedAt: time, history: [] }
       if (rotation) entry.rotation = { ...rotation, lastRotatedAt: time }
       if (entry.lastPasswordChangeAt === undefined) entry.lastPasswordChangeAt = time
@@ -93,8 +95,8 @@ export function createVaultService(deps: VaultServiceDeps) {
       return entry
     },
 
-    /** Replaces the password with a new one the person has confirmed. The old one goes to history. */
-    async rotate(id: string, newPassword: string): Promise<Entry> {
+    /** Replaces the password with a new one the person has confirmed. The old one goes to history. Optional extra (e.g. lastChange*) is written in the SAME atomic record (APP-004). */
+    async rotate(id: string, newPassword: string, extra?: Partial<Entry>): Promise<Entry> {
       const old = live(id)
       if (!newPassword || newPassword.length > LIMITS.password) throw new EntryError('Enter the new password.')
       if (newPassword === old.password) throw new EntryError('That is the same password as before.')
@@ -103,6 +105,7 @@ export function createVaultService(deps: VaultServiceDeps) {
       if (old.rotation) entry.rotation = { ...old.rotation, lastRotatedAt: time }
       entry.lastPasswordChangeAt = time
       delete entry.snoozedUntil
+      if (extra) { for (const k of Object.keys(extra)) { const v = (extra as Record<string, unknown>)[k]; if (v === undefined) delete (entry as unknown as Record<string, unknown>)[k]; else (entry as unknown as Record<string, unknown>)[k] = v } }
       await persist(entry)
       return entry
     },
@@ -138,6 +141,8 @@ export function createVaultService(deps: VaultServiceDeps) {
         if (entry.lastPasswordChangeAt === undefined) entry.lastPasswordChangeAt = time
         return entry
       })
+      // DATA-001: reject before touching storage if total (incl. tombstones) would exceed the sync-file limit.
+      if (cache.size + entries.length > MAX_VAULT_RECORDS) throw new EntryError('Too many passwords to sync; remove some first.')
       // Validate and seal everything before touching storage. A failure leaves no partial import.
       for (const e of entries) {
         if (!e.title) throw new EntryError('Give this password a title.')
