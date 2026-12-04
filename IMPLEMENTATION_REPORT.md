@@ -60,3 +60,7 @@ Work branch: **`fix/audit-2026-12`**. New commit: **`ebe14d3`** ("fix(audit): P1
 - **LOCAL VERIFICATION:** Passed (lint, typecheck, **342** unit, build, `npm audit`=0, `audit:prod`=0, `check-action-pins`, baseline→after)
 - **GITHUB CI:** Passed for `CI / verify (push)` @ **`38f26df`** (run `47361585468`); **`ebe14d3` not pushed / not GitHub-verified**; `CI / Migrations match schema` (My_day) passed earlier. (Honestly: cannot claim my new `ebe14d3` is green on GitHub.)
 - **SECURITY:** Verified (no secrets added/printed; `permissions: contents: read`; actions pinned; `no-console` intact; `npm audit`=0; **remaining issues noted**)
+
+---
+## Addendum (continued; not pushed)
+Further commits after bf76ff7: CI-002 (checkout v7.0.1/setup-node v7.1.0/upload-artifact v7.0.2 40-hex; CodeQL v4.39.5 commit-SHA; check-action-pins; npm ci --ignore-scripts + build local; not GitHub-verified; no Node matrix); DEP-002 docs Node 22.12+; DOC-001 partial; UX-001 window.confirm->Dialog + theme_color #047857; SEC-001 +recovery-rotated/vault-key-rotated/device-unlock-*/vault-created/rotation-confirmed/password-changed +cancel-fix; SEC-002 partial; SEC-004 --ignore-scripts + trustedTypes dev-only; IMP-001 email +R4. Still not done: APP-003, PWA-001, full SEC-001/002/004-GitHub, full DOC-001, SYNC-001 surface, KEY-001 suspend/b, ARCH-001 injection, HDR-001 sync-base, DEP-003, CI-002 GitHub-verify, not pushed. Unit tests 343; lint/typecheck/build clean.
