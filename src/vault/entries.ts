@@ -1,7 +1,7 @@
 import { openRecord, sealRecord } from '../crypto/records'
 import { LIMITS, normalizeInput, parseEntry, toEntryInput, EntryError, type Entry, type EntryInput, type HistoryItem } from './entry'
 import type { RecordStorage } from './storage'
-import { guardedPut, guardedPutMany } from './storage'
+import { recordActivity } from '../security/activityStore'
 import type { EncryptedRecord } from '../crypto/types'
 
 export interface VaultServiceDeps {
@@ -28,7 +28,6 @@ export function createVaultService(deps: VaultServiceDeps) {
   const persist = async (entry: Entry) => {
     const record = await sealRecord(deps.vaultKey, deps.vaultId, entry.id, entry)
     if (deps.persistGuarded) await deps.persistGuarded(deps.vaultId, record)
-    else if (typeof indexedDB !== 'undefined') await guardedPut(deps.vaultId, record)
     else await deps.storage.put(record)
     cache.set(entry.id, entry)
   }
@@ -66,6 +65,7 @@ export function createVaultService(deps: VaultServiceDeps) {
       if (rotation) entry.rotation = { ...rotation, lastRotatedAt: time }
       if (entry.lastPasswordChangeAt === undefined) entry.lastPasswordChangeAt = time
       await persist(entry)
+      void recordActivity('entry-created', undefined, deps.vaultKey, deps.vaultId)
       return entry
     },
 
@@ -97,6 +97,7 @@ export function createVaultService(deps: VaultServiceDeps) {
       else if (old.lastPasswordChangeAt !== undefined && entry.lastPasswordChangeAt === undefined) entry.lastPasswordChangeAt = old.lastPasswordChangeAt
       if (entry.snoozedUntil !== undefined && passwordChanged) delete entry.snoozedUntil
       await persist(entry)
+      void recordActivity('entry-updated', undefined, deps.vaultKey, deps.vaultId)
       return entry
     },
 
@@ -154,7 +155,6 @@ export function createVaultService(deps: VaultServiceDeps) {
       }
       const records = await Promise.all(entries.map((e) => sealRecord(deps.vaultKey, deps.vaultId, e.id, e)))
       if (deps.persistManyGuarded) await deps.persistManyGuarded(deps.vaultId, records)
-      else if (typeof indexedDB !== 'undefined') await guardedPutMany(deps.vaultId, records)
       else await deps.storage.putMany(records)
       for (const e of entries) cache.set(e.id, e)
       return entries
@@ -190,6 +190,7 @@ export function createVaultService(deps: VaultServiceDeps) {
     async remove(id: string): Promise<void> {
       const old = live(id)
       const time = now()
+      void recordActivity('entry-deleted', undefined, deps.vaultKey, deps.vaultId)
       await persist({
         id: old.id,
         title: '',
