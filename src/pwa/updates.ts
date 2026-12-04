@@ -12,7 +12,8 @@ export function initServiceWorker(): void {
   update = registerSW({ immediate: true, onNeedRefresh: () => updateStore.set({ updateReady: true }) })
 }
 
-/** Installs the waiting version and reloads, which also locks the vault. */
-export function applyUpdate(): void {
+/** Installs the waiting version and reloads, which also locks the vault. PWA-001: publishes `update-applying` first. */
+export function applyUpdate(vaultId?: string, publish?: (msg: { type: 'update-applying'; vaultId: string }) => void): void {
+  if (vaultId) publish?.({ type: 'update-applying', vaultId })
   void update?.(true)
 }
