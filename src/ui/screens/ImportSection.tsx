@@ -34,6 +34,7 @@ export function ImportSection({ vault, vaultKey, vaultId }: { vault: VaultApi; v
         title: r.title || 'Imported',
         username: r.username,
         email: r.email ?? '',
+        favorite: r.favorite ?? false,
         url: r.url,
         password: r.password,
         notes: r.notes,
