@@ -19,7 +19,7 @@ export function useSync() {
               if (current.status !== 'unlocked') throw new Error('locked')
               return current.header
             },
-            adoptHeader: (header) => session.replaceHeader(header),
+            adoptHeader: (header, expectedBase) => session.replaceHeader(header, expectedBase),
             records: idbRecordStorage,
             putManyGuarded: guardedPutMany,
             state: idbSyncState,
