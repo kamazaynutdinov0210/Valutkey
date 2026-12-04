@@ -67,3 +67,4 @@ Further commits after bf76ff7: CI-002 (checkout v7.0.1/setup-node v7.1.0/upload-
 
 **Continued:** ARCH-001 guarded injection (persistGuarded/persistManyGuarded; prod useVault injects guardedPut/Many; fallback kept; typeof-indexedDB retained); SEC-001 vault-locked; PWA-001 update-applying publish+handler (not browser-verified); commit 42e917f; 343 tests; lint/typecheck/build/audit clean. (Disk-full on C encountered + scratch cleared.)
 **Continued2:** ARCH-001 removed 	ypeof indexedDB (injected guarded or storage); SEC-001 entry-created/updated/deleted; 343 tests; commit 6a85db0.
+**Continued3:** HDR-001 sync expectedBase; IMP-001 favorite + unmapped warning; 343 tests; lint/typecheck/build/audit clean.
