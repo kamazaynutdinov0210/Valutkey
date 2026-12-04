@@ -26,9 +26,18 @@ export const emptyStats = (): MergeStats => ({ added: 0, updated: 0, removed: 0,
 const isLive = (e: Entry) => e.deletedAt === undefined
 const sameVersion = (a: Versioned, b: Versioned) => a.record.iv === b.record.iv && a.record.ct === b.record.ct
 
-/** Newest edit wins. On an exact tie a delete wins, then the larger IV, so both devices pick the same one. */
-function pickWinner(a: Versioned, b: Versioned): 'a' | 'b' {
-  if (a.entry.updatedAt !== b.entry.updatedAt) return a.entry.updatedAt > b.entry.updatedAt ? 'a' : 'b'
+export const MAX_CLOCK_SKEW_MS = 86_400_000 // SYNC-001: 24h tolerance; farther-future timestamps never auto-win
+const clampedUpdatedAt = (e: Entry, now: number) => Math.min(e.updatedAt, now + MAX_CLOCK_SKEW_MS)
+const isFuture = (e: Entry, now: number) => e.updatedAt > now + MAX_CLOCK_SKEW_MS
+
+/** Newest edit wins. On an exact tie a delete wins, then the larger IV, so both devices pick the same one. SYNC-001: timestamps further in the future than `now + 24h` are treated as suspicious and do not auto-win; they lose to the other side. */
+function pickWinner(a: Versioned, b: Versioned, now: number): 'a' | 'b' {
+  const aFuture = isFuture(a.entry, now)
+  const bFuture = isFuture(b.entry, now)
+  if (aFuture !== bFuture) return aFuture ? 'b' : 'a' // future timestamp does not auto-win
+  const aU = clampedUpdatedAt(a.entry, now)
+  const bU = clampedUpdatedAt(b.entry, now)
+  if (aU !== bU) return aU > bU ? 'a' : 'b'
   if (isLive(a.entry) !== isLive(b.entry)) return isLive(a.entry) ? 'b' : 'a'
   return a.record.iv >= b.record.iv ? 'a' : 'b'
 }
@@ -53,7 +62,7 @@ function mergeHistory(winner: Entry, loser: Entry): HistoryItem[] {
  * the last time the two agreed: if both did, that is a conflict (the newest still wins, but the
  * older password is kept in history so nothing is lost silently).
  */
-export function mergeEntries(local: Versioned[], remote: Versioned[], lastSyncedAt: number | null): { items: MergeItem[]; stats: MergeStats } {
+export function mergeEntries(local: Versioned[], remote: Versioned[], lastSyncedAt: number | null, now: number = Date.now()): { items: MergeItem[]; stats: MergeStats } {
   const since = lastSyncedAt ?? 0
   const stats = emptyStats()
   const localById = new Map(local.map((v) => [v.entry.id, v]))
@@ -76,7 +85,7 @@ export function mergeEntries(local: Versioned[], remote: Versioned[], lastSynced
         stats.unchanged++
         continue
       }
-      const remoteWins = pickWinner(l, r) === 'b'
+      const remoteWins = pickWinner(l, r, now) === 'b'
       const [win, lose] = remoteWins ? [r, l] : [l, r]
       const conflict = l.entry.updatedAt > since && r.entry.updatedAt > since
       if (conflict) stats.conflicts++
