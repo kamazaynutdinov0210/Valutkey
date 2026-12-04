@@ -2,6 +2,7 @@ import { openRecord, sealRecord } from '../crypto/records'
 import { LIMITS, normalizeInput, parseEntry, toEntryInput, EntryError, type Entry, type EntryInput, type HistoryItem } from './entry'
 import type { RecordStorage } from './storage'
 import { guardedPut, guardedPutMany } from './storage'
+import type { EncryptedRecord } from '../crypto/types'
 
 export interface VaultServiceDeps {
   vaultKey: CryptoKey
@@ -9,6 +10,9 @@ export interface VaultServiceDeps {
   storage: RecordStorage
   now?: () => number
   newId?: () => string
+  /** ARCH-001: injected guarded writers; production injects IDB, tests inject memory. Falls back to IDB-when-present else storage. */
+  persistGuarded?: (vaultId: string, record: EncryptedRecord) => Promise<void>
+  persistManyGuarded?: (vaultId: string, records: EncryptedRecord[]) => Promise<void>
 }
 
 const MAX_VAULT_RECORDS = 20_000 // DATA-001: keep total (incl. tombstones) within sync-file limit
@@ -23,7 +27,8 @@ export function createVaultService(deps: VaultServiceDeps) {
 
   const persist = async (entry: Entry) => {
     const record = await sealRecord(deps.vaultKey, deps.vaultId, entry.id, entry)
-    if (typeof indexedDB !== 'undefined') await guardedPut(deps.vaultId, record)
+    if (deps.persistGuarded) await deps.persistGuarded(deps.vaultId, record)
+    else if (typeof indexedDB !== 'undefined') await guardedPut(deps.vaultId, record)
     else await deps.storage.put(record)
     cache.set(entry.id, entry)
   }
@@ -148,7 +153,8 @@ export function createVaultService(deps: VaultServiceDeps) {
         if (!e.title) throw new EntryError('Give this password a title.')
       }
       const records = await Promise.all(entries.map((e) => sealRecord(deps.vaultKey, deps.vaultId, e.id, e)))
-      if (typeof indexedDB !== 'undefined') await guardedPutMany(deps.vaultId, records)
+      if (deps.persistManyGuarded) await deps.persistManyGuarded(deps.vaultId, records)
+      else if (typeof indexedDB !== 'undefined') await guardedPutMany(deps.vaultId, records)
       else await deps.storage.putMany(records)
       for (const e of entries) cache.set(e.id, e)
       return entries

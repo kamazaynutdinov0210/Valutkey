@@ -28,3 +28,4 @@ const sessionRef = createSession({
 })
 
 export const session = sessionRef
+export { tabSync }
