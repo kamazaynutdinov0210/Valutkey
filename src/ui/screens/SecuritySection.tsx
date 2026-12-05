@@ -130,7 +130,7 @@ function ChangePassword({ header, onDone }: { header: VaultHeader; onDone: (text
     event.preventDefault()
     if (!choice.valid || !current || busy) return
     void run(async () => {
-      await session.replaceHeader(await changeMasterPassword(argon2Worker, header, current, choice.password))
+      await session.replaceHeader(await changeMasterPassword(argon2Worker, header, current, choice.password), header)
       choice.reset()
       onDone('Master password changed. If you sync, your other devices will ask for the new password after their next sync.')
     })
@@ -162,7 +162,7 @@ function NewRecoveryKey({ header, onPending, onDone }: { header: VaultHeader; on
         intro: 'This replaces your old recovery key, which stops working once you continue. Store the new one somewhere safe. It is shown just once.',
         confirmLabel: 'Use this recovery key',
         commit: async () => {
-          await session.replaceHeader(next.header) // only saved after the person confirmed they stored it
+          await session.replaceHeader(next.header, header) // only saved after the person confirmed they stored it
           onDone('New recovery key saved. The old one no longer works.')
         },
       })

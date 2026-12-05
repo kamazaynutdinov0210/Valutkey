@@ -3,7 +3,9 @@ import { CryptoError } from '../crypto/errors'
 import { createVault, resetPasswordWithRecovery, unlockWithPassword, unlockWithRecovery } from '../crypto/wrap'
 import type { EncryptedRecord } from '../crypto/types'
 import type { GuardedHeaderSaver, HeaderStorage, RecordStorage, VaultReplacer } from './storage'
+import { StaleSessionError } from './storage'
 import type { TabSyncMessage } from './tabSync'
+import { canonicalJson } from '../sync/canonical'
 
 export type SessionState =
   | { status: 'loading' }
@@ -90,11 +92,15 @@ export function createSession(deps: SessionDeps) {
     },
 
     /** The master password was changed on another device; the Vault Key itself is unchanged. */
-    async replaceHeader(header: VaultHeader): Promise<void> {
+    async replaceHeader(next: VaultHeader, expectedBase: VaultHeader): Promise<void> {
       if (state.status !== 'unlocked') throw new Error('not-unlocked')
-      await saveHeader(header, state.header)
-      set({ status: 'unlocked', header, vaultKey: state.vaultKey })
-      deps.tabSync?.publish({ type: 'header-changed', vaultId: header.vaultId })
+      // The session's own header must still be the header this change was derived from.
+      if (canonicalJson(state.header) !== canonicalJson(expectedBase)) {
+        throw new StaleSessionError()
+      }
+      await saveHeader(next, expectedBase)
+      set({ status: 'unlocked', header: next, vaultKey: state.vaultKey })
+      deps.tabSync?.publish({ type: 'header-changed', vaultId: next.vaultId })
     },
 
     /** Opens with a Vault Key obtained another way (biometric unlock). */

@@ -29,7 +29,8 @@ export interface SyncTarget {
 export interface SyncDeps {
   vaultKey: CryptoKey
   getHeader: () => VaultHeader
-  adoptHeader: (header: VaultHeader) => Promise<void>
+  /** Adopts a merged header, only if this device's header is still the base it was merged from. */
+  adoptHeader: (header: VaultHeader, expectedBase: VaultHeader) => Promise<void>
   records: RecordStorage
   /** When available, writes records only if this device still sees the expected vault. */
   putManyGuarded?: (expectedVaultId: string, records: EncryptedRecord[]) => Promise<void>
@@ -139,7 +140,7 @@ export function createSyncService(deps: SyncDeps) {
 
     let headerAdopted = false
     if (headerWouldChange) {
-      await deps.adoptHeader(mergeResult.header)
+      await deps.adoptHeader(mergeResult.header, header)
       headerAdopted = true
     }
     await deps.state.save({ ...state, revision: Math.max(state.revision, manifest.revision) })
