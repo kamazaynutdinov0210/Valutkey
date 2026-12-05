@@ -6,7 +6,7 @@ import { DEFAULT_KDF } from '../../src/crypto/kdf'
 import type { EncryptedRecord, VaultHeader } from '../../src/crypto/types'
 import { changeMasterPassword, createVault, unlockWithPassword } from '../../src/crypto/wrap'
 import { defaultSettings } from '../../src/generator'
-import { openManifest, parseVaultFile, SyncError, MAX_RECORDS } from '../../src/sync/file'
+import { openManifest, parseVaultFile, buildVaultFile, SyncError, MAX_RECORDS } from '../../src/sync/file'
 import { previewBackup, restoreFromText } from '../../src/sync/restore'
 import { createSyncService } from '../../src/sync/service'
 import { createVaultService } from '../../src/vault/entries'
@@ -449,5 +449,58 @@ describe('write limits (DATA-001): never write a file we could never read back',
     const target = memoryTarget('') // empty: mergeText is skipped, writeFile runs
     expect(await codeOf(a.sync.syncWith(target))).toBe('too-many-records')
     expect(target.writes).toBe(0)
+  })
+})
+
+describe('atomic merge (SYNC-002): a rejected header writes nothing', () => {
+  it('R5: a rejected weak header leaves storage untouched', async () => {
+    const strong = await createVault(argon2idRaw, PASSWORD, DEFAULT_KDF)
+    const key = await unlockWithPassword(argon2idRaw, PASSWORD, strong.header)
+    const newPassword = 'a completely new long passphrase'
+    const weakHeader = await changeMasterPassword(argon2idRaw, strong.header, PASSWORD, newPassword, TEST_COSTS)
+
+    // Remote file: weak header + one sealed record ('remote-1').
+    const remoteRecords = memoryRecords()
+    const remoteVault = createVaultService({
+      vaultKey: key,
+      vaultId: strong.header.vaultId,
+      storage: remoteRecords,
+      now: tick,
+      newId: () => 'rem-1',
+    })
+    await remoteVault.create(input({ title: 'Remote one' }))
+    const remoteFile = await buildVaultFile({
+      vaultKey: key,
+      header: weakHeader,
+      records: await remoteRecords.all(),
+      revision: 1,
+      deviceId: 'rem',
+      now: tick(),
+    })
+    expect(parseVaultFile(JSON.stringify(remoteFile)).records).toHaveLength(1)
+
+    // Reader: holds one local record; the weak-header merge must fail and
+    // leave local storage unchanged.
+    const readerRecords = memoryRecords()
+    const readerVault = createVaultService({
+      vaultKey: key,
+      vaultId: strong.header.vaultId,
+      storage: readerRecords,
+      now: tick,
+      newId: () => 'rdr-1',
+    })
+    await readerVault.create(input({ title: 'Local one' }))
+    const reader = createSyncService({
+      vaultKey: key,
+      getHeader: () => strong.header,
+      adoptHeader: async () => { throw new Error('must not adopt') },
+      records: readerRecords,
+      state: memoryState(),
+      now: tick,
+      newId: () => 'rdr-2',
+    })
+
+    expect(await codeOf(reader.mergeText(JSON.stringify(remoteFile)))).toBe('weak-header')
+    expect(readerRecords.map.size).toBe(1) // only the local record; 'remote-1' was not written
   })
 })

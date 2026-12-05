@@ -5,6 +5,7 @@ import { assertAdoptsKdfParams } from '../crypto/kdf'
 import { parseEntry } from '../vault/entry'
 import type { RecordStorage } from '../vault/storage'
 import { buildVaultFile, openManifest, parseVaultFile, assertWritableVaultFile, SyncError } from './file'
+import { canonicalJson } from './canonical'
 import { emptyStats, mergeEntries, type MergeStats, type Versioned } from './merge'
 import { mergeHeaders } from './headerMerge'
 
@@ -101,6 +102,22 @@ export function createSyncService(deps: SyncDeps) {
     const local = await decryptAll(await deps.records.all())
     const { items, stats } = mergeEntries(local.items, remote.items, state.lastSyncedAt)
 
+    // Decide the merged header and validate any adoption BEFORE writing
+    // records, so a rejected header (weak-header, future timestamp, …) leaves
+    // storage untouched (SYNC-002; SYNC-001 adds the future-timestamp check).
+    const mergeResult = mergeHeaders(header, file.header)
+    const headerWouldChange = canonicalJson(mergeResult.header) !== canonicalJson(header)
+    let passwordAdopted = false
+    let recoveryAdopted = false
+    if (headerWouldChange) {
+      passwordAdopted = mergeResult.passwordFromRemote
+      recoveryAdopted = mergeResult.recoveryFromRemote
+      if (passwordAdopted) {
+        assertHeader(file.header)
+        assertAdoptsKdfParams(file.header.kdf, header.kdf)
+      }
+    }
+
     const toWrite: EncryptedRecord[] = []
     for (const item of items) {
       if (item.origin === 'remote' && item.record) toWrite.push(item.record)
@@ -117,21 +134,9 @@ export function createSyncService(deps: SyncDeps) {
     }
 
     let headerAdopted = false
-    let passwordAdopted = false
-    let recoveryAdopted = false
-    const mergeResult = mergeHeaders(header, file.header)
-    passwordAdopted = mergeResult.passwordFromRemote
-    recoveryAdopted = mergeResult.recoveryFromRemote
-    if (JSON.stringify(mergeResult.header) !== JSON.stringify(header)) {
-      if (passwordAdopted) {
-        assertHeader(file.header)
-        assertAdoptsKdfParams(file.header.kdf, header.kdf)
-      }
+    if (headerWouldChange) {
       await deps.adoptHeader(mergeResult.header)
       headerAdopted = true
-    } else {
-      passwordAdopted = false
-      recoveryAdopted = false
     }
     await deps.state.save({ ...state, revision: Math.max(state.revision, manifest.revision) })
     return { status: 'merged', stats, damaged: remote.unreadable.length, headerAdopted, passwordAdopted, recoveryAdopted, changedHere: toWrite.length > 0 || headerAdopted }
