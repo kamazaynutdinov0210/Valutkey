@@ -15,7 +15,11 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    # ubuntu-latest is a rolling image; pinning to ubuntu-24.04 keeps the
+    # runner reproducible for the pinned Playwright version (its system
+    # dependencies, resolved by `playwright install --with-deps`, are stable
+    # on this LTS image). See CI-001.
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -40,8 +44,6 @@ jobs:
         run: npm run build
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
-      - name: Build e2e bundle
-        run: npm run build:e2e
       - name: E2E tests
         run: npx playwright test
       - name: Upload Playwright report
