@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { safeHttpUrl } from '../../vault/entry'
 import type { Entry, EntryInput } from '../../vault/entry'
 import { buildApplicationGroups, isDueSoon, isOverdue } from '../../vault/applications'
+import { effectiveRotationStatus, formatYMD } from '../../reminders/schedule'
 import { Button, Card, Screen, Skeleton, Toast, Toggle } from '../components'
 import { Dialog } from '../Dialog'
 import type { VaultApi } from '../useVault'
@@ -89,21 +90,15 @@ export function Applications({ vault }: Props) {
   }
 
   const toggleFavorite = async (entry: Entry) => { await updateEntry(entry, { favorite: !entry.favorite }) }
-  const toggleReminder = async (entry: Entry) => { await updateEntry(entry, { reminderEnabled: !entry.reminderEnabled }) }
+  const toggleReminder = async (entry: Entry) => { await updateEntry(entry, { reminderEnabled: entry.reminderEnabled === false }) }
   const snooze = async (entry: Entry, days: number) => { await updateEntry(entry, { snoozedUntil: Date.now() + days * 86400000 }) }
 
   const submitChange = async () => {
     if (!changeTarget || !newPassword) return
     setBusyId(changeTarget.id)
     try {
-      await vault.rotate(changeTarget.id, newPassword)
-      await vault.patch(changeTarget.id, {
-        lastChangeMethod: 'manual',
-        lastChangeStatus: 'success',
-        lastChangeError: undefined,
-        reminderEnabled: changeTarget.reminderEnabled,
-        snoozedUntil: undefined,
-      })
+      // APP-004: single atomic write (password + history + lastChange* + snooze clear)
+      await vault.rotate(changeTarget.id, newPassword, { lastChangeMethod: 'manual', lastChangeStatus: 'success', lastChangeError: undefined })
       showToast('Password updated and recorded.')
       setChangeTarget(null)
       setNewPassword('')
@@ -193,7 +188,7 @@ export function Applications({ vault }: Props) {
                   </span>
                 </div>
                 <div className="text-sm text-[rgb(var(--vk-text-muted))]">
-                  {e.nextPasswordChangeAt ? `Next change: ${new Date(e.nextPasswordChangeAt).toLocaleDateString()}` : 'No scheduled change'}
+                  {(() => { const st = effectiveRotationStatus(e, Date.now()); return st ? `Next change: ${formatYMD(st.due)}` : 'No scheduled change' })()}
                   {e.lastPasswordChangeAt ? ` · Last: ${new Date(e.lastPasswordChangeAt).toLocaleDateString()}` : ''}
                   {e.automationLastStatus ? ` · Automation: ${e.automationLastStatus}` : ''}
                   {e.snoozedUntil && e.snoozedUntil > Date.now() ? ` · Snoozed until ${new Date(e.snoozedUntil).toLocaleDateString()}` : ''}

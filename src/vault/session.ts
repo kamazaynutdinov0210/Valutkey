@@ -76,7 +76,7 @@ export function createSession(deps: SessionDeps) {
     async commitVault(pending: PendingVault): Promise<void> {
       if (state.status !== 'no-vault') throw new Error('vault-exists')
       await deps.records?.clear() // no vault yet, so any stored records are leftovers from a failed restore
-      await deps.storage.save(pending.header)
+      await saveHeader(pending.header, null)
       set({ status: 'unlocked', header: pending.header, vaultKey: pending.vaultKey })
       deps.tabSync?.publish({ type: 'vault-changed', vaultId: pending.header.vaultId })
     },
@@ -84,17 +84,17 @@ export function createSession(deps: SessionDeps) {
     /** After a restore: the records are already stored, so only the header is saved. */
     async adoptVault(header: VaultHeader, vaultKey: CryptoKey): Promise<void> {
       if (state.status !== 'no-vault') throw new Error('vault-exists')
-      await deps.storage.save(header)
+      await saveHeader(header, null) // ARCH-001: guarded
       set({ status: 'unlocked', header, vaultKey })
       deps.tabSync?.publish({ type: 'vault-changed', vaultId: header.vaultId })
     },
 
-    /** The master password was changed on another device; the Vault Key itself is unchanged. */
-    async replaceHeader(header: VaultHeader): Promise<void> {
+    /** The master password was changed on another device; the Vault Key itself is unchanged. HDR-001: `next` must derive from `expectedBase`; saved only if current == expectedBase. */
+    async replaceHeader(next: VaultHeader, expectedBase?: VaultHeader): Promise<void> {
       if (state.status !== 'unlocked') throw new Error('not-unlocked')
-      await saveHeader(header, state.header)
-      set({ status: 'unlocked', header, vaultKey: state.vaultKey })
-      deps.tabSync?.publish({ type: 'header-changed', vaultId: header.vaultId })
+      await saveHeader(next, expectedBase ?? state.header)
+      set({ status: 'unlocked', header: next, vaultKey: state.vaultKey })
+      deps.tabSync?.publish({ type: 'header-changed', vaultId: next.vaultId })
     },
 
     /** Opens with a Vault Key obtained another way (biometric unlock). */

@@ -1,4 +1,5 @@
 import type { EncryptedRecord, VaultHeader } from '../crypto/types'
+import { canonicalJson } from '../sync/canonical'
 
 export class StaleSessionError extends Error {
   constructor() { super('stale-session'); this.name = 'StaleSessionError' }
@@ -141,7 +142,7 @@ export async function guardedSaveHeader(next: VaultHeader, expectedBase: VaultHe
     const req = store.get(HEADER_KEY)
     req.onsuccess = () => {
       const current = req.result as VaultHeader | undefined
-      if (JSON.stringify(current ?? null) !== JSON.stringify(expectedBase)) { reject(new StaleSessionError()); return }
+      if (canonicalJson(current ?? null) !== canonicalJson(expectedBase)) { reject(new StaleSessionError()); return }
       store.put(next, HEADER_KEY)
     }
     tx.oncomplete = () => { closeDb(db); resolve() }

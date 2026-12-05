@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { importCsv, type ImportPreview } from '../../sync/importCsv'
 import { recordActivity } from '../../security/activityStore'
 import type { EntryInput } from '../../vault/entry'
@@ -33,6 +33,8 @@ export function ImportSection({ vault, vaultKey, vaultId }: { vault: VaultApi; v
       const inputs: EntryInput[] = selected.map((r) => ({
         title: r.title || 'Imported',
         username: r.username,
+        email: r.email ?? '',
+        favorite: r.favorite ?? false,
         url: r.url,
         password: r.password,
         notes: r.notes,

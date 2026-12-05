@@ -3,7 +3,7 @@ import { asBuffer, fromUtf8, toB64, utf8 } from '../crypto/encoding'
 import type { EncryptedRecord, Sealed, VaultHeader } from '../crypto/types'
 import { canonicalJson } from './canonical'
 
-export type SyncErrorCode = 'not-a-vault-file' | 'newer-format' | 'too-large' | 'different-vault' | 'unreadable' | 'altered'
+export type SyncErrorCode = 'not-a-vault-file' | 'newer-format' | 'too-large' | 'too-many-records' | 'different-vault' | 'unreadable' | 'altered'
 
 export class SyncError extends Error {
   code: SyncErrorCode
@@ -70,7 +70,9 @@ export async function buildVaultFile(input: {
     headerChangedAt: input.header.changedAt ?? 0,
   }
   const sealed = await encrypt(input.vaultKey, utf8(JSON.stringify(manifest)), manifestAad(input.header.vaultId))
-  return { format: FILE_FORMAT, version: 1, header: input.header, manifest: sealed, records: input.records }
+  const file: VaultFile = { format: FILE_FORMAT, version: 1, header: input.header, manifest: sealed, records: input.records }
+  assertWritableVaultFile(file) // DATA-001: never write a file we cannot read back
+  return file
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -101,8 +103,11 @@ export function parseVaultFile(text: string, maxChars: number = MAX_FILE_CHARS):
     isSealed(h.wrapped.password) &&
     isSealed(h.wrapped.recovery) &&
     (h.changedAt === undefined || typeof h.changedAt === 'number')
-  if (!headerOk || !isSealed(raw.manifest) || !Array.isArray(raw.records) || raw.records.length > MAX_RECORDS) {
+  if (!headerOk || !isSealed(raw.manifest) || !Array.isArray(raw.records)) {
     throw new SyncError('not-a-vault-file')
+  }
+  if (raw.records.length > MAX_RECORDS) {
+    throw new SyncError('too-many-records')
   }
 
   const seen = new Set<string>()
@@ -143,4 +148,15 @@ export async function openManifest(vaultKey: CryptoKey, file: VaultFile): Promis
     throw new SyncError('altered')
   }
   return full
+}
+
+/**
+ * DATA-001: a written backup/sync file must satisfy the SAME limits the reader enforces.
+ * Throws before any bytes are written; caller must not persist a partial file.
+ */
+export function assertWritableVaultFile(file: VaultFile, maxChars: number = MAX_FILE_CHARS): void {
+  if (file.records.length > MAX_RECORDS) throw new SyncError('too-many-records')
+  const text = JSON.stringify(file)
+  if (text.length > maxChars) throw new SyncError('too-large')
+  parseVaultFile(text, maxChars) // round-trip guarantee
 }

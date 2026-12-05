@@ -1,4 +1,4 @@
-import { rotationStatus, dueDate } from '../reminders/schedule'
+import { rotationStatus, effectiveNextDueMs } from '../reminders/schedule'
 import type { Entry } from './entry'
 
 export type AppFilter = 'all' | 'active' | 'archived' | 'due' | 'overdue' | 'favorites' | 'auto-on' | 'auto-off'
@@ -52,11 +52,7 @@ function matchesFilter(e: Entry, filter: AppFilter, now = Date.now()): boolean {
 function sortAccounts(accounts: Entry[], sort: AppSort): Entry[] {
   const copy = [...accounts]
   if (sort === 'lastChange') return copy.sort((a, b) => (b.lastPasswordChangeAt ?? 0) - (a.lastPasswordChangeAt ?? 0))
-  if (sort === 'nextChange') return copy.sort((a, b) => {
-    const da = a.rotation ? new Date(dueDate(a.rotation).y, dueDate(a.rotation).m - 1, dueDate(a.rotation).d).getTime() : Infinity
-    const db = b.rotation ? new Date(dueDate(b.rotation).y, dueDate(b.rotation).m - 1, dueDate(b.rotation).d).getTime() : Infinity
-    return da - db
-  })
+  if (sort === 'nextChange') return copy.sort((a, b) => (effectiveNextDueMs(a) ?? Infinity) - (effectiveNextDueMs(b) ?? Infinity))
   if (sort === 'status') return copy.sort((a, b) => (a.accountStatus ?? 'active').localeCompare(b.accountStatus ?? 'active'))
   return copy
 }
@@ -85,7 +81,7 @@ export function buildApplicationGroups(
   }
   if (sort === 'name') result.sort((a, b) => a[0].localeCompare(b[0]))
   else if (sort === 'lastChange') result.sort((a, b) => (b[1].reduce((m, e) => Math.max(m, e.lastPasswordChangeAt ?? 0), 0)) - (a[1].reduce((m, e) => Math.max(m, e.lastPasswordChangeAt ?? 0), 0)))
-  else if (sort === 'nextChange') result.sort((a, b) => (a[1].reduce((m, e) => Math.min(m, e.rotation ? new Date(dueDate(e.rotation).y, dueDate(e.rotation).m - 1, dueDate(e.rotation).d).getTime() : Infinity), Infinity)) - (b[1].reduce((m, e) => Math.min(m, e.rotation ? new Date(dueDate(e.rotation).y, dueDate(e.rotation).m - 1, dueDate(e.rotation).d).getTime() : Infinity), Infinity)))
+  else if (sort === 'nextChange') result.sort((a, b) => (a[1].reduce((m, e) => Math.min(m, effectiveNextDueMs(e) ?? Infinity), Infinity)) - (b[1].reduce((m, e) => Math.min(m, effectiveNextDueMs(e) ?? Infinity), Infinity)))
   else if (sort === 'status') result.sort((a, b) => (a[1][0]?.accountStatus ?? 'active').localeCompare(b[1][0]?.accountStatus ?? 'active'))
   return result
 }

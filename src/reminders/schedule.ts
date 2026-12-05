@@ -76,6 +76,28 @@ export function rotationStatus(rotation: Rotation, nowMs: number, soonDays: numb
   return { state, due, daysUntilDue }
 }
 
+/**
+ * Single source of truth for an entry's effective rotation reminder status.
+ * Returns null when the entry has no reminder (no rotation), reminders are disabled
+ * (`reminderEnabled === false`), or the entry is deleted/archived.
+ * `snoozedUntil` is applied. Overview, Health, Reminders, Apps and next-due displays
+ * must all use this so they never disagree.
+ */
+export function effectiveRotationStatus(entry: Entry, nowMs: number, soonDays: number = SOON_DAYS): RotationStatus | null {
+  if (entry.deletedAt !== undefined || entry.archivedAt !== undefined) return null
+  if (!entry.rotation) return null
+  if (entry.reminderEnabled === false) return null
+  return rotationStatus(entry.rotation, nowMs, soonDays, { snoozedUntil: entry.snoozedUntil })
+}
+
+/** Local-midnight ms of the effective next-due date for an entry, or null. Honors snooze + disabled. */
+export function effectiveNextDueMs(entry: Entry, nowMs: number = Date.now()): number | null {
+  const st = effectiveRotationStatus(entry, nowMs)
+  if (!st) return null
+  const d = st.due
+  return new Date(d.y, d.m - 1, d.d).getTime()
+}
+
 export interface DueItem {
   entry: Entry
   status: RotationStatus

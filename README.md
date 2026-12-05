@@ -3,7 +3,7 @@
 A private password manager and generator that runs in your browser as an installable app (PWA) on phone and desktop.
 Everything is encrypted on your device before it is saved. There is no account and no server: the host only delivers the app's files.
 
-**Status: VaultKey 1.0.0-rc.2 — production-ready for fully local/offline use.** Automated checks pass at this revision (335 unit tests in 41 files; 98 browser tests on desktop and 360 px phone). It has **not** had an independent security audit, and no “audited” claim is made. Review the documented limitations before relying on it for anything important.
+**Status: VaultKey 1.0.0-rc.2 — production-ready for fully local/offline use.** Automated checks pass at this revision (343 unit tests in 42 files; 98 browser tests on desktop and 360 px phone on the verified base; e2e not re-run locally on this branch). It has **not** had an independent security audit, and no “audited” claim is made. Review the documented limitations before relying on it for anything important.
 
 ## Features
 - Password generator (8-128 characters, upper/lower/digits/symbols, no look-alikes, passphrases) with an exact strength meter. Uses `crypto.getRandomValues`.
@@ -15,7 +15,7 @@ Everything is encrypted on your device before it is saved. There is no account a
 - Works offline. Installs on phone and desktop. Locks after inactivity and when closed. Light and dark mode. Built for WCAG 2.2 AA (verified via axe on desktop and 360 px phone, light and dark).
 
 ## Quick start (Windows PowerShell, macOS, Linux)
-Requires Node.js 20.19+ or 22.12+ (Vite 7 / Vitest 4). Run the commands one at a time. (Older Windows PowerShell does not understand `&&`.)
+Requires Node.js 22.12+ (Vite 7 / Vitest 4; Node 20 is no longer supported). Run the commands one at a time. (Older Windows PowerShell does not understand `&&`.)
 
 ```powershell
 npm install
@@ -44,7 +44,7 @@ then open http://localhost:4173.
 | `npx playwright install chromium` | One-time browser download for the browser tests |
 | `npm run test:e2e` | Builds, serves, and runs the browser tests at desktop and 360 px phone size, including WCAG 2.2 A/AA accessibility scans |
 | `npm run audit:prod` | Dependency audit of what ships to users (fails on high/critical) |
-| `npm audit` | Full audit including dev/build tooling (currently 0 vulnerabilities) |
+| `npm audit` | Full audit including dev/build tooling (0 vulnerabilities at 2026-12-05; re-run before release) |
 
 ## Deploy
 VaultKey is static files. Build, then upload `dist/`.

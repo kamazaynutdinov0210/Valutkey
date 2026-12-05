@@ -1,6 +1,8 @@
-﻿export interface ImportRecord {
+export interface ImportRecord {
   title: string
   username: string
+  email?: string // IMP-001: preserve email separately when a username column also exists
+  favorite?: boolean // IMP-001
   url: string
   password: string
   notes: string
@@ -39,20 +41,19 @@ function parseCsv(text: string): string[][] {
 
 const FIELD_ALIASES: Record<string, keyof ImportRecord> = {
   title: 'title', name: 'title', 'login name': 'title',
-  username: 'username', 'login_username': 'username', 'login username': 'username', user: 'username', email: 'username',
+  username: 'username', 'login_username': 'username', 'login username': 'username', user: 'username',
+  email: 'email',
   url: 'url', uri: 'url', 'login_uri': 'url', 'login uri': 'url', website: 'url',
   password: 'password', 'login_password': 'password', 'login password': 'password',
   notes: 'notes', note: 'notes', 'extra': 'notes', comments: 'notes',
-  tags: 'tags', folder: 'tags',
+  tags: 'tags', folder: 'tags', favorite: 'favorite',
 }
 
 export function detectMapping(headers: string[]): Record<string, string> {
   const map: Record<string, string> = {}
-  const hasUsername = headers.some((h) => ['username','user','login_username','login username'].includes(h.trim().toLowerCase()))
   for (const h of headers) {
     const k = h.trim().toLowerCase()
-    if (k === 'email' && hasUsername) continue
-    if (FIELD_ALIASES[k]) map[h] = FIELD_ALIASES[k]
+      if (FIELD_ALIASES[k]) map[h] = FIELD_ALIASES[k]
   }
   return map
 }
@@ -69,6 +70,9 @@ export function importCsv(text: string, existing: { title: string; username: str
     : headers.some((h) => /^Title$/i.test(h) && headers.some((x) => /^Url$/i.test(x))) ? 'Generic/1Password-like CSV'
     : 'Generic CSV'
   const errors: string[] = []
+  const KNOWN_EXTRA = new Set(['login_totp','totp','otp','type','favorite','fields','note','folder','grouping','url'])
+  const unmapped = headers.filter((h) => !mapping[h] && h.trim() !== '' && !KNOWN_EXTRA.has(h.trim().toLowerCase()))
+  if (unmapped.length) errors.push('Recognized columns not imported are ignored; check data is not silently lost: ' + unmapped.slice(0,8).join(', '))
   if (!Object.values(mapping).includes('title') && !Object.values(mapping).includes('password')) errors.push('Could not confidently map required columns. Review the preview before importing.')
   const existingKeys = new Set(existing.map((e) => `${e.title}\u0000${e.username}\u0000${safeHttpUrl(e.url) ?? e.url}`.toLowerCase()))
   const records = rows.slice(1).map((row, i) => {
@@ -82,14 +86,16 @@ export function importCsv(text: string, existing: { title: string; username: str
       else if (field === 'username') rec.username = val
       else if (field === 'url') rec.url = val
       else if (field === 'password') rec.password = val
+      else if (field === 'email') rec.email = val
       else if (field === 'notes') rec.notes = val
+      else if (field === 'favorite') rec.favorite = /^(1|true|yes|y)$/i.test(val.trim())
     })
     if (!rec.title.trim()) rec.title = rec.url.trim() || `Imported item ${i + 1}`
     if (rec.url && !/^https?:\/\//i.test(rec.url) && !/^[a-z][a-z0-9+.-]*:/i.test(rec.url)) rec.url = `https://${rec.url}`
     if (/^(javascript|data|vbscript):/i.test(rec.url.trim())) { rec.errors.push('Unsafe URL scheme removed.'); rec.url = '' }
     // validate against the same rules as manual entry
     try {
-      normalizeInput({ title: rec.title, username: rec.username, url: rec.url, password: rec.password, notes: rec.notes, tags: rec.tags, generator: defaultSettings('password') })
+      normalizeInput({ title: rec.title, username: rec.username, email: rec.email ?? '', url: rec.url, password: rec.password, notes: rec.notes, tags: rec.tags, generator: defaultSettings('password') })
     } catch (e) {
       rec.errors.push(e instanceof Error ? e.message : 'Invalid row.')
       rec.selected = false
