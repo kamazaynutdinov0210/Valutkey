@@ -77,8 +77,12 @@ export function createSession(deps: SessionDeps) {
     /** Step 2 of setup, after the recovery key is saved: persist and open. */
     async commitVault(pending: PendingVault): Promise<void> {
       if (state.status !== 'no-vault') throw new Error('vault-exists')
-      await deps.records?.clear() // no vault yet, so any stored records are leftovers from a failed restore
-      await deps.storage.save(pending.header)
+      // Atomic: clear any leftover records and store the header in one transaction.
+      if (deps.replacer) await deps.replacer.replaceAll(pending.header, [])
+      else {
+        await deps.records?.clear()
+        await deps.storage.save(pending.header)
+      }
       set({ status: 'unlocked', header: pending.header, vaultKey: pending.vaultKey })
       deps.tabSync?.publish({ type: 'vault-changed', vaultId: pending.header.vaultId })
     },
@@ -86,7 +90,8 @@ export function createSession(deps: SessionDeps) {
     /** After a restore: the records are already stored, so only the header is saved. */
     async adoptVault(header: VaultHeader, vaultKey: CryptoKey): Promise<void> {
       if (state.status !== 'no-vault') throw new Error('vault-exists')
-      await deps.storage.save(header)
+      if (deps.guardedSaveHeader) await deps.guardedSaveHeader(header, null)
+      else await deps.storage.save(header)
       set({ status: 'unlocked', header, vaultKey })
       deps.tabSync?.publish({ type: 'vault-changed', vaultId: header.vaultId })
     },

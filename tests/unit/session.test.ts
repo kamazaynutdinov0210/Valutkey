@@ -361,7 +361,7 @@ describe('biometric unlock and whole-vault replacement', () => {
     await session.replaceVault({ header: second.header, vaultKey: second.vaultKey, records: [] })
     const state = session.getState()
     expect(state.status === 'unlocked' && state.header.vaultId === second.header.vaultId).toBe(true)
-    expect(calls).toEqual([[second.header.vaultId, 0]])
+    expect(calls).toEqual([[first.header.vaultId, 0], [second.header.vaultId, 0]])
   })
 
   it('replaceVault needs an atomic replacer', async () => {

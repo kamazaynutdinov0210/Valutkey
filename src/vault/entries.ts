@@ -1,13 +1,16 @@
 ﻿import { openRecord, sealRecord } from '../crypto/records'
+import type { EncryptedRecord } from '../crypto/types'
 import { MAX_RECORDS } from '../sync/file'
 import { LIMITS, normalizeInput, parseEntry, toEntryInput, EntryError, type Entry, type EntryInput, type HistoryItem } from './entry'
 import type { RecordStorage } from './storage'
-import { guardedPut, guardedPutMany } from './storage'
 
 export interface VaultServiceDeps {
   vaultKey: CryptoKey
   vaultId: string
   storage: RecordStorage
+  /** Guarded writes that fail if the vault in storage is not the expected one. */
+  putGuarded?: (expectedVaultId: string, record: EncryptedRecord) => Promise<void>
+  putManyGuarded?: (expectedVaultId: string, records: EncryptedRecord[]) => Promise<void>
   now?: () => number
   newId?: () => string
 }
@@ -23,7 +26,7 @@ export function createVaultService(deps: VaultServiceDeps) {
 
   const persist = async (entry: Entry) => {
     const record = await sealRecord(deps.vaultKey, deps.vaultId, entry.id, entry)
-    if (typeof indexedDB !== 'undefined') await guardedPut(deps.vaultId, record)
+    if (deps.putGuarded) await deps.putGuarded(deps.vaultId, record)
     else await deps.storage.put(record)
     cache.set(entry.id, entry)
   }
@@ -148,7 +151,7 @@ export function createVaultService(deps: VaultServiceDeps) {
         if (!e.title) throw new EntryError('Give this password a title.')
       }
       const records = await Promise.all(entries.map((e) => sealRecord(deps.vaultKey, deps.vaultId, e.id, e)))
-      if (typeof indexedDB !== 'undefined') await guardedPutMany(deps.vaultId, records)
+      if (deps.putManyGuarded) await deps.putManyGuarded(deps.vaultId, records)
       else await deps.storage.putMany(records)
       for (const e of entries) cache.set(e.id, e)
       return entries
