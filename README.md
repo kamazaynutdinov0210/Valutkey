@@ -15,7 +15,7 @@ Everything is encrypted on your device before it is saved. There is no account a
 - Works offline. Installs on phone and desktop. Locks after inactivity and when closed. Light and dark mode. Built for WCAG 2.2 AA (verified via axe on desktop and 360 px phone, light and dark).
 
 ## Quick start (Windows PowerShell, macOS, Linux)
-Requires Node.js 20.19+ or 22.12+ (Vite 7 / Vitest 4). Run the commands one at a time. (Older Windows PowerShell does not understand `&&`.)
+Requires Node.js 22.12+ (Vite 7 / Vitest 4). Run the commands one at a time. (Older Windows PowerShell does not understand `&&`.)
 
 ```powershell
 npm install

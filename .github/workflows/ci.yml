@@ -14,21 +14,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Lint, typecheck, unit tests, audit and build run on the supported Node
+  # versions (22 and 24). Node 20 is EOL since 2026-04-30 (see DEP-002).
   verify:
     # ubuntu-latest is a rolling image; pinning to ubuntu-24.04 keeps the
     # runner reproducible for the pinned Playwright version (its system
     # dependencies, resolved by `playwright install --with-deps`, are stable
     # on this LTS image). See CI-001.
     runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        node-version: [22, 24]
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Verify workflow actions are pinned to commit SHAs
         run: node scripts/check-action-pins.mjs
-      - name: Setup Node
+      - name: Setup Node ${{ matrix.node-version }}
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 22
+          node-version: ${{ matrix.node-version }}
           cache: npm
       - name: Install
         run: npm ci
@@ -42,6 +47,21 @@ jobs:
         run: npm run audit:prod
       - name: Build
         run: npm run build
+
+  # E2E runs on a single supported Node version (22); the e2e bundle is built
+  # by playwright.config.ts webServer.command (no separate build:e2e step).
+  e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
       - name: E2E tests
