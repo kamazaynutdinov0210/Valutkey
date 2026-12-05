@@ -1,5 +1,6 @@
 import type { EncryptedRecord } from '../crypto/types'
 import { LIMITS, type Entry, type HistoryItem } from '../vault/entry'
+import { HEADER_FUTURE_TOLERANCE_MS } from './headerMerge'
 
 export interface Versioned {
   entry: Entry
@@ -51,9 +52,11 @@ function mergeHistory(winner: Entry, loser: Entry): HistoryItem[] {
 /**
  * Merges two copies of one vault, entry by entry. `lastSyncedAt` tells which side changed since
  * the last time the two agreed: if both did, that is a conflict (the newest still wins, but the
- * older password is kept in history so nothing is lost silently).
+ * older password is kept in history so nothing is lost silently). `now` is the local clock: a
+ * remote entry stamped further ahead than `now + tolerance` is treated as a conflict and never
+ * silently overwrites a local entry (SYNC-001).
  */
-export function mergeEntries(local: Versioned[], remote: Versioned[], lastSyncedAt: number | null): { items: MergeItem[]; stats: MergeStats } {
+export function mergeEntries(local: Versioned[], remote: Versioned[], lastSyncedAt: number | null, now: number = Date.now()): { items: MergeItem[]; stats: MergeStats } {
   const since = lastSyncedAt ?? 0
   const stats = emptyStats()
   const localById = new Map(local.map((v) => [v.entry.id, v]))
@@ -76,10 +79,13 @@ export function mergeEntries(local: Versioned[], remote: Versioned[], lastSynced
         stats.unchanged++
         continue
       }
-      const remoteWins = pickWinner(l, r) === 'b'
-      const [win, lose] = remoteWins ? [r, l] : [l, r]
-      const conflict = l.entry.updatedAt > since && r.entry.updatedAt > since
+      // A remote entry stamped in the future must not silently overwrite a
+      // local entry: treat it as a conflict and keep the local version.
+      const remoteFromFuture = r.entry.updatedAt > now + HEADER_FUTURE_TOLERANCE_MS
+      const remoteWins = remoteFromFuture ? false : pickWinner(l, r) === 'b'
+      const conflict = remoteFromFuture || (l.entry.updatedAt > since && r.entry.updatedAt > since)
       if (conflict) stats.conflicts++
+      const [win, lose] = remoteWins ? [r, l] : [l, r]
 
       if (remoteWins) {
         if (!isLive(r.entry)) stats.removed++

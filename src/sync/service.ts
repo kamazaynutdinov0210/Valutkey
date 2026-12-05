@@ -40,7 +40,7 @@ export interface SyncDeps {
 
 export type MergeOutcome =
   | { status: 'older'; fileRevision: number; knownRevision: number }
-  | { status: 'merged'; stats: MergeStats; damaged: number; headerAdopted: boolean; passwordAdopted: boolean; recoveryAdopted: boolean; changedHere: boolean }
+  | { status: 'merged'; stats: MergeStats; damaged: number; headerAdopted: boolean; passwordAdopted: boolean; recoveryAdopted: boolean; changedHere: boolean; clockSkew: boolean }
 
 export function createSyncService(deps: SyncDeps) {
   const now = deps.now ?? Date.now
@@ -100,13 +100,17 @@ export function createSyncService(deps: SyncDeps) {
 
     const remote = await decryptAll(file.records)
     const local = await decryptAll(await deps.records.all())
-    const { items, stats } = mergeEntries(local.items, remote.items, state.lastSyncedAt)
+    const { items, stats } = mergeEntries(local.items, remote.items, state.lastSyncedAt, now())
 
     // Decide the merged header and validate any adoption BEFORE writing
     // records, so a rejected header (weak-header, future timestamp, …) leaves
     // storage untouched (SYNC-002; SYNC-001 adds the future-timestamp check).
-    const mergeResult = mergeHeaders(header, file.header)
+    // Header timestamps are stamped with the wall clock (Date.now), not the
+    // service clock, so compare them against Date.now for the future-tolerance
+    // check. Entry updatedAt still uses the service clock (now()).
+    const mergeResult = mergeHeaders(header, file.header, Date.now())
     const headerWouldChange = canonicalJson(mergeResult.header) !== canonicalJson(header)
+    const clockSkew = mergeResult.clockSkew
     let passwordAdopted = false
     let recoveryAdopted = false
     if (headerWouldChange) {
@@ -139,7 +143,7 @@ export function createSyncService(deps: SyncDeps) {
       headerAdopted = true
     }
     await deps.state.save({ ...state, revision: Math.max(state.revision, manifest.revision) })
-    return { status: 'merged', stats, damaged: remote.unreadable.length, headerAdopted, passwordAdopted, recoveryAdopted, changedHere: toWrite.length > 0 || headerAdopted }
+    return { status: 'merged', stats, damaged: remote.unreadable.length, headerAdopted, passwordAdopted, recoveryAdopted, changedHere: toWrite.length > 0 || headerAdopted, clockSkew }
   }
 
   return {
@@ -167,7 +171,7 @@ export function createSyncService(deps: SyncDeps) {
      */
     async syncWith(target: SyncTarget, options: { acceptOlder?: boolean } = {}): Promise<MergeOutcome> {
       const text = await target.read()
-      let outcome: MergeOutcome = { status: 'merged', stats: emptyStats(), damaged: 0, headerAdopted: false, passwordAdopted: false, recoveryAdopted: false, changedHere: false }
+      let outcome: MergeOutcome = { status: 'merged', stats: emptyStats(), damaged: 0, headerAdopted: false, passwordAdopted: false, recoveryAdopted: false, changedHere: false, clockSkew: false }
       if (text !== null && text.trim() !== '') {
         const merged = await mergeText(text, options)
         if (merged.status === 'older') return merged // nothing is written until the person confirms

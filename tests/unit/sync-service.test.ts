@@ -504,3 +504,31 @@ describe('atomic merge (SYNC-002): a rejected header writes nothing', () => {
     expect(readerRecords.map.size).toBe(1) // only the local record; 'remote-1' was not written
   })
 })
+
+describe('clock skew (SYNC-001): a future header timestamp is flagged, not adopted', () => {
+  it('merge outcome reports clockSkew and keeps the local verifier', async () => {
+    const a = await device('a')
+    await a.vault.create(input({ title: 'Local one' }))
+    const records = await a.records.all()
+    const futureHeader = {
+      ...a.header(),
+      passwordChangedAt: Date.now() + 10 * 365 * 24 * 60 * 60 * 1000,
+      verifier: 'future-verifier',
+    }
+    const file = await buildVaultFile({
+      vaultKey: a.vaultKey,
+      header: futureHeader,
+      records,
+      revision: 2,
+      deviceId: 'remote',
+      now: Date.now(),
+    })
+
+    const result = await a.sync.mergeText(JSON.stringify(file))
+    expect(result.status).toBe('merged')
+    if (result.status !== 'merged') throw new Error('expected merged')
+    expect(result.clockSkew).toBe(true)
+    expect(result.passwordAdopted).toBe(false)
+    expect(a.header().verifier).not.toBe('future-verifier') // local verifier preserved
+  })
+})
