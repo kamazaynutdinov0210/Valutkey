@@ -4,7 +4,7 @@ import { assertHeader } from '../crypto/wrap'
 import { assertAdoptsKdfParams } from '../crypto/kdf'
 import { parseEntry } from '../vault/entry'
 import type { RecordStorage } from '../vault/storage'
-import { buildVaultFile, openManifest, parseVaultFile, SyncError } from './file'
+import { buildVaultFile, openManifest, parseVaultFile, assertWritableVaultFile, SyncError } from './file'
 import { emptyStats, mergeEntries, type MergeStats, type Versioned } from './merge'
 import { mergeHeaders } from './headerMerge'
 
@@ -81,7 +81,9 @@ export function createSyncService(deps: SyncDeps) {
       deviceId: state.deviceId,
       now: time,
     })
-    await target.write(JSON.stringify(file))
+    const text = JSON.stringify(file)
+    assertWritableVaultFile(text) // refuse to write a file we could never read back
+    await target.write(text)
     await deps.state.save({ ...state, revision, lastSyncedAt: time }) // only after the write succeeded
   }
 
@@ -147,7 +149,9 @@ export function createSyncService(deps: SyncDeps) {
         deviceId: state.deviceId,
         now: now(),
       })
-      return JSON.stringify(file)
+      const text = JSON.stringify(file)
+      assertWritableVaultFile(text) // refuse to export a file we could never read back
+      return text
     },
 
     mergeText,

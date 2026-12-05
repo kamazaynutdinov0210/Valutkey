@@ -3,7 +3,7 @@ import { asBuffer, fromUtf8, toB64, utf8 } from '../crypto/encoding'
 import type { EncryptedRecord, Sealed, VaultHeader } from '../crypto/types'
 import { canonicalJson } from './canonical'
 
-export type SyncErrorCode = 'not-a-vault-file' | 'newer-format' | 'too-large' | 'different-vault' | 'unreadable' | 'altered'
+export type SyncErrorCode = 'not-a-vault-file' | 'newer-format' | 'too-large' | 'too-many-records' | 'different-vault' | 'unreadable' | 'altered'
 
 export class SyncError extends Error {
   code: SyncErrorCode
@@ -101,8 +101,11 @@ export function parseVaultFile(text: string, maxChars: number = MAX_FILE_CHARS):
     isSealed(h.wrapped.password) &&
     isSealed(h.wrapped.recovery) &&
     (h.changedAt === undefined || typeof h.changedAt === 'number')
-  if (!headerOk || !isSealed(raw.manifest) || !Array.isArray(raw.records) || raw.records.length > MAX_RECORDS) {
+  if (!headerOk || !isSealed(raw.manifest) || !Array.isArray(raw.records)) {
     throw new SyncError('not-a-vault-file')
+  }
+  if (raw.records.length > MAX_RECORDS) {
+    throw new SyncError('too-many-records')
   }
 
   const seen = new Set<string>()
@@ -113,6 +116,15 @@ export function parseVaultFile(text: string, maxChars: number = MAX_FILE_CHARS):
     seen.add(r.id)
   }
   return raw as unknown as VaultFile
+}
+
+/**
+ * Checks the same limits that reading enforces (file size, record count),
+ * before anything is written. Throws a SyncError the caller can turn into a
+ * user-visible message; nothing is written when it throws.
+ */
+export function assertWritableVaultFile(text: string): void {
+  parseVaultFile(text) // size check + record-count check (+ shape) all live here
 }
 
 /** Opens the sealed manifest with the Vault Key and checks the file is complete and unchanged. */

@@ -6,7 +6,7 @@ import { DEFAULT_KDF } from '../../src/crypto/kdf'
 import type { EncryptedRecord, VaultHeader } from '../../src/crypto/types'
 import { changeMasterPassword, createVault, unlockWithPassword } from '../../src/crypto/wrap'
 import { defaultSettings } from '../../src/generator'
-import { openManifest, parseVaultFile, SyncError } from '../../src/sync/file'
+import { openManifest, parseVaultFile, SyncError, MAX_RECORDS } from '../../src/sync/file'
 import { previewBackup, restoreFromText } from '../../src/sync/restore'
 import { createSyncService } from '../../src/sync/service'
 import { createVaultService } from '../../src/vault/entries'
@@ -427,5 +427,27 @@ describe('restoring a backup onto a device with nothing', () => {
     await restoreFromText({ text: target.text ?? text, secret: { password: PASSWORD }, argon2: argon2idRaw, records, state, session })
     const restored = createSyncService({ vaultKey: seen.key as CryptoKey, getHeader: () => seen.header as VaultHeader, adoptHeader: async () => undefined, records, state, now: tick })
     expect(merged(await restored.syncWith(target)).stats.unchanged).toBe(1)
+  })
+})
+
+describe('write limits (DATA-001): never write a file we could never read back', () => {
+  const overLimit = async (d: Awaited<ReturnType<typeof device>>) => {
+    for (let i = 0; i <= MAX_RECORDS; i++) d.records.map.set(`over-${i}`, { id: `over-${i}`, v: 1, iv: 'a', ct: 'b' })
+  }
+
+  it('exportFile refuses when the vault is over the record limit and writes nothing', async () => {
+    const a = await device('a')
+    await overLimit(a)
+    const target = memoryTarget()
+    expect(await codeOf(a.sync.exportFile())).toBe('too-many-records')
+    expect(target.writes).toBe(0)
+  })
+
+  it('syncWith refuses to write when the vault is over the record limit', async () => {
+    const a = await device('a')
+    await overLimit(a)
+    const target = memoryTarget('') // empty: mergeText is skipped, writeFile runs
+    expect(await codeOf(a.sync.syncWith(target))).toBe('too-many-records')
+    expect(target.writes).toBe(0)
   })
 })

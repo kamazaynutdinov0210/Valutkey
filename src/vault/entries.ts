@@ -1,4 +1,5 @@
 ﻿import { openRecord, sealRecord } from '../crypto/records'
+import { MAX_RECORDS } from '../sync/file'
 import { LIMITS, normalizeInput, parseEntry, toEntryInput, EntryError, type Entry, type EntryInput, type HistoryItem } from './entry'
 import type { RecordStorage } from './storage'
 import { guardedPut, guardedPutMany } from './storage'
@@ -53,6 +54,8 @@ export function createVaultService(deps: VaultServiceDeps) {
     get: (id: string): Entry | undefined => cache.get(id),
 
     async create(input: EntryInput): Promise<Entry> {
+      const existing = await deps.storage.all()
+      if (existing.length >= MAX_RECORDS) throw new EntryError('This vault has reached its entry limit. Delete some entries first.')
       const { rotation, ...clean } = normalizeInput(input)
       const time = now()
       const entry: Entry = { ...clean, id: newId(), createdAt: time, updatedAt: time, history: [] }
@@ -129,6 +132,8 @@ export function createVaultService(deps: VaultServiceDeps) {
     },
 
     async createMany(inputs: EntryInput[]): Promise<Entry[]> {
+      const existing = await deps.storage.all()
+      if (existing.length + inputs.length > MAX_RECORDS) throw new EntryError('This vault has reached its entry limit. Delete some entries first.')
       const normalized = inputs.map((i) => normalizeInput(i))
       const time = now()
       const entries: Entry[] = normalized.map((clean) => {

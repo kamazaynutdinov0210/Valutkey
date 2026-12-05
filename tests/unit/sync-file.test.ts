@@ -3,7 +3,7 @@ import { importAesKey, randomBytes } from '../../src/crypto/aead'
 import { sealRecord } from '../../src/crypto/records'
 import type { VaultHeader } from '../../src/crypto/types'
 import { canonicalJson } from '../../src/sync/canonical'
-import { buildVaultFile, openManifest, parseVaultFile, SyncError, type VaultFile } from '../../src/sync/file'
+import { buildVaultFile, openManifest, parseVaultFile, assertWritableVaultFile, SyncError, MAX_RECORDS, FILE_FORMAT, MAX_FILE_CHARS, type VaultFile } from '../../src/sync/file'
 
 const header = (over: Partial<VaultHeader> = {}): VaultHeader => ({
   formatVersion: 1,
@@ -121,5 +121,39 @@ describe('parseVaultFile', () => {
   it('accepts a valid file', async () => {
     const { text } = await sample()
     expect(parseVaultFile(text).records).toHaveLength(3)
+  })
+})
+
+describe('write limits (DATA-001): refuse to write a file we could never read back', () => {
+  const tooManyRecords = () =>
+    JSON.stringify({
+      format: FILE_FORMAT,
+      version: 1,
+      header: header(),
+      manifest: { iv: 'a', ct: 'b' },
+      records: Array.from({ length: MAX_RECORDS + 1 }, (_, i) => ({ id: `e${i}`, v: 1, iv: 'a', ct: 'b' })),
+    })
+
+  it('parseVaultFile reports too-many-records, not not-a-vault-file, when over the record limit', async () => {
+    expect(await codeOf(() => parseVaultFile(tooManyRecords()))).toBe('too-many-records')
+  })
+
+  it('still reports not-a-vault-file for other malformed files', async () => {
+    expect(await codeOf(() => parseVaultFile('hello'))).toBe('not-a-vault-file')
+    const { file } = await sample()
+    expect(await codeOf(async () => parseVaultFile(JSON.stringify({ ...file, version: 2 })))).toBe('newer-format')
+  })
+
+  it('assertWritableVaultFile passes a valid file', async () => {
+    const { text } = await sample()
+    expect(() => assertWritableVaultFile(text)).not.toThrow()
+  })
+
+  it('assertWritableVaultFile refuses a too-large file', async () => {
+    expect(await codeOf(() => assertWritableVaultFile('x'.repeat(MAX_FILE_CHARS + 1)))).toBe('too-large')
+  })
+
+  it('assertWritableVaultFile refuses too many records before anything is written', async () => {
+    expect(await codeOf(() => assertWritableVaultFile(tooManyRecords()))).toBe('too-many-records')
   })
 })

@@ -40,6 +40,8 @@ export function describeError(error: unknown): string {
         return 'That file was made by a newer version of VaultKey. Update VaultKey and try again.'
       case 'too-large':
         return 'That file is too large to be a VaultKey file.'
+      case 'too-many-records':
+        return 'That file has too many entries to be a VaultKey file.'
     }
   }
   return 'Something went wrong. Please try again.'

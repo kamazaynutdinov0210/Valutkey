@@ -5,6 +5,7 @@ import { defaultSettings } from '../../src/generator'
 import { EntryError, LIMITS, safeHttpUrl, type EntryInput } from '../../src/vault/entry'
 import { createVaultService } from '../../src/vault/entries'
 import type { RecordStorage } from '../../src/vault/storage'
+import { MAX_RECORDS } from '../../src/sync/file'
 
 const memory = (): RecordStorage & { records: Map<string, EncryptedRecord> } => {
   const records = new Map<string, EncryptedRecord>()
@@ -301,6 +302,42 @@ describe('safeHttpUrl', () => {
     expect(safeHttpUrl('javascript:alert(1)')).toBeNull()
     expect(safeHttpUrl('data:text/html,hi')).toBeNull()
     expect(safeHttpUrl('vbscript:hi')).toBeNull()
+  })
+})
+
+describe('write limits (DATA-001): refuse to create entries past MAX_RECORDS, counting tombstones', () => {
+  const fill = (storage: RecordStorage & { records: Map<string, import('../../src/crypto/types').EncryptedRecord> }, n: number, tombstone = false) => {
+    for (let i = 0; i < n; i++) {
+      storage.records.set(`fill-${i}`, { id: `fill-${i}`, v: 1, iv: 'a', ct: 'b', ...(tombstone ? { deletedAt: 1 } : {}) })
+    }
+  }
+
+  it('create() refuses when the vault is already at the limit', async () => {
+    const { service, storage } = await setup()
+    fill(storage, MAX_RECORDS)
+    expect(await code(service.create(input()))).toContain('entry limit')
+    expect(storage.records.size).toBe(MAX_RECORDS)
+  })
+
+  it('createMany() refuses when the batch would exceed the limit', async () => {
+    const { service, storage } = await setup()
+    fill(storage, MAX_RECORDS - 1)
+    expect(await code(service.createMany([input({ title: 'X' }), input({ title: 'Y' })]))).toContain('entry limit')
+    expect(storage.records.size).toBe(MAX_RECORDS - 1)
+  })
+
+  it('tombstones count toward the limit', async () => {
+    const { service, storage } = await setup()
+    fill(storage, MAX_RECORDS, true) // all tombstones
+    expect(await code(service.create(input()))).toContain('entry limit')
+  })
+
+  it('still creates when below the limit', async () => {
+    const { service, storage } = await setup()
+    fill(storage, MAX_RECORDS - 1)
+    const entry = await service.create(input({ title: 'Under limit' }))
+    expect(entry.title).toBe('Under limit')
+    expect(storage.records.size).toBe(MAX_RECORDS)
   })
 })
 
