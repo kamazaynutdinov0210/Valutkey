@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { argon2Worker } from '../../crypto/argon2Client'
 import { CryptoError } from '../../crypto/errors'
 import { wipe } from '../../crypto/ct'
-import { rotateVaultKey } from '../../crypto/rotate'
+import { importAesKey } from '../../crypto/aead'
+import { rotateVaultKey, reencryptRecords } from '../../crypto/rotate'
 import type { VaultHeader } from '../../crypto/types'
 import { changeMasterPassword, rotateRecoveryKey, unwrapVaultKeyBytes } from '../../crypto/wrap'
 import { previewBackup, replaceFromText } from '../../sync/restore'
@@ -192,6 +193,15 @@ function NewVaultKey({ header, onPending, onDone }: { header: VaultHeader; onPen
     event.preventDefault()
     if (!current || !understood || busy) return
     void run(async () => {
+      // 1. Prove the password and unwrap the old vault key (kept for the Finish step).
+      const oldBytes = await unwrapVaultKeyBytes(argon2Worker, header, current)
+      let oldKey: CryptoKey
+      try {
+        oldKey = await importAesKey(oldBytes, ['encrypt', 'decrypt'])
+      } finally {
+        wipe(oldBytes)
+      }
+      // 2. Derive the new vault key + recovery key from a snapshot (shown to the person).
       const next = await rotateVaultKey(argon2Worker, header, current, await idbRecordStorage.all())
       setCurrent('')
       onPending({
@@ -200,7 +210,13 @@ function NewVaultKey({ header, onPending, onDone }: { header: VaultHeader; onPen
         intro: 'Your passwords are now locked with a brand-new vault key, and this is its recovery key. The old recovery key stops working. It is shown just once.',
         confirmLabel: 'Finish',
         commit: async () => {
-          await session.replaceVault({ header: next.header, vaultKey: next.vaultKey, records: next.records })
+          // Re-read the records right before storing: anything added while the
+          // person was confirming is re-encrypted under the NEW key, so nothing
+          // is lost. The displayed recovery key wraps next.vaultKey, so it stays
+          // valid even though the record set is fresher than the snapshot.
+          const fresh = await idbRecordStorage.all()
+          const records = await reencryptRecords(oldKey, header.vaultId, fresh, next.vaultKey, next.header.vaultId)
+          await session.replaceVault({ header: next.header, vaultKey: next.vaultKey, records })
           await clearDeviceUnlock(idbDeviceUnlock) // it was tied to the old key
           await forgetSyncFile().catch(() => undefined)
           await writeMeta('syncState', null).catch(() => undefined) // a new vault starts a new sync history
