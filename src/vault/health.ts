@@ -1,5 +1,5 @@
 ﻿import { type Strength } from '../generator/strength'
-import { rotationStatus } from '../reminders/schedule'
+import { effectiveRotationStatus } from '../reminders/schedule'
 import { safeHttpUrl, passwordSetAt, type Entry } from './entry'
 
 export interface HealthIssue {
@@ -93,8 +93,8 @@ export function analyzeVaultHealth(entries: Entry[], now = Date.now(), ratings?:
       issues.push({ id: 'old', label: `Not changed in about ${Math.floor(ageDays)} days`, severity: 'medium' })
       impact += 6
     }
-    if (entry.rotation) {
-      const st = rotationStatus(entry.rotation, now)
+    const st = effectiveRotationStatus(entry, now)
+    if (st) {
       if (st.state === 'overdue') {
         issues.push({ id: 'rotation-overdue', label: 'Rotation is overdue', severity: 'medium' })
         impact += 10

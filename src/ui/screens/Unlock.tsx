@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { DeviceUnlockError, unlockWithDevice } from '../../unlock/device'
 import { idbDeviceUnlock, webauthnProvider } from '../../unlock/webauthn'
 import { session } from '../../vault/instance'
@@ -47,7 +47,7 @@ function PasswordUnlock({ onForgot }: { onForgot: () => void }) {
   const unlockWithThisDevice = async () => {
     setBusy(true); setError('')
     try { await session.unlockWithKey(await unlockWithDevice({ provider: webauthnProvider, vaultId, store: idbDeviceUnlock })); recordUnlock(true) }
-    catch (e) { recordUnlock(false); setBusy(false); setError(deviceMessage(e) ?? '') }
+    catch (e) { /* SEC-001: cancelling biometric is not an unlock-failed event */ if (!(e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'AbortError'))) recordUnlock(false); setBusy(false); setError(deviceMessage(e) ?? '') }
   }
 
   const submit = async (event: FormEvent) => {
@@ -73,11 +73,18 @@ function Recover({ onBack }: { onBack: () => void }) {
   const [recoveryKey, setRecoveryKey] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [recovered, setRecovered] = useState(false)
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (!choice.valid || !recoveryKey || busy) return
     setBusy(true); setError('')
-    try { await session.resetWithRecovery(recoveryKey, choice.password) }
+    try {
+      await session.resetWithRecovery(recoveryKey, choice.password)
+      void recordActivity('password-changed', 'recovered-with-key')
+      // SEC-002: recommend rotating the recovery key after it was used.
+      setError('')
+      setRecovered(true)
+    }
     catch (e) { setError(describeError(e)); setBusy(false) }
   }
   return (
@@ -85,6 +92,7 @@ function Recover({ onBack }: { onBack: () => void }) {
       <p className="text-sm text-[rgb(var(--vk-text-muted))]">Enter the recovery key you saved when you set up VaultKey, then choose a new master password.</p>
       <Field label="Recovery key" value={recoveryKey} onChange={(e) => setRecoveryKey(e.target.value)} error={error} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
       <PasswordChoice choice={choice} label="New master password" />
+      {recovered && <p role="status" className="text-sm font-medium">Recovery key used. Create a NEW recovery key in Settings → Security; treat your old one as compromised.</p>}
       <Button type="submit" disabled={!choice.valid || !recoveryKey || busy} className="w-full">{busy ? 'Working… this takes a moment' : 'Set new password and unlock'}</Button>
       <Button variant="secondary" onClick={onBack} disabled={busy} className="w-full">Back</Button>
     </form>

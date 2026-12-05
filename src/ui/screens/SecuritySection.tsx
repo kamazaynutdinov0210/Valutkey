@@ -11,6 +11,7 @@ import { clearDeviceUnlock, DeviceUnlockError, enrollDeviceUnlock } from '../../
 import { idbDeviceUnlock, webauthnProvider } from '../../unlock/webauthn'
 import { session } from '../../vault/instance'
 import { idbRecordStorage, writeMeta } from '../../vault/storage'
+import { recordActivity } from '../../security/activityStore'
 import { Button, Field, Toggle } from '../components'
 import { useSessionState } from '../hooks'
 import { describeError } from '../messages'
@@ -130,7 +131,8 @@ function ChangePassword({ header, onDone }: { header: VaultHeader; onDone: (text
     event.preventDefault()
     if (!choice.valid || !current || busy) return
     void run(async () => {
-      await session.replaceHeader(await changeMasterPassword(argon2Worker, header, current, choice.password))
+      await session.replaceHeader(await changeMasterPassword(argon2Worker, header, current, choice.password), header)
+      void recordActivity('password-changed')
       choice.reset()
       onDone('Master password changed. If you sync, your other devices will ask for the new password after their next sync.')
     })
@@ -162,7 +164,8 @@ function NewRecoveryKey({ header, onPending, onDone }: { header: VaultHeader; on
         intro: 'This replaces your old recovery key, which stops working once you continue. Store the new one somewhere safe. It is shown just once.',
         confirmLabel: 'Use this recovery key',
         commit: async () => {
-          await session.replaceHeader(next.header) // only saved after the person confirmed they stored it
+          await session.replaceHeader(next.header, header) // only saved after the person confirmed they stored it; HDR-001 base
+          void recordActivity('recovery-rotated')
           onDone('New recovery key saved. The old one no longer works.')
         },
       })
@@ -192,15 +195,24 @@ function NewVaultKey({ header, onPending, onDone }: { header: VaultHeader; onPen
     event.preventDefault()
     if (!current || !understood || busy) return
     void run(async () => {
-      const next = await rotateVaultKey(argon2Worker, header, current, await idbRecordStorage.all())
+      const snapshot = await idbRecordStorage.all() // KEY-001: snapshot taken now
+      const next = await rotateVaultKey(argon2Worker, header, current, snapshot)
       setCurrent('')
+      const fingerprint = (recs: typeof snapshot) => recs.map((r) => `${r.id}:${r.iv}`).sort().join('\n')
+      const snapshotFingerprint = fingerprint(snapshot)
       onPending({
         title: 'Save your new recovery key',
         recoveryKey: next.recoveryKey,
         intro: 'Your passwords are now locked with a brand-new vault key, and this is its recovery key. The old recovery key stops working. It is shown just once.',
         confirmLabel: 'Finish',
         commit: async () => {
+          // KEY-001 (a): re-read current records; abort if anything changed since snapshot.
+          const currentRecs = await idbRecordStorage.all()
+          if (fingerprint(currentRecs) !== snapshotFingerprint) {
+            throw new Error('Your vault changed while you were saving the key. Nothing was changed; please start again.')
+          }
           await session.replaceVault({ header: next.header, vaultKey: next.vaultKey, records: next.records })
+          void recordActivity('vault-key-rotated', undefined, next.vaultKey, next.header.vaultId)
           await clearDeviceUnlock(idbDeviceUnlock) // it was tied to the old key
           await forgetSyncFile().catch(() => undefined)
           await writeMeta('syncState', null).catch(() => undefined) // a new vault starts a new sync history
@@ -249,6 +261,7 @@ function DeviceUnlock({ header, available, on, onChange }: { header: VaultHeader
           onClick={() =>
             void run(async () => {
               await clearDeviceUnlock(idbDeviceUnlock)
+              void recordActivity('device-unlock-disabled')
               onChange(false)
             })
           }
@@ -279,6 +292,7 @@ function DeviceUnlock({ header, available, on, onChange }: { header: VaultHeader
         wipe(keyBytes)
       }
       setCurrent('')
+      void recordActivity('device-unlock-enabled')
       onChange(true)
     })
   }

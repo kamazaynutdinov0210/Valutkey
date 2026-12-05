@@ -7,6 +7,7 @@ import type { RecordStorage } from '../vault/storage'
 import { buildVaultFile, openManifest, parseVaultFile, SyncError } from './file'
 import { emptyStats, mergeEntries, type MergeStats, type Versioned } from './merge'
 import { mergeHeaders } from './headerMerge'
+import { canonicalJson } from './canonical'
 
 /** Kept on this device only. */
 export interface SyncStateData {
@@ -28,7 +29,7 @@ export interface SyncTarget {
 export interface SyncDeps {
   vaultKey: CryptoKey
   getHeader: () => VaultHeader
-  adoptHeader: (header: VaultHeader) => Promise<void>
+  adoptHeader: (header: VaultHeader, expectedBase?: VaultHeader) => Promise<void>
   records: RecordStorage
   /** When available, writes records only if this device still sees the expected vault. */
   putManyGuarded?: (expectedVaultId: string, records: EncryptedRecord[]) => Promise<void>
@@ -97,7 +98,18 @@ export function createSyncService(deps: SyncDeps) {
 
     const remote = await decryptAll(file.records)
     const local = await decryptAll(await deps.records.all())
-    const { items, stats } = mergeEntries(local.items, remote.items, state.lastSyncedAt)
+    const { items, stats } = mergeEntries(local.items, remote.items, state.lastSyncedAt, now())
+
+    // SYNC-002: validate header merge + KDF policy + freshness BEFORE writing any record.
+    const mergeResult = mergeHeaders(header, file.header)
+    let passwordAdopted = mergeResult.passwordFromRemote
+    let recoveryAdopted = mergeResult.recoveryFromRemote
+    const willAdoptHeader = canonicalJson(mergeResult.header) !== canonicalJson(header)
+    if (willAdoptHeader && passwordAdopted) {
+      assertHeader(file.header)
+      assertAdoptsKdfParams(file.header.kdf, header.kdf)
+    }
+    if (!willAdoptHeader) { passwordAdopted = false; recoveryAdopted = false }
 
     const toWrite: EncryptedRecord[] = []
     for (const item of items) {
@@ -108,6 +120,8 @@ export function createSyncService(deps: SyncDeps) {
     const known = new Set([...local.items.map((v) => v.entry.id), ...local.unreadable.map((r) => r.id)])
     const keptAside = remote.unreadable.filter((r) => !known.has(r.id))
     toWrite.push(...keptAside)
+
+    // Nothing was written above; only after all validation do we mutate storage, then adopt header.
     if (toWrite.length) {
       // Prefer the guarded writer: another tab may have replaced this vault while we were merging.
       if (deps.putManyGuarded) await deps.putManyGuarded(header.vaultId, toWrite)
@@ -115,21 +129,9 @@ export function createSyncService(deps: SyncDeps) {
     }
 
     let headerAdopted = false
-    let passwordAdopted = false
-    let recoveryAdopted = false
-    const mergeResult = mergeHeaders(header, file.header)
-    passwordAdopted = mergeResult.passwordFromRemote
-    recoveryAdopted = mergeResult.recoveryFromRemote
-    if (JSON.stringify(mergeResult.header) !== JSON.stringify(header)) {
-      if (passwordAdopted) {
-        assertHeader(file.header)
-        assertAdoptsKdfParams(file.header.kdf, header.kdf)
-      }
-      await deps.adoptHeader(mergeResult.header)
+    if (willAdoptHeader) {
+      await deps.adoptHeader(mergeResult.header, header) // HDR-001: pass original base
       headerAdopted = true
-    } else {
-      passwordAdopted = false
-      recoveryAdopted = false
     }
     await deps.state.save({ ...state, revision: Math.max(state.revision, manifest.revision) })
     return { status: 'merged', stats, damaged: remote.unreadable.length, headerAdopted, passwordAdopted, recoveryAdopted, changedHere: toWrite.length > 0 || headerAdopted }

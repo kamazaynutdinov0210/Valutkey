@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createVaultService } from '../vault/entries'
 import type { Entry, EntryInput } from '../vault/entry'
-import { idbRecordStorage } from '../vault/storage'
+import { guardedPut, guardedPutMany, idbRecordStorage } from '../vault/storage'
 import { useSessionState } from './hooks'
 import { initialVaultLoadState, vaultEntriesChanged, vaultLoadFailed, vaultLoadSucceeded, vaultLoadStarted } from './vaultLoadState'
 
@@ -11,7 +11,7 @@ export function useVault() {
   const vaultKey = state.status === 'unlocked' ? state.vaultKey : null
   const vaultId = state.status === 'unlocked' ? state.header.vaultId : ''
   const service = useMemo(
-    () => (vaultKey ? createVaultService({ vaultKey, vaultId, storage: idbRecordStorage }) : null),
+    () => (vaultKey ? createVaultService({ vaultKey, vaultId, storage: idbRecordStorage, persistGuarded: guardedPut, persistManyGuarded: guardedPutMany }) : null),
     [vaultKey, vaultId],
   )
   const [load, setLoad] = useState(initialVaultLoadState)
@@ -76,8 +76,8 @@ export function useVault() {
       refresh()
       return entry
     },
-    async rotate(id: string, newPassword: string): Promise<Entry> {
-      const entry = await need().rotate(id, newPassword)
+    async rotate(id: string, newPassword: string, extra?: Partial<Entry>): Promise<Entry> {
+      const entry = await need().rotate(id, newPassword, extra)
       refresh()
       return entry
     },
