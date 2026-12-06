@@ -76,6 +76,19 @@ export function rotationStatus(rotation: Rotation, nowMs: number, soonDays: numb
   return { state, due, daysUntilDue }
 }
 
+/**
+ * The single source of truth for an entry's effective reminder status. Returns
+ * null when the entry has no active reminder (no rotation, reminders disabled,
+ * archived or deleted). Otherwise applies rotationStatus with snooze handling.
+ * Used by dashboard, health, EntryDetail and Applications so they all agree.
+ */
+export function effectiveRotationStatus(entry: Entry, nowMs: number): RotationStatus | null {
+  if (entry.deletedAt !== undefined || entry.archivedAt !== undefined) return null
+  if (!entry.rotation) return null
+  if (entry.reminderEnabled === false) return null
+  return rotationStatus(entry.rotation, nowMs, SOON_DAYS, { snoozedUntil: entry.snoozedUntil })
+}
+
 export interface DueItem {
   entry: Entry
   status: RotationStatus
@@ -85,9 +98,8 @@ export interface DueItem {
 export function dueEntries(entries: Entry[], nowMs: number): { overdue: DueItem[]; soon: DueItem[]; later: DueItem[] } {
   const groups: Record<DueState, DueItem[]> = { overdue: [], soon: [], later: [] }
   for (const entry of entries) {
-    if (entry.deletedAt !== undefined || entry.archivedAt !== undefined || !entry.rotation) continue
-    if (entry.reminderEnabled === false) continue
-    const status = rotationStatus(entry.rotation, nowMs, SOON_DAYS, { snoozedUntil: entry.snoozedUntil })
+    const status = effectiveRotationStatus(entry, nowMs)
+    if (!status) continue
     groups[status.state].push({ entry, status })
   }
   const byUrgency = (a: DueItem, b: DueItem) =>
@@ -96,14 +108,13 @@ export function dueEntries(entries: Entry[], nowMs: number): { overdue: DueItem[
 }
 
 /** The start (local midnight) of the earliest due date, or null if nothing has a reminder. Past dates mean "already due". */
-export function nextDueAtMs(entries: Entry[]): number | null {
+export function nextDueAtMs(entries: Entry[], nowMs: number = Date.now()): number | null {
   let best: number | null = null
   for (const entry of entries) {
-    if (entry.deletedAt !== undefined || entry.archivedAt !== undefined || !entry.rotation) continue
-    if (entry.reminderEnabled === false) continue
-    const d = dueDate(entry.rotation)
-    let at = new Date(d.y, d.m - 1, d.d).getTime()
-    if (entry.snoozedUntil !== undefined && entry.snoozedUntil > Date.now()) at = Math.max(at, entry.snoozedUntil)
+    const status = effectiveRotationStatus(entry, nowMs)
+    if (!status) continue
+    let at = new Date(status.due.y, status.due.m - 1, status.due.d).getTime()
+    if (entry.snoozedUntil !== undefined && entry.snoozedUntil > nowMs) at = Math.max(at, entry.snoozedUntil)
     if (best === null || at < best) best = at
   }
   return best

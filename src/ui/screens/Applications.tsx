@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { safeHttpUrl } from '../../vault/entry'
 import type { Entry, EntryInput } from '../../vault/entry'
-import { buildApplicationGroups, isDueSoon, isOverdue } from '../../vault/applications'
+import { buildApplicationGroups, isDueSoon, isOverdue, nextReminderEnabled } from '../../vault/applications'
+import { effectiveRotationStatus, formatYMD } from '../../reminders/schedule'
 import { Button, Card, Screen, Skeleton, Toast, Toggle } from '../components'
 import { Dialog } from '../Dialog'
 import type { VaultApi } from '../useVault'
@@ -89,7 +90,7 @@ export function Applications({ vault }: Props) {
   }
 
   const toggleFavorite = async (entry: Entry) => { await updateEntry(entry, { favorite: !entry.favorite }) }
-  const toggleReminder = async (entry: Entry) => { await updateEntry(entry, { reminderEnabled: !entry.reminderEnabled }) }
+  const toggleReminder = async (entry: Entry) => { await updateEntry(entry, { reminderEnabled: nextReminderEnabled(entry.reminderEnabled) }) }
   const snooze = async (entry: Entry, days: number) => { await updateEntry(entry, { snoozedUntil: Date.now() + days * 86400000 }) }
 
   const submitChange = async () => {
@@ -193,7 +194,11 @@ export function Applications({ vault }: Props) {
                   </span>
                 </div>
                 <div className="text-sm text-[rgb(var(--vk-text-muted))]">
-                  {e.nextPasswordChangeAt ? `Next change: ${new Date(e.nextPasswordChangeAt).toLocaleDateString()}` : 'No scheduled change'}
+                  {(() => {
+                    const status = effectiveRotationStatus(e, Date.now())
+                    if (!status) return 'No scheduled change'
+                    return `Next change: ${formatYMD(status.due)}`
+                  })()}
                   {e.lastPasswordChangeAt ? ` · Last: ${new Date(e.lastPasswordChangeAt).toLocaleDateString()}` : ''}
                   {e.automationLastStatus ? ` · Automation: ${e.automationLastStatus}` : ''}
                   {e.snoozedUntil && e.snoozedUntil > Date.now() ? ` · Snoozed until ${new Date(e.snoozedUntil).toLocaleDateString()}` : ''}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildApplicationGroups, isDueSoon, isOverdue, appName } from '../../src/vault/applications'
+import { buildApplicationGroups, isDueSoon, isOverdue, appName, nextReminderEnabled } from '../../src/vault/applications'
 import type { Entry } from '../../src/vault/entry'
 
 function makeEntry(overrides: Partial<Entry> = {}): Entry {
@@ -103,5 +103,11 @@ describe('applications logic', () => {
 
   it('appName falls back to title', () => {
     expect(appName(makeEntry({ title: 'MyApp', application: undefined }))).toBe('MyApp')
+  })
+
+  it('nextReminderEnabled: undefined (default on) → off, off → on, on → off', () => {
+    expect(nextReminderEnabled(undefined)).toBe(false)
+    expect(nextReminderEnabled(false)).toBe(true)
+    expect(nextReminderEnabled(true)).toBe(false)
   })
 })

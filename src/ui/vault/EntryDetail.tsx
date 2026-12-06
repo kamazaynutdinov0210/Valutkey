@@ -1,4 +1,4 @@
-﻿import { describeDue, describeRotation, rotationStatus } from '../../reminders/schedule'
+﻿import { describeDue, describeRotation, effectiveRotationStatus } from '../../reminders/schedule'
 import { safeHttpUrl, type Entry } from '../../vault/entry'
 import { secretClipboard } from '../clipboard'
 import { Button, Card, Screen } from '../components'
@@ -25,6 +25,7 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault:
   const [busy, setBusy] = useState(false)
   const [shownHistory, setShownHistory] = useState<Record<number, boolean>>({})
   const link = safeHttpUrl(entry.url)
+  const rotation = effectiveRotationStatus(entry, Date.now())
 
   const copy = async (text: string, what: string) => {
     try { await secretClipboard().copy(text); setNote(`${what} copied. It will be cleared from your clipboard in 30 seconds.`) }
@@ -56,7 +57,7 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault:
         {entry.category && <Row label="Category">{entry.category}</Row>}
         {entry.notes && <Row label="Notes"><span className="whitespace-pre-wrap text-base">{entry.notes}</span></Row>}
         {entry.tags.length > 0 && <Row label="Tags"><span className="flex flex-wrap gap-1">{entry.tags.map((t) => <span key={t} className="rounded-full bg-[rgb(var(--vk-surface-2))] px-2.5 py-0.5 text-sm">{t}</span>)}</span></Row>}
-        {entry.rotation && <Row label="Reminder" action={<Button variant="secondary" onClick={onRotate}>Change password</Button>}><span className="text-base">Change it {describeRotation(entry.rotation)}. {describeDue(rotationStatus(entry.rotation, Date.now()))}.</span></Row>}
+        {rotation && <Row label="Reminder" action={<Button variant="secondary" onClick={onRotate}>Change password</Button>}><span className="text-base">Change it {describeRotation(entry.rotation!)}. {describeDue(rotation)}.</span></Row>}
       </Card>
 
       {entry.history.length > 0 && (

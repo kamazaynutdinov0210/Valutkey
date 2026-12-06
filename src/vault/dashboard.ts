@@ -1,4 +1,4 @@
-import { rotationStatus, type RotationStatus } from '../reminders/schedule'
+import { effectiveRotationStatus, type RotationStatus } from '../reminders/schedule'
 import { analyzeVaultHealth } from './health'
 import { NOTE_CATEGORY, type Entry } from './entry'
 
@@ -38,8 +38,8 @@ export function buildDashboard(entries: Entry[], now: number = Date.now(), lastB
   const upcoming: UpcomingRotation[] = []
   let overdueCount = 0
   for (const entry of live) {
-    if (!entry.rotation) continue
-    const status = rotationStatus(entry.rotation, now)
+    const status = effectiveRotationStatus(entry, now)
+    if (!status) continue
     if (status.state === 'overdue') overdueCount += 1
     if (status.state !== 'later') upcoming.push({ entry, status })
   }

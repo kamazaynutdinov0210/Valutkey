@@ -33,4 +33,16 @@ describe('dashboard', () => {
     expect(data.recentlyUpdated.map((entry) => entry.id)).toEqual(['active'])
     expect(data.recommendations.length).toBeGreaterThan(0)
   })
+
+  it('R3 inverted: overdueCount ignores disabled and snoozed reminders', () => {
+    const now = Date.now()
+    const overdueRot = { every: 1, unit: 'day' as const, lastRotatedAt: now - 40 * 86_400_000 }
+    const data = buildDashboard([
+      e({ id: 'd', title: 'Disabled', rotation: overdueRot, reminderEnabled: false }),
+      e({ id: 's', title: 'Snoozed', rotation: overdueRot, snoozedUntil: now + 7 * 86_400_000 }),
+      e({ id: 'a', title: 'Active', rotation: overdueRot }),
+    ], now, null)
+    expect(data.overdueCount).toBe(1) // only the active reminder counts
+    expect(data.upcoming.map((u) => u.entry.id)).toEqual(['a'])
+  })
 })
