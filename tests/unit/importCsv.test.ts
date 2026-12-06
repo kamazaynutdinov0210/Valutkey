@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from 'vitest'
-import { importCsv } from '../../src/sync/importCsv'
+import { importCsv, MAX_CSV_CHARS, MAX_CSV_ROWS } from '../../src/sync/importCsv'
 
 describe('CSV import', () => {
   it('parses Bitwarden-like CSV and detects duplicates', () => {
@@ -15,5 +15,51 @@ describe('CSV import', () => {
     const p = importCsv(csv)
     expect(p.records[0]?.url).toBe('')
     expect(p.records[0]?.errors.join(' ')).toMatch(/Unsafe/)
+  })
+
+  it('R4: email column is stored in Entry.email when username is present', () => {
+    const csv = `title,username,email,password\nSite,u,alice@example.com,secret\n`
+    const p = importCsv(csv)
+    expect(p.records[0]?.email).toBe('alice@example.com')
+    expect(p.records[0]?.username).toBe('u')
+  })
+
+  it('unsupported columns are listed as ignored, not silently dropped', () => {
+    const csv = `title,login_totp,totp,favorite,type\nSite,123456,123456,1,login\n`
+    const p = importCsv(csv)
+    expect(p.ignored.join(', ')).toContain('login_totp')
+    expect(p.ignored.join(', ')).toContain('totp')
+    expect(p.records[0]?.favorite).toBe(true)
+  })
+
+  it('Bitwarden favorite 1 becomes favorite: true', () => {
+    const csv = `title,favorite,password\nSite,1,secret\n`
+    const p = importCsv(csv)
+    expect(p.records[0]?.favorite).toBe(true)
+  })
+
+  it('folder column becomes one tag, not split by commas', () => {
+    const csv = `title,folder,password\nSite,Work / Finance,secret\n`
+    const p = importCsv(csv)
+    expect(p.records[0]?.tags).toEqual(['Work / Finance'])
+  })
+
+  it('tags column splits by semicolon', () => {
+    const csv = `title,tags,password\nSite,a;b;c,secret\n`
+    const p = importCsv(csv)
+    expect(p.records[0]?.tags).toEqual(['a', 'b', 'c'])
+  })
+
+  it('refuses files over the size limit', () => {
+    const p = importCsv('x'.repeat(MAX_CSV_CHARS + 1))
+    expect(p.errors.join(' ')).toMatch(/too large/i)
+    expect(p.records).toHaveLength(0)
+  })
+
+  it('refuses more than MAX_CSV_ROWS rows', () => {
+    const rows = ['title,password'].concat(Array.from({ length: MAX_CSV_ROWS + 1 }, (_, i) => `t${i},p${i}`)).join('\n')
+    const p = importCsv(rows)
+    expect(p.errors.join(' ')).toMatch(/Too many rows/i)
+    expect(p.records).toHaveLength(0)
   })
 })
