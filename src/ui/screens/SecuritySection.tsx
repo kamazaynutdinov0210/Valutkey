@@ -11,7 +11,7 @@ import { forgetSyncFile, idbSyncState } from '../../sync/target'
 import { clearDeviceUnlock, DeviceUnlockError, enrollDeviceUnlock } from '../../unlock/device'
 import { idbDeviceUnlock, webauthnProvider } from '../../unlock/webauthn'
 import { session } from '../../vault/instance'
-import { idbRecordStorage, writeMeta } from '../../vault/storage'
+import { idbRecordStorage, readMeta, writeMeta } from '../../vault/storage'
 import { recordActivity } from '../../security/activityStore'
 import { Button, Field, Toggle } from '../components'
 import { useSessionState } from '../hooks'
@@ -72,10 +72,12 @@ export function SecuritySection() {
   const [pending, setPending] = useState<Pending | null>(null)
   const [deviceOn, setDeviceOn] = useState(false)
   const [deviceAvailable, setDeviceAvailable] = useState(false)
+  const [recoveryKeyUsed, setRecoveryKeyUsed] = useState(false)
 
   useEffect(() => {
     void idbDeviceUnlock.load().then((r) => setDeviceOn(r !== null), () => undefined)
     void webauthnProvider.isAvailable().then(setDeviceAvailable)
+    void readMeta<string>('recovery-key-used').then((v) => setRecoveryKeyUsed(v === '1'))
   }, [])
 
   if (state.status !== 'unlocked') return null
@@ -102,11 +104,17 @@ export function SecuritySection() {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-lg font-semibold">Security</h2>
+      {recoveryKeyUsed && (
+        <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
+          A recovery key was used to unlock this vault. If you still have the key, keep it somewhere safe. If you suspect it was exposed,
+          create a new recovery key (below) and store the new one somewhere safe.
+        </p>
+      )}
       <Panel title="Change master password" open={open === 'password'} onToggle={toggle('password')}>
         <ChangePassword header={header} onDone={done} />
       </Panel>
       <Panel title="Make a new recovery key" open={open === 'recovery'} onToggle={toggle('recovery')}>
-        <NewRecoveryKey header={header} onPending={setPending} onDone={done} />
+        <NewRecoveryKey header={header} onPending={setPending} onDone={done} onRecovered={() => setRecoveryKeyUsed(false)} />
       </Panel>
       <Panel title="Unlock with fingerprint, face or device PIN" open={open === 'device'} onToggle={toggle('device')}>
         <DeviceUnlock header={header} available={deviceAvailable} on={deviceOn} onChange={setDeviceOn} />
@@ -151,7 +159,7 @@ function ChangePassword({ header, onDone }: { header: VaultHeader; onDone: (text
   )
 }
 
-function NewRecoveryKey({ header, onPending, onDone }: { header: VaultHeader; onPending: (p: Pending) => void; onDone: (text: string) => void }) {
+function NewRecoveryKey({ header, onPending, onDone, onRecovered }: { header: VaultHeader; onPending: (p: Pending) => void; onDone: (text: string) => void; onRecovered?: () => void }) {
   const [current, setCurrent] = useState('')
   const { busy, error, run } = useAction()
   const state = useSessionState()
@@ -169,6 +177,8 @@ function NewRecoveryKey({ header, onPending, onDone }: { header: VaultHeader; on
         commit: async () => {
           await session.replaceHeader(next.header, header) // only saved after the person confirmed they stored it
           if (state.status === 'unlocked') void recordActivity('recovery-rotated', undefined, state.vaultKey, state.header.vaultId)
+          await writeMeta('recovery-key-used', '0').catch(() => undefined) // a new recovery key was just made and saved
+          onRecovered?.()
           onDone('New recovery key saved. The old one no longer works.')
         },
       })

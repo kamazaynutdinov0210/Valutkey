@@ -4,6 +4,7 @@ import { idbDeviceUnlock, webauthnProvider } from '../../unlock/webauthn'
 import { session } from '../../vault/instance'
 import { recordActivity } from '../../security/activityStore'
 import { useSessionState } from '../hooks'
+import { writeMeta } from '../../vault/storage'
 import { Button, Field } from '../components'
 import { describeError } from '../messages'
 import { PasswordChoice, usePasswordChoice } from '../PasswordChoice'
@@ -82,8 +83,10 @@ function Recover({ onBack }: { onBack: () => void }) {
     event.preventDefault()
     if (!choice.valid || !recoveryKey || busy) return
     setBusy(true); setError('')
-    try { await session.resetWithRecovery(recoveryKey, choice.password) }
-    catch (e) { setError(describeError(e)); setBusy(false) }
+    try {
+      await session.resetWithRecovery(recoveryKey, choice.password)
+      await writeMeta('recovery-key-used', '1')
+    } catch (e) { setError(describeError(e)); setBusy(false) }
   }
   return (
     <form onSubmit={submit} className="flex flex-col gap-4 transition-opacity duration-200 motion-reduce:transition-none">

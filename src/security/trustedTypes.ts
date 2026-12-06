@@ -20,6 +20,14 @@ export interface TrustedTypesFactory {
 const POLICY_NAME = 'default'
 const MAX_URL_LENGTH = 2048
 
+function isDev(): boolean {
+  try {
+    return typeof import.meta.env !== 'undefined' && import.meta.env.DEV === true
+  } catch {
+    return false
+  }
+}
+
 function locationHref(): string {
   return typeof location === 'undefined' ? 'http://localhost/' : location.href
 }
@@ -28,8 +36,10 @@ function locationOrigin(): string {
   return typeof location === 'undefined' ? 'http://localhost' : location.origin
 }
 
-/** Allow only same-origin script URLs VaultKey itself loads. */
-export function isAllowedScriptUrl(value: string, base: string = locationHref(), origin: string = locationOrigin()): boolean {
+/** Allow only same-origin script URLs VaultKey itself loads. `allowDevWorker`
+ * permits the un-hashed Vite dev worker URL; it must be false in production
+ * builds (see SEC-004). */
+export function isAllowedScriptUrl(value: string, base: string = locationHref(), origin: string = locationOrigin(), allowDevWorker: boolean = isDev()): boolean {
   if (typeof value !== 'string' || value.length === 0 || value.length > MAX_URL_LENGTH) return false
 
   let url: URL
@@ -45,8 +55,10 @@ export function isAllowedScriptUrl(value: string, base: string = locationHref(),
   const path = url.pathname
   if (path === '/sw.js') return url.search === '' && url.hash === ''
   if (/^\/assets\/argon2\.worker-[A-Za-z0-9_-]+\.js$/.test(path)) return url.search === '' && url.hash === ''
-  // Vite's dev URL has a query string; production uses the hashed assets path above.
-  return path === '/src/argon2.worker.ts' || path.endsWith('/src/argon2.worker.ts')
+  // The raw Vite dev worker URL is only allowed in development; production
+  // uses the hashed /assets/argon2.worker-*.js path above.
+  if (allowDevWorker && (path === '/src/argon2.worker.ts' || path.endsWith('/src/argon2.worker.ts'))) return url.search === '' && url.hash === ''
+  return false
 }
 
 function browserFactory(): TrustedTypesFactory | null {

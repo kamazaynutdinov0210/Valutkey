@@ -22,6 +22,7 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault:
   const [show, setShow] = useState(false)
   const [note, setNote] = useState('')
   const [confirming, setConfirming] = useState(false)
+  const [confirmRestore, setConfirmRestore] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [shownHistory, setShownHistory] = useState<Record<number, boolean>>({})
   const link = safeHttpUrl(entry.url)
@@ -34,11 +35,14 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault:
   const remove = async () => { setBusy(true); try { await vault.remove(entry.id) } catch { setNote('Couldn’t delete this. Please try again.'); setBusy(false) } }
   const duplicate = async () => { setBusy(true); try { const copy = await vault.duplicate(entry.id); setNote(`Duplicated as “${copy.title}”.`) } catch { setNote('Couldn’t duplicate this. Please try again.') } finally { setBusy(false) } }
   const restoreHistory = async (index: number) => {
-    if (!window.confirm('Restore this previous password? The current password will be saved to history.')) return
+    setConfirmRestore(index)
+  }
+  const confirmRestoreHistory = async () => {
+    if (confirmRestore === null) return
     setBusy(true)
-    try { await vault.restoreHistory(entry.id, index); setNote('Previous password restored and re-encrypted.') }
+    try { await vault.restoreHistory(entry.id, confirmRestore); setNote('Previous password restored and re-encrypted.') }
     catch { setNote('Could not restore that password version.') }
-    finally { setBusy(false) }
+    finally { setBusy(false); setConfirmRestore(null) }
   }
 
   return (
@@ -89,6 +93,15 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault:
           <div className="flex gap-2">
             <Button variant="danger" disabled={busy} onClick={() => void remove()} className="flex-1">Yes, delete</Button>
             <Button data-autofocus variant="secondary" disabled={busy} onClick={() => setConfirming(false)} className="flex-1">Keep it</Button>
+          </div>
+        </div>
+      </Dialog>
+      <Dialog open={confirmRestore !== null} onClose={() => setConfirmRestore(null)} label="Restore previous password">
+        <div className="flex w-full max-w-md flex-col gap-3">
+          <p className="font-medium">Restore this previous password? The current password will be saved to history.</p>
+          <div className="flex gap-2">
+            <Button variant="secondary" disabled={busy} onClick={() => void confirmRestoreHistory()} className="flex-1">Restore</Button>
+            <Button data-autofocus variant="secondary" disabled={busy} onClick={() => setConfirmRestore(null)} className="flex-1">Cancel</Button>
           </div>
         </div>
       </Dialog>

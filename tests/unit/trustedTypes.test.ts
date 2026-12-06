@@ -30,7 +30,10 @@ describe('Trusted Types trial', () => {
   it('allows only VaultKey-owned same-origin script URLs', () => {
     expect(isAllowedScriptUrl('/sw.js', BASE, ORIGIN)).toBe(true)
     expect(isAllowedScriptUrl('/assets/argon2.worker-AbC_123.js', BASE, ORIGIN)).toBe(true)
-    expect(isAllowedScriptUrl('/src/argon2.worker.ts?worker_file&type=module', BASE, ORIGIN)).toBe(true)
+    // The raw dev worker URL is allowed only in dev mode and without a query string.
+    expect(isAllowedScriptUrl('/src/argon2.worker.ts', BASE, ORIGIN, true)).toBe(true)
+    expect(isAllowedScriptUrl('/src/argon2.worker.ts', BASE, ORIGIN, false)).toBe(false)
+    expect(isAllowedScriptUrl('/src/argon2.worker.ts?worker_file&type=module', BASE, ORIGIN, true)).toBe(false)
 
     expect(isAllowedScriptUrl('/assets/other.js', BASE, ORIGIN)).toBe(false)
     expect(isAllowedScriptUrl('/sw.js?cache=1', BASE, ORIGIN)).toBe(false)
