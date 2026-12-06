@@ -76,8 +76,8 @@ export function useVault() {
       refresh()
       return entry
     },
-    async rotate(id: string, newPassword: string): Promise<Entry> {
-      const entry = await need().rotate(id, newPassword)
+    async rotate(id: string, newPassword: string, opts?: { method?: 'manual' | 'assisted' | 'automatic' }): Promise<Entry> {
+      const entry = await need().rotate(id, newPassword, opts)
       refresh()
       return entry
     },

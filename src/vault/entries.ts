@@ -99,8 +99,9 @@ export function createVaultService(deps: VaultServiceDeps) {
       return entry
     },
 
-    /** Replaces the password with a new one the person has confirmed. The old one goes to history. */
-    async rotate(id: string, newPassword: string): Promise<Entry> {
+    /** Replaces the password with a new one the person has confirmed. The old one goes to history.
+     * One record write: password, history, change metadata and snooze clear are stored together. */
+    async rotate(id: string, newPassword: string, opts: { method?: 'manual' | 'assisted' | 'automatic' } = {}): Promise<Entry> {
       const old = live(id)
       if (!newPassword || newPassword.length > LIMITS.password) throw new EntryError('Enter the new password.')
       if (newPassword === old.password) throw new EntryError('That is the same password as before.')
@@ -109,6 +110,9 @@ export function createVaultService(deps: VaultServiceDeps) {
       if (old.rotation) entry.rotation = { ...old.rotation, lastRotatedAt: time }
       entry.lastPasswordChangeAt = time
       delete entry.snoozedUntil
+      entry.lastChangeMethod = opts.method ?? 'manual'
+      entry.lastChangeStatus = 'success'
+      entry.lastChangeError = undefined
       await persist(entry)
       return entry
     },

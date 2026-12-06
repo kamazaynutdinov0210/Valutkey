@@ -97,14 +97,7 @@ export function Applications({ vault }: Props) {
     if (!changeTarget || !newPassword) return
     setBusyId(changeTarget.id)
     try {
-      await vault.rotate(changeTarget.id, newPassword)
-      await vault.patch(changeTarget.id, {
-        lastChangeMethod: 'manual',
-        lastChangeStatus: 'success',
-        lastChangeError: undefined,
-        reminderEnabled: changeTarget.reminderEnabled,
-        snoozedUntil: undefined,
-      })
+      await vault.rotate(changeTarget.id, newPassword, { method: 'manual' })
       showToast('Password updated and recorded.')
       setChangeTarget(null)
       setNewPassword('')

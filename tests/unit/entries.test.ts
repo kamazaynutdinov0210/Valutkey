@@ -256,6 +256,17 @@ describe('reminders on entries', () => {
     expect((rotated.rotation?.lastRotatedAt ?? 0) > (entry.rotation?.lastRotatedAt ?? 0)).toBe(true)
   })
 
+  it('rotate() records change metadata in a single write', async () => {
+    const { service } = await setup()
+    const entry = await service.create(input())
+    const rotated = await service.rotate(entry.id, 'confirmed-new-password', { method: 'manual' })
+    expect(rotated.lastChangeMethod).toBe('manual')
+    expect(rotated.lastChangeStatus).toBe('success')
+    expect(rotated.lastChangeError).toBeUndefined()
+    expect(rotated.lastPasswordChangeAt).toBe(rotated.updatedAt)
+    expect(rotated.snoozedUntil).toBeUndefined()
+  })
+
   it('rotate() works without a reminder and does not invent one', async () => {
     const { service } = await setup()
     const entry = await service.create(input())
