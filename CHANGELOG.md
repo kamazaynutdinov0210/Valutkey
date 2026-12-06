@@ -7,6 +7,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 
 ### Security
 - Scoped npm override pins `workbox-build`'s transitive `glob` to the patched 14.0.6 line (and `minimatch` to 11.0.9), clearing the 4 moderate dev/build advisories without `npm audit fix --force` or direct dependency major upgrades.
+- Trusted Types trial now allows the Vite dev worker URL (`/src/argon2.worker.ts`) only in development builds (with no query string); production keeps the hashed `/assets/argon2.worker-*.js` allowlist only (SEC-004).
+- Recovery via a recovery key is now surfaced: use is recorded (`recovery-key-used`) and the Security screen shows a warning until a new recovery key is created and saved.
 - Header changes now use an optimistic IndexedDB guard, preventing a stale tab from overwriting a newer password or recovery header.
 - A whole-vault replacement now locks every open tab and reloads the new header instead of leaving old tabs unlocked.
 - Cross-tab locks now clear any pending clipboard secret immediately, matching the local lock path.
@@ -29,6 +31,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Declared `1.0.0-rc.2` production-ready for fully local/offline use by owner decision; no independent-audit or “audited” claim.
 - Auth screens now move focus to their heading when the screen title changes, matching in-app screens.
 - The entry delete confirmation uses the shared native dialog, with initial focus on “Keep it” and focus restored to the trigger on Escape; Edit/Duplicate/Delete stay behind the modal.
+- Entry delete and password-history restore confirmations now use the shared native dialog instead of `window.confirm` (UX-001).
+- Sync merges validate the incoming header before writing records and compare changes via canonical JSON; future header timestamps are clamped with a clock-skew flag, and future record timestamps are treated as conflicts (SYNC-001, SYNC-002).
 
 ### Added
 - Meta description and `robots.txt`, clearing the two local Lighthouse SEO findings without changing app behaviour.
@@ -46,11 +50,6 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Axe WCAG sweeps now cover Overview, Applications, Password Health, recovery confirmation, locked/unlock, and destructive/assisted dialogs in light/dark on desktop and phone.
 - Direct unit coverage for vault-load state clearing, plus a fake-clock browser test for toast timer replacement.
 - Basic Open Graph/Twitter metadata pointing to the existing same-origin app icon, with static tests for the tags; a dedicated 1200x630 card remains open.
-
-### Fixed
-- Permanent-delete browser test now asserts the confirmation dialog and exercises cancel and confirm paths instead of swallowing a failed assertion.
-- Automation-count browser test asserts the numeric flagged-account stat; its name no longer claims more than it proves.
-- Documentation corrected for M9–M33, category-preset scope, locally available fonts/contrast, current UI animation/dialog behavior, and automation limitations after removing the unused adapter scaffolding.
 
 ### Removed
 - Optional HIBP breach-check feature and its consent preference. The app has no external request capability; CSP `connect-src` is `'self'` only.
