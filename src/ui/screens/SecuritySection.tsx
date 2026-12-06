@@ -12,6 +12,7 @@ import { clearDeviceUnlock, DeviceUnlockError, enrollDeviceUnlock } from '../../
 import { idbDeviceUnlock, webauthnProvider } from '../../unlock/webauthn'
 import { session } from '../../vault/instance'
 import { idbRecordStorage, writeMeta } from '../../vault/storage'
+import { recordActivity } from '../../security/activityStore'
 import { Button, Field, Toggle } from '../components'
 import { useSessionState } from '../hooks'
 import { describeError } from '../messages'
@@ -127,11 +128,13 @@ function ChangePassword({ header, onDone }: { header: VaultHeader; onDone: (text
   const [current, setCurrent] = useState('')
   const choice = usePasswordChoice()
   const { busy, error, run } = useAction()
+  const state = useSessionState()
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!choice.valid || !current || busy) return
     void run(async () => {
       await session.replaceHeader(await changeMasterPassword(argon2Worker, header, current, choice.password), header)
+      if (state.status === 'unlocked') void recordActivity('password-changed', undefined, state.vaultKey, state.header.vaultId)
       choice.reset()
       onDone('Master password changed. If you sync, your other devices will ask for the new password after their next sync.')
     })
@@ -151,6 +154,7 @@ function ChangePassword({ header, onDone }: { header: VaultHeader; onDone: (text
 function NewRecoveryKey({ header, onPending, onDone }: { header: VaultHeader; onPending: (p: Pending) => void; onDone: (text: string) => void }) {
   const [current, setCurrent] = useState('')
   const { busy, error, run } = useAction()
+  const state = useSessionState()
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!current || busy) return
@@ -164,6 +168,7 @@ function NewRecoveryKey({ header, onPending, onDone }: { header: VaultHeader; on
         confirmLabel: 'Use this recovery key',
         commit: async () => {
           await session.replaceHeader(next.header, header) // only saved after the person confirmed they stored it
+          if (state.status === 'unlocked') void recordActivity('recovery-rotated', undefined, state.vaultKey, state.header.vaultId)
           onDone('New recovery key saved. The old one no longer works.')
         },
       })
@@ -184,6 +189,7 @@ function NewRecoveryKey({ header, onPending, onDone }: { header: VaultHeader; on
 function NewVaultKey({ header, onPending, onDone }: { header: VaultHeader; onPending: (p: Pending) => void; onDone: (text: string) => void }) {
   const [current, setCurrent] = useState('')
   const [understood, setUnderstood] = useState(false)
+  const state = useSessionState()
   const { busy, error, run } = useAction((e) =>
     e instanceof CryptoError && e.code === 'corrupt'
       ? 'Some saved items can’t be read, so VaultKey won’t make a new key (it would lose them). Restore from a backup first.'
@@ -217,6 +223,7 @@ function NewVaultKey({ header, onPending, onDone }: { header: VaultHeader; onPen
           const fresh = await idbRecordStorage.all()
           const records = await reencryptRecords(oldKey, header.vaultId, fresh, next.vaultKey, next.header.vaultId)
           await session.replaceVault({ header: next.header, vaultKey: next.vaultKey, records })
+          if (state.status === 'unlocked') void recordActivity('vault-key-rotated', undefined, state.vaultKey, state.header.vaultId)
           await clearDeviceUnlock(idbDeviceUnlock) // it was tied to the old key
           await forgetSyncFile().catch(() => undefined)
           await writeMeta('syncState', null).catch(() => undefined) // a new vault starts a new sync history
@@ -247,6 +254,7 @@ function NewVaultKey({ header, onPending, onDone }: { header: VaultHeader; onPen
 
 function DeviceUnlock({ header, available, on, onChange }: { header: VaultHeader; available: boolean; on: boolean; onChange: (on: boolean) => void }) {
   const [current, setCurrent] = useState('')
+  const state = useSessionState()
   const { busy, error, run } = useAction((e) => {
     if (e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'AbortError')) return 'Cancelled. Nothing was changed.'
     if (e instanceof DeviceUnlockError && e.code === 'unsupported') return 'This device or browser can’t do this. It needs passkey support.'
@@ -265,6 +273,7 @@ function DeviceUnlock({ header, available, on, onChange }: { header: VaultHeader
           onClick={() =>
             void run(async () => {
               await clearDeviceUnlock(idbDeviceUnlock)
+              if (state.status === 'unlocked') void recordActivity('device-unlock-disabled', undefined, state.vaultKey, state.header.vaultId)
               onChange(false)
             })
           }
@@ -295,6 +304,7 @@ function DeviceUnlock({ header, available, on, onChange }: { header: VaultHeader
         wipe(keyBytes)
       }
       setCurrent('')
+      if (state.status === 'unlocked') void recordActivity('device-unlock-enabled', undefined, state.vaultKey, state.header.vaultId)
       onChange(true)
     })
   }

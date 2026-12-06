@@ -112,8 +112,11 @@ export function BackupSection({ sync, onChanged, vaultKey, vaultId, autoBackupEn
     run('Merging backup…', async () => {
       if (!sync) return
       const text = await file.text()
-      await report(await sync.mergeText(text), { kind: 'file', text })
-      void recordActivity('backup-restored', file.name ? `Merged ${file.name}` : undefined, vaultKey, vaultId)
+      const outcome = await sync.mergeText(text)
+      await report(outcome, { kind: 'file', text })
+      if (outcome.status === 'merged') {
+        void recordActivity('backup-restored', file.name ? `Merged ${file.name}` : undefined, vaultKey, vaultId)
+      }
     })
 
   const chooseFile = () =>

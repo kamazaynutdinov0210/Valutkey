@@ -6,6 +6,7 @@ import { restoreFromText } from '../../sync/restore'
 import { idbSyncState } from '../../sync/target'
 import { session } from '../../vault/instance'
 import { idbRecordStorage } from '../../vault/storage'
+import { recordActivity } from '../../security/activityStore'
 import { Button, Field, Toggle } from '../components'
 import { describeError } from '../messages'
 
@@ -34,6 +35,8 @@ export function Restore({ onBack }: { onBack: () => void }) {
     try {
       await restoreFromText({ text, secret: useRecovery ? { recoveryKey } : { password }, argon2: argon2Worker, records: idbRecordStorage, state: idbSyncState, session })
       void requestPersistence()
+      const restored = session.getState()
+      if (restored.status === 'unlocked') void recordActivity('backup-restored', 'Restored from a backup file', restored.vaultKey, restored.header.vaultId)
     } catch (e) { setError(describeError(e)); setBusy(false); setPassword('') }
   }
 

@@ -5,6 +5,8 @@ import { EntryError, safeHttpUrl, type Entry } from '../../vault/entry'
 import { secretClipboard } from '../clipboard'
 import { Button, Card, Screen, StrengthMeter } from '../components'
 import type { VaultApi } from '../useVault'
+import { useSessionState } from '../hooks'
+import { recordActivity } from '../../security/activityStore'
 
 /**
  * Suggests a new password made with this entry's own settings. Nothing changes until the person
@@ -16,6 +18,7 @@ export function RotateView({ vault, entry, onDone, onCancel }: { vault: VaultApi
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const state = useSessionState()
   const link = safeHttpUrl(entry.url)
 
   const copy = async (text: string, what: string) => {
@@ -24,7 +27,7 @@ export function RotateView({ vault, entry, onDone, onCancel }: { vault: VaultApi
   }
   const save = async () => {
     setBusy(true); setError('')
-    try { await vault.rotate(entry.id, suggestion.value); onDone() }
+    try { await vault.rotate(entry.id, suggestion.value); if (state.status === 'unlocked') void recordActivity('rotation-confirmed', undefined, state.vaultKey, state.header.vaultId); onDone() }
     catch (e) { setError(e instanceof EntryError ? e.message : 'Couldn’t save. Please try again.'); setBusy(false) }
   }
 

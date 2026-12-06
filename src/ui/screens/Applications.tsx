@@ -6,6 +6,8 @@ import { effectiveRotationStatus, formatYMD } from '../../reminders/schedule'
 import { Button, Card, Screen, Skeleton, Toast, Toggle } from '../components'
 import { Dialog } from '../Dialog'
 import type { VaultApi } from '../useVault'
+import { useSessionState } from '../hooks'
+import { recordActivity } from '../../security/activityStore'
 
 interface Props { vault: VaultApi }
 
@@ -24,6 +26,7 @@ export function Applications({ vault }: Props) {
   const [changeTarget, setChangeTarget] = useState<Entry | null>(null)
   const [newPassword, setNewPassword] = useState('')
   const [confirm, setConfirm] = useState(false)
+  const state = useSessionState()
 
   const toastTimer = useRef<number | null>(null)
   useEffect(() => () => {
@@ -98,6 +101,7 @@ export function Applications({ vault }: Props) {
     setBusyId(changeTarget.id)
     try {
       await vault.rotate(changeTarget.id, newPassword, { method: 'manual' })
+      if (state.status === 'unlocked') void recordActivity('rotation-confirmed', undefined, state.vaultKey, state.header.vaultId)
       showToast('Password updated and recorded.')
       setChangeTarget(null)
       setNewPassword('')

@@ -47,7 +47,12 @@ function PasswordUnlock({ onForgot }: { onForgot: () => void }) {
   const unlockWithThisDevice = async () => {
     setBusy(true); setError('')
     try { await session.unlockWithKey(await unlockWithDevice({ provider: webauthnProvider, vaultId, store: idbDeviceUnlock })); recordUnlock(true) }
-    catch (e) { recordUnlock(false); setBusy(false); setError(deviceMessage(e) ?? '') }
+    catch (e) {
+      const msg = deviceMessage(e)
+      if (msg === null) { setBusy(false); return } // cancelled biometric: not a failure
+      recordUnlock(false)
+      setBusy(false); setError(msg ?? '')
+    }
   }
 
   const submit = async (event: FormEvent) => {
