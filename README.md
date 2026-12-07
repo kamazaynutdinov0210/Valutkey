@@ -69,7 +69,9 @@ then open http://localhost:4173.
 | `npm audit` | Full audit including dev/build tooling (currently 0 vulnerabilities) |
 
 ## Deploy
-VaultKey is static files. Build, then upload `dist/`.
+VaultKey is static files. Build, then upload `dist/`. The full guide is
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) (Cloudflare Pages); the release
+checklist is [docs/RELEASE.md](docs/RELEASE.md).
 
 ```powershell
 npm run build
@@ -91,7 +93,14 @@ npm run build
    ```
 4. **Pick a final address before anyone uses it.** Saved data and passkeys belong to the exact web address. Moving to a different domain starts from nothing; people would restore from a backup file.
 5. **Updating:** deploy the new build. People see "A new version of VaultKey is ready" and restart when they choose (this locks the vault). Never serve an old `sw.js` from a long-lived cache.
-6. After deploying, check the security headers (for example with securityheaders.com) and run Lighthouse audits on the live address.
+6. **Verify the live headers**, not just the build:
+   ```powershell
+   npm run check:headers -- --url https://your-domain.example
+   ```
+   It compares the deployed headers with the built `dist/_headers`, checks the
+   HTTPS redirect, and confirms `sw.js`/`index.html` are not cached. The same
+   check is available as **Actions → Live security headers**. Also record a
+   securityheaders.com / Mozilla Observatory grade and run Lighthouse.
 
 ## Project layout
 ```
@@ -112,6 +121,8 @@ docs/            architecture, threat model, QA checklist, automation limits, co
 - [Security policy](SECURITY.md): beta status, private disclosure and scope.
 - [Threat model](docs/THREAT_MODEL.md): assets, attackers, and verified mitigations.
 - [QA checklist](docs/QA_CHECKLIST.md): manual beta checklist and release sign-off.
+- [Deployment](docs/DEPLOYMENT.md): Cloudflare Pages setup, headers, caching, rollback.
+- [Release process](docs/RELEASE.md): gates, tagging, release notes and hotfixes.
 - [User guide](docs/USER_GUIDE.md): installing on phone and desktop, everyday use, backups, recovery.
 - [Architecture](docs/ARCHITECTURE.md): layers, key hierarchy, data model, encryption flow.
 - [Automation limitations](docs/AUTOMATION_LIMITATIONS.md): why automation flags are notes only and never change a provider password.

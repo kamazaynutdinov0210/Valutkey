@@ -29,13 +29,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Typed-password strength ratings now state when they are a lower bound: scoring is capped at the first 100 characters (full scoring of a 1024-character password takes about 10 seconds locally), so long passwords are no longer silently understated.
 - Danger buttons use AA-contrast solid colors in both themes, including hover; white-text buttons no longer rely on hover opacity.
 - Toast timers cancel any pending dismissal and clear on unmount, so a newer message cannot be hidden by an older timeout.
-- Declared `1.0.0-rc.2` production-ready for fully local/offline use by owner decision; no independent-audit or “audited” claim.
+- Declared `1.0.0-rc.2` a public **beta** (not independently audited) by owner decision; no “audited” claim.
 - Auth screens now move focus to their heading when the screen title changes, matching in-app screens.
 - The entry delete confirmation uses the shared native dialog, with initial focus on “Keep it” and focus restored to the trigger on Escape; Edit/Duplicate/Delete stay behind the modal.
 - Entry delete and password-history restore confirmations now use the shared native dialog instead of `window.confirm` (UX-001).
 - Sync merges validate the incoming header before writing records and compare changes via canonical JSON; future header timestamps are clamped with a clock-skew flag, and future record timestamps are treated as conflicts (SYNC-001, SYNC-002).
 
 ### Added
+- Security policy, threat model and manual QA checklist for the public beta (`SECURITY.md`, `docs/THREAT_MODEL.md`, `docs/QA_CHECKLIST.md`).
+- Deployment guide for Cloudflare Pages and a release checklist (`docs/DEPLOYMENT.md`, `docs/RELEASE.md`), plus a dependency upgrade plan with no upgrades applied (DEP-003).
+- Live security-header verification (`npm run check:headers -- --url …`), a CI guard for the generated `dist/_headers`, and a manual "Live security headers" workflow.
 - Meta description and `robots.txt`, clearing the two local Lighthouse SEO findings without changing app behaviour.
 - Documented local Lighthouse 13.6.0 results; deployed-site Lighthouse remains out of scope.
 - Added an E2E guard that fails on any external request during normal local use.
