@@ -3,7 +3,15 @@
 A private password manager and generator that runs in your browser as an installable app (PWA) on phone and desktop.
 Everything is encrypted on your device before it is saved. There is no account and no server: the host only delivers the app's files.
 
-**Status: VaultKey 1.0.0-rc.2 — production-ready for fully local/offline use.** Automated checks pass at this revision (335 unit tests in 41 files; 98 browser tests on desktop and 360 px phone). It has **not** had an independent security audit, and no “audited” claim is made. Review the documented limitations before relying on it for anything important.
+**Status: VaultKey 1.0.0-rc.2 — public beta, not independently audited.** Automated checks pass at this revision (372 unit tests in 41 files; 102 browser tests on desktop and 360 px phone). No "audited" claim is made. Do not store anything you cannot afford to lose or have exposed yet; review the documented limitations before relying on it for anything important.
+
+> **Beta notice**
+> - This is a beta release and it has **not** had an independent security audit. Tests and audits are not a substitute for one.
+> - **Recovery is yours alone:** if you lose **both** your master password and your recovery key, the vault **cannot** be recovered. There is no server-side reset.
+> - Some behavior needs real-device verification (passkeys/biometrics, iOS PWA, cloud-folder providers, background reminders). See [compatibility](docs/COMPATIBILITY.md) and the [QA checklist](docs/QA_CHECKLIST.md).
+> - Security policy and disclosure: [SECURITY.md](SECURITY.md). Threat model: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
+
+**Canonical production URL:** `<TO BE SET BY THE OWNER>` — storage and passkeys are bound to the exact origin, so this must be final before anyone stores data.
 
 ## Features
 - Password generator (8-128 characters, upper/lower/digits/symbols, no look-alikes, passphrases) with an exact strength meter. Uses `crypto.getRandomValues`.
@@ -13,6 +21,20 @@ Everything is encrypted on your device before it is saved. There is no account a
 - Master password (Argon2id), AES-256-GCM encryption, recovery key, change password, new recovery key, new vault key, optional unlock with fingerprint / face / device PIN.
 - Encrypted backup files, restore on a new device, sync through a file in your own cloud folder (Chrome and Edge on a computer), and opt-in scheduled backups to that file while the app is open, with a local-only status panel for the last backup, next backup, and last scheduled result.
 - Works offline. Installs on phone and desktop. Locks after inactivity and when closed. Light and dark mode. Built for WCAG 2.2 AA (verified via axe on desktop and 360 px phone, light and dark).
+
+## Supported browsers
+- **Chromium (Chrome/Edge)** on desktop and Android: full feature set, including folder/cloud-folder sync and scheduled backups on supported desktops.
+- **Firefox (modern)** and **Safari (macOS/iOS/iPadOS, modern)**: core vault, offline and install; manual backup/merge instead of folder sync.
+- **Passkeys / biometric unlock** depend on the platform authenticator and are expected to work only where WebAuthn PRF is supported.
+- Details and expected behavior: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+
+## Known limitations (beta)
+- **Not independently audited.** Do not rely on it yet for secrets you cannot afford to lose.
+- **No account recovery.** Losing both the master password and the recovery key means permanent data loss.
+- **Background reminders** depend on browser execution limits and may not fire when the app is closed or the device is asleep.
+- **Real-device QA pending** for passkeys/biometrics hardware, iOS PWA behavior, cloud-folder providers, and offline/background timing.
+- **Origin-bound:** data and passkeys belong to the exact web address; changing domains starts from nothing (restore from a backup file).
+- **No plaintext export:** backups and sync files are encrypted `.vaultkey` files; CSV is import-only.
 
 ## Quick start (Windows PowerShell, macOS, Linux)
 Requires Node.js 22.12+ (Vite 7 / Vitest 4). Run the commands one at a time. (Older Windows PowerShell does not understand `&&`.)
@@ -83,10 +105,13 @@ src/pwa/         install, updates, persistent storage, closed-app reminders
 src/ui/          screens and components
 src/sw.ts        service worker
 tests/unit/      Vitest      tests/e2e/   Playwright (+ axe accessibility)
-docs/            architecture, automation limits, compatibility, import/export, user guide, milestones, testing
+docs/            architecture, threat model, QA checklist, automation limits, compatibility, import/export, user guide, milestones, testing
 ```
 
 ## Documentation
+- [Security policy](SECURITY.md): beta status, private disclosure and scope.
+- [Threat model](docs/THREAT_MODEL.md): assets, attackers, and verified mitigations.
+- [QA checklist](docs/QA_CHECKLIST.md): manual beta checklist and release sign-off.
 - [User guide](docs/USER_GUIDE.md): installing on phone and desktop, everyday use, backups, recovery.
 - [Architecture](docs/ARCHITECTURE.md): layers, key hierarchy, data model, encryption flow.
 - [Automation limitations](docs/AUTOMATION_LIMITATIONS.md): why automation flags are notes only and never change a provider password.
