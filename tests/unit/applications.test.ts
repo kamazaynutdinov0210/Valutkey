@@ -45,12 +45,6 @@ describe('applications logic', () => {
     expect(groups.map((g) => g[0])).toEqual(['A'])
   })
 
-  it('filters automation on/off', () => {
-    const entries = [makeEntry({ application: 'A', automationEnabled: true }), makeEntry({ application: 'B', automationEnabled: false })]
-    expect(buildApplicationGroups(entries, 'auto-on', '', 'name').map((g) => g[0])).toEqual(['A'])
-    expect(buildApplicationGroups(entries, 'auto-off', '', 'name').map((g) => g[0])).toEqual(['B'])
-  })
-
   it('filters due and overdue', () => {
     const now = 1000000
     const entries = [makeEntry({ application: 'A', rotation: { every: 5, unit: 'day', lastRotatedAt: now } }), makeEntry({ application: 'B', rotation: { every: 1, unit: 'day', lastRotatedAt: now - 2 * 86400000 } }), makeEntry({ application: 'C', rotation: { every: 30, unit: 'day', lastRotatedAt: now } })]

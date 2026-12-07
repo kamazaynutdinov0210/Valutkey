@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useEffect, useMemo, useRef, useState } from 'react'
 import { safeHttpUrl } from '../../vault/entry'
 import type { Entry, EntryInput } from '../../vault/entry'
 import { buildApplicationGroups, isDueSoon, isOverdue, nextReminderEnabled } from '../../vault/applications'
@@ -11,7 +11,7 @@ import { recordActivity } from '../../security/activityStore'
 
 interface Props { vault: VaultApi }
 
-type Filter = 'all' | 'active' | 'archived' | 'due' | 'overdue' | 'favorites' | 'auto-on' | 'auto-off'
+type Filter = 'all' | 'active' | 'archived' | 'due' | 'overdue' | 'favorites'
 type Sort = 'name' | 'lastChange' | 'nextChange' | 'status'
 
 // helpers imported from ../../vault/applications
@@ -56,7 +56,6 @@ export function Applications({ vault }: Props) {
       due: accounts.filter((e) => isDueSoon(e)).length,
       overdue: accounts.filter((e) => isOverdue(e)).length,
       favorites: accounts.filter((e) => e.favorite).length,
-      autoOn: accounts.filter((e) => e.automationEnabled === true).length,
       archived: vault.entries.filter((e) => e.archivedAt !== undefined && e.deletedAt === undefined).length,
     }
   }, [vault.entries])
@@ -128,14 +127,13 @@ export function Applications({ vault }: Props) {
     <Screen title="Applications & Accounts">
       {toast && <Toast>{toast}</Toast>}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         <Card><div className="text-2xl font-bold">{stats.totalApps}</div><div className="text-sm">Applications</div></Card>
         <Card><div className="text-2xl font-bold">{stats.totalAccounts}</div><div className="text-sm">Accounts</div></Card>
         <Card><div className="text-2xl font-bold">{stats.due + stats.overdue}</div><div className="text-sm">Due/Overdue</div></Card>
-        <Card><div data-testid="automation-flag-count" className="text-2xl font-bold">{stats.autoOn}</div><div className="text-sm">Automation flagged</div></Card>
         <Card><div className="text-2xl font-bold">{stats.archived}</div><div className="text-sm">Archived</div></Card>
       </div>
-      <p className="text-xs text-[rgb(var(--vk-text-muted))]">Automation flags are notes on an account only. VaultKey never changes a password at a provider automatically.</p>
+      <p className="text-xs text-[rgb(var(--vk-text-muted))]">VaultKey never changes a password at a provider. Change passwords only after you confirm the new one on the website.</p>
 
       <div className="flex flex-wrap gap-2">
         <input
@@ -153,8 +151,6 @@ export function Applications({ vault }: Props) {
           <option value="due">Due soon</option>
           <option value="overdue">Overdue</option>
           <option value="favorites">Favorites</option>
-          <option value="auto-on">Automation flagged</option>
-          <option value="auto-off">Automation not flagged</option>
         </select>
         <select aria-label="Sort applications" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="min-h-11 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] px-3 text-base text-[rgb(var(--vk-text))]">
           <option value="name">Sort: Name</option>
@@ -197,7 +193,6 @@ export function Applications({ vault }: Props) {
                     return `Next change: ${formatYMD(status.due)}`
                   })()}
                   {e.lastPasswordChangeAt ? ` · Last: ${new Date(e.lastPasswordChangeAt).toLocaleDateString()}` : ''}
-                  {e.automationLastStatus ? ` · Automation: ${e.automationLastStatus}` : ''}
                   {e.snoozedUntil && e.snoozedUntil > Date.now() ? ` · Snoozed until ${new Date(e.snoozedUntil).toLocaleDateString()}` : ''}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

@@ -1,7 +1,7 @@
 import { effectiveRotationStatus, rotationStatus } from '../reminders/schedule'
 import type { Entry } from './entry'
 
-export type AppFilter = 'all' | 'active' | 'archived' | 'due' | 'overdue' | 'favorites' | 'auto-on' | 'auto-off'
+export type AppFilter = 'all' | 'active' | 'archived' | 'due' | 'overdue' | 'favorites'
 export type AppSort = 'name' | 'lastChange' | 'nextChange' | 'status'
 
 export function appName(e: Entry): string {
@@ -48,8 +48,6 @@ function matchesFilter(e: Entry, filter: AppFilter, now = Date.now()): boolean {
     case 'due': return isDueSoon(e, now)
     case 'overdue': return isOverdue(e, now)
     case 'favorites': return e.favorite === true
-    case 'auto-on': return e.automationEnabled === true
-    case 'auto-off': return e.automationEnabled !== true
     default: return true
   }
 }
