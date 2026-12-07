@@ -47,6 +47,8 @@ jobs:
         run: npm run audit:prod
       - name: Build
         run: npm run build
+      - name: Verify generated security headers
+        run: npm run check:headers:file
 
   # E2E runs on a single supported Node version (22); the e2e bundle is built
   # by playwright.config.ts webServer.command (no separate build:e2e step).

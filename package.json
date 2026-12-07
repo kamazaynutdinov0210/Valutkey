@@ -16,7 +16,9 @@
     "lint:actions": "node scripts/check-action-pins.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "audit:prod": "npm audit --omit=dev --audit-level=high"
+    "audit:prod": "npm audit --omit=dev --audit-level=high",
+    "check:headers": "node scripts/check-live-headers.mjs",
+    "check:headers:file": "node scripts/check-live-headers.mjs --file dist/_headers"
   },
   "dependencies": {
     "@scure/bip39": "^1.5.0",
