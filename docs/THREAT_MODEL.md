@@ -101,4 +101,5 @@ Explicitly **not** defended against: a device fully compromised by malware, mali
 - Crypto implementation: `src/crypto/`; tests in `tests/unit/` (crypto, recovery, wrap, rotate).
 - Headers: `security-headers.ts` → `dist/_headers` → E2E `tests/e2e/smoke.spec.ts`.
 - Recovery UX: `src/ui/screens/SecuritySection.tsx`, `src/ui/screens/Unlock.tsx`, E2E `tests/e2e/recovery-key-reuse.spec.ts`.
-- Deployment and post-deploy header checks: `docs/DEPLOYMENT.md` (created in Phase 4).
+- Deployment and post-deploy header checks: `docs/DEPLOYMENT.md`.
+- A read-only crypto review with residual risks: `docs/SELF_AUDIT.md`.

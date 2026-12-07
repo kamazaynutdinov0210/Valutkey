@@ -120,6 +120,7 @@ docs/            architecture, threat model, QA checklist, automation limits, co
 ## Documentation
 - [Security policy](SECURITY.md): beta status, private disclosure and scope.
 - [Threat model](docs/THREAT_MODEL.md): assets, attackers, and verified mitigations.
+- [Self-audit](docs/SELF_AUDIT.md): read-only crypto review and its residual risks.
 - [QA checklist](docs/QA_CHECKLIST.md): manual beta checklist and release sign-off.
 - [Deployment](docs/DEPLOYMENT.md): Cloudflare Pages setup, headers, caching, rollback.
 - [Release process](docs/RELEASE.md): gates, tagging, release notes and hotfixes.

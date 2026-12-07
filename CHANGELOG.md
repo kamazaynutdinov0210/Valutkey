@@ -39,6 +39,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Security policy, threat model and manual QA checklist for the public beta (`SECURITY.md`, `docs/THREAT_MODEL.md`, `docs/QA_CHECKLIST.md`).
 - Deployment guide for Cloudflare Pages and a release checklist (`docs/DEPLOYMENT.md`, `docs/RELEASE.md`), plus a dependency upgrade plan with no upgrades applied (DEP-003).
 - Live security-header verification (`npm run check:headers -- --url …`), a CI guard for the generated `dist/_headers`, and a manual "Live security headers" workflow.
+- A read-only cryptographic self-audit (`docs/SELF_AUDIT.md`) with its residual risks and post-beta recommendations; no crypto code was changed.
 - Meta description and `robots.txt`, clearing the two local Lighthouse SEO findings without changing app behaviour.
 - Documented local Lighthouse 13.6.0 results; deployed-site Lighthouse remains out of scope.
 - Added an E2E guard that fails on any external request during normal local use.
