@@ -25,6 +25,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Added documentation-hygiene guidance: docs and examples use placeholders only and must not contain real master passwords, recovery keys, backups, tokens, or private keys; the existing docs were checked and no real secrets were found.
 
 ### Changed
+- README and in-app copy now label the release as a **beta** and state that it is not independently audited, including the recovery warning (losing both password and recovery key = permanent data loss).
 - Typed-password strength ratings now state when they are a lower bound: scoring is capped at the first 100 characters (full scoring of a 1024-character password takes about 10 seconds locally), so long passwords are no longer silently understated.
 - Danger buttons use AA-contrast solid colors in both themes, including hover; white-text buttons no longer rely on hover opacity.
 - Toast timers cancel any pending dismissal and clear on unmount, so a newer message cannot be hidden by an older timeout.
@@ -42,7 +43,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Local backup status panel showing the last backup time, next automatic backup time, and last scheduled result/error without storing secrets.
 - Trusted Types trial behind a capability check: where supported, CSP requires script URLs to pass one narrow policy that allows only VaultKey's service worker and Argon2 worker; unsupported browsers are unchanged.
 - Local PWA checks that precache entries are same-origin static files and that offline navigation serves only the app document routes.
-- Applications automation filters and a flagged-account count; flags are metadata only and never change a password at a provider.
+- Applications notes and the assisted-change flow; flags are metadata only and never change a password at a provider (automation filters/counter removed, see below).
 - Both Applications modals use the shared native dialog with Escape close, initial focus and focus restoration; toasts and skeletons are shared components.
 - Large CSV previews are paged, with hidden selected rows counted so the import total cannot be understated.
 - Settings footer shows the build-time version from `package.json` instead of a hand-maintained string.
@@ -52,6 +53,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Basic Open Graph/Twitter metadata pointing to the existing same-origin app icon, with static tests for the tags; a dedicated 1200x630 card remains open.
 
 ### Removed
+- Applications automation filters and the flagged-account counter from the UI (APP-003); automation flags remain notes-only metadata and the assisted-change flow keeps the old password until the person confirms. Vault fields are left readable (ignored by the UI), so the vault format is unchanged.
 - Optional HIBP breach-check feature and its consent preference. The app has no external request capability; CSP `connect-src` is `'self'` only.
 - Unused automation adapter/registry scaffolding and the unused crypto barrel; the CSP test fixture now imports concrete crypto modules.
 - Unused category preset constants that implied a picker the UI does not provide. Free-form categories remain supported and the dashboard's legacy secure-note count is unchanged.
