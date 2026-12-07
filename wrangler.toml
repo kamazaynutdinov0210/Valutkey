@@ -1,0 +1,6 @@
+# Cloudflare Pages configuration.
+# Static site only: VaultKey has no backend and no Pages Functions.
+# Build with `npm run build`; the site is the contents of `dist/`.
+name = "vaultkey"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-07"
