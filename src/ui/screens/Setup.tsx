@@ -32,6 +32,10 @@ export function Setup() {
   return (
     <AuthLayout title="Welcome to VaultKey" subtitle="Create your local, encrypted vault. No account or server is required.">
       <form onSubmit={create} className="flex flex-col gap-4 transition-opacity duration-200 motion-reduce:transition-none">
+        <div className="rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-3">
+          <p className="text-sm font-medium text-[rgb(var(--vk-text))]">Beta, not independently audited</p>
+          <p className="mt-1 text-sm text-[rgb(var(--vk-text-muted))]">Don’t store anything you can’t afford to lose yet. If you lose both your master password and your recovery key, this vault cannot be recovered.</p>
+        </div>
         <p className="text-sm text-[rgb(var(--vk-text-muted))]">Choose one master password. It unlocks everything, so make it strong and don’t reuse it. Your passwords are locked on this device.</p>
         <PasswordChoice choice={choice} />
         {error && <p role="alert" className="font-medium text-red-800 dark:text-red-300">{error}</p>}

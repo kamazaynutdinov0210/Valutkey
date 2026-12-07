@@ -87,7 +87,7 @@ export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, b
       <DataSection />
 
       <p className="text-sm text-[rgb(var(--vk-text-muted))]">
-        VaultKey {__VAULTKEY_VERSION__} (release candidate). Everything stays on this device and is locked with your master password. VaultKey also locks when you close it.
+        VaultKey {__VAULTKEY_VERSION__} — Beta, not independently audited. Everything stays on this device and is locked with your master password. VaultKey also locks when you close it. If you lose both your master password and your recovery key, the vault cannot be recovered.
       </p>
     </Screen>
   )
