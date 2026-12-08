@@ -87,6 +87,7 @@ For each provider: Dropbox [ ], OneDrive [ ], iCloud Drive [ ], Google Drive [ ]
 - [ ] No sensitive values in the console or network panel.
 - [ ] No outgoing requests other than same-origin (devtools → Network).
 - [ ] Clipboard: copied secrets clear after 30 s.
+- [ ] Erase in another tab on the same origin: this tab locks immediately and shows the erased message.
 - [ ] Screenshots / app switcher on mobile: note whether contents are exposed.
 
 ## 9. Accessibility and UX
@@ -97,7 +98,27 @@ For each provider: Dropbox [ ], OneDrive [ ], iCloud Drive [ ], Google Drive [ ]
 - [ ] Error messages are understandable to a non-technical user.
 - [ ] Automated axe sweep (WCAG 2.2 A/AA, light/dark, desktop/phone) is green: `npx playwright test tests/e2e/a11y.spec.ts`.
 
-## 10. Production deployment checks
+## 10. Erase this device
+Run this on a **real iPhone** and a **real Android phone**, plus one desktop. Use fake data and a throwaway vault.
+- [ ] Settings → **Erase all data on this device** opens an in-page dialog (no browser `alert`/`confirm`/`prompt`).
+- [ ] Focus starts on **Cancel**; the destructive button is disabled until `ERASE` is typed exactly.
+- [ ] The dialog says what is removed and what is not (backups, cloud copies, passkeys, copied data, browser history).
+- [ ] **Save a backup first** downloads an encrypted file; the stale-backup warning appears when no recent backup is recorded.
+- [ ] Cancel or a wrong word (e.g. `erase`) leaves the vault and its entries intact; reload still shows them.
+- [ ] After the recent-unlock window (or a long-idle tab), the unlocked path asks for the master password again before erasing.
+- [ ] Locked: **Forgot everything? Erase this device and start over** requires the no-backup checkbox **and** `ERASE`.
+- [ ] Confirm erase: the screen reports progress, then shows the first-run setup with the honest "what was/was not erased" banner.
+- [ ] In devtools → Application: `indexedDB.databases()` no longer lists `vaultkey`; `localStorage` has no vault/preferences (only the completion marker); `sessionStorage` is empty; Cache Storage is empty; no service-worker registration remains.
+- [ ] Reload after the erase (needs network the first time): the app loads normally, re-registers the worker and can be installed again.
+- [ ] Restore the pre-erase backup: the entries and passwords come back.
+- [ ] Erase while a **second tab/device** is open on the same origin: the other tab locks and shows "This device's vault was erased in another tab".
+- [ ] Interrupt an erase (close the tab or force a failure): on the next load the app finishes the erase before showing anything, or states clearly that it did not finish and offers **Try again**.
+- [ ] Offline erase attempt: record the result honestly; no false success.
+- [ ] Cloud-folder backup: erase, then restore the file from the cloud folder; confirm the old file is **not** deleted by the app.
+- [ ] Device passkey (Face ID / Touch ID / Windows Hello / Android biometrics) is still listed in the OS/authenticator after erasing; delete it there manually and confirm VaultKey no longer offers it.
+- [ ] No leftover URL, history entry or cached page references a vault after the erase.
+
+## 11. Production deployment checks
 - [ ] HTTPS only; HTTP redirects; HSTS present.
 - [ ] securityheaders.com or Mozilla Observatory: record the grade `____`.
 - [ ] CSP in production equals the tested CSP (`dist/_headers`); no console CSP violations.

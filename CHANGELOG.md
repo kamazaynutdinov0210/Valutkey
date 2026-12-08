@@ -3,6 +3,30 @@
 All notable changes to VaultKey are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] — erase and storage persistence
+
+### Added
+- **Erase all data on this device** in Settings, and **Forgot everything? Erase this device and start over** on the lock screen. Both use an in-page dialog (no `alert`/`confirm`/`prompt`), explain what is and is not removed, offer **Save a backup first** where possible, warn about a stale backup, and require typing `ERASE`. The lock-screen path also requires a no-backup checkbox; the unlocked path asks for the master password again after a two-minute recent-unlock window.
+- Resumable erase: a non-secret `vk.eraseInProgress` marker makes the next load finish the erase before showing vault state. The sequence locks first, clears the clipboard countdown and both web storages, deletes the whole `vaultkey` IndexedDB database (or clears its stores where database deletion is unavailable), clears Cache Storage, unregisters service workers and periodic sync, then reads everything back before reporting success. Failures keep the marker, show what failed, and offer **Try again** plus manual site-data instructions.
+- Cross-tab erase notice: other open tabs lock immediately and show "This device's vault was erased in another tab" through the existing `BroadcastChannel`.
+- Honest first-run banner after an erase, listing what was and was not removed.
+- Persistent-storage request after setup, restore or the first backup (`navigator.storage.persist()`), recorded in `vk.persistence`; Settings shows the real state and, when `navigator.storage.estimate()` is available, usage/quota with a near-quota warning. The stale-backup warning is stronger when persistence was not granted.
+- `docs/STORAGE_INVENTORY.md`: every IndexedDB store/key, `localStorage` key, Cache Storage entry, service worker, handle, passkey reference and clipboard surface, plus what an erase cannot remove. It states explicitly that a silent storage eviction cannot be detected.
+- iPhone/iPad guidance (Home Screen, open regularly, keep a backup; Safari **may** clear data) in setup, Help and the user guide.
+- Help and user-guide sections for erasing a device, passkey removal by platform, storage persistence/eviction and silent disappearance.
+- Unit tests for the erase marker, resume sequencing, verification, recent-unlock window and persistence/estimate wording; E2E coverage for the unlocked and lock-screen paths, wrong word/Cancel, post-erase storage enumeration, old-export re-import, fault injection with retry, reload-mid-erase, two-tab notification and re-authentication.
+- `scripts/check-erase-hook-absent.mjs`, which fails if the Playwright-only erase fault hook appears in a normal production build.
+
+### Changed
+- `DataSection` in Settings now reports persistent-storage state honestly instead of promising that the browser will not clear data; it also shows storage usage when the browser exposes an estimate.
+- Backup settings show the stronger stale-backup warning when the browser has not granted persistence and no recent backup is recorded.
+- The erase flow reuses the existing storage layer; `session.ts`, crypto primitives, the vault file format and the key hierarchy are unchanged.
+- The service worker is unregistered during an erase and registered again on the next normal load. The first reload after an erase needs a network connection; the app remains installable.
+
+### Security
+- No CSP, Trusted Types, crypto, vault-format or key-hierarchy change. The E2E fault hook is compiled only in `vite build --mode e2e` and is absent from the production bundle.
+- Documentation now states that erase and verification cover only this origin/browser profile: backups, cloud copies, OS/authenticator passkeys, copied data, browser history, memory and other devices survive.
+
 ## [1.0.0-beta.1] — 2026-12-08
 
 ### Added (beta polish)

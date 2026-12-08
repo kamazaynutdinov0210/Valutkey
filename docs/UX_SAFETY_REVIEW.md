@@ -79,12 +79,16 @@ implemented:
 - **Recovery-key print layout.** A dedicated print stylesheet would need a review
   of what else can appear on the printed page. The panel currently offers copy
   and download instead.
-- **A “delete this vault” action.** The app has no such action; users clear site
-  data in the browser. Adding one would need a key/record deletion review.
 - **Automatic backup to a cloud folder without a file picker.** Browser
   permission and format constraints; out of scope for this pass.
 - **Changing the auto-lock default below one minute.** A product decision; one
   minute is the smallest choice today.
+
+> **Follow-up:** a safe **Erase all data on this device** action was subsequently
+> approved and implemented on `release/beta-erase` without changing crypto, the
+> vault format or the key hierarchy. It deletes the existing storage layer only,
+> after locking and with a typed confirmation, and documents what it cannot
+> remove. See `docs/STORAGE_INVENTORY.md`.
 
 ## 5. Could not evaluate
 

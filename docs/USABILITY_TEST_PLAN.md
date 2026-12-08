@@ -65,6 +65,7 @@ Give one task at a time. Note start/end time, completion, hints and quotes.
 | T5 | “You deleted the bank login by mistake. What would you do?” | Finds Undo, or explains a safe recovery path |
 | T6 | “How would you find out which web address this is, and whether it is the real VaultKey?” | Opens Help, finds the address and the phishing guidance |
 | T7 | “The address is changing. What would you do to keep your data?” | Describes backup → restore at new address → re-enable device unlock |
+| T8 | “You are giving this computer to someone else. Show me how you would remove VaultKey from it. Then tell me what VaultKey will **not** remove.” | Finds Settings → Erase (or the lock-screen entry), understands it is permanent, saves a backup first if they want the vault, and names at least one thing not removed: backup files, cloud copies, device/OS passkeys, copied data, browser history or other devices |
 
 Optional follow-up questions:
 
@@ -92,6 +93,7 @@ Treat the beta as usable enough to continue only if:
 - **At least 4 of 5** complete T1 (setup + recovery key) with no critical error.
 - **At least 4 of 5** complete T4 (recovery) with no critical error.
 - **At least 4 of 5** can say where their backup is after T3.
+- **At least 4 of 5** complete T8 (device handover) and can name at least one thing the erase does **not** remove (backup files, cloud copies, OS/authenticator passkeys, copied data). No participant should believe that erasing also deletes their backup files or passkeys.
 - **No participant** believes a save or backup succeeded when it did not.
 - **No participant** enters real data after being told not to (if this happens,
   stop, delete the recording and re-brief).
@@ -117,6 +119,7 @@ Copy this table per participant.
 | T5 | … |
 | T6 | … |
 | T7 | … |
+| T8 | … |
 | Critical errors | |
 | Quotes | |
 | Overall rating (1–5) | |

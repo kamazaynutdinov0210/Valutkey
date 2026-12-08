@@ -18,7 +18,7 @@ label = **"Beta, not independently audited"**.
 - `main` is deployable at all times.
 - Work happens on branches (`feat/…`, `fix/…`, `docs/…`) and lands on `main`
   through a pull request.
-- `release/beta-polish` is the current release branch; it merges to `main` once
+- `release/beta-erase` is the current release branch; it merges to `main` once
   the gates below pass.
 - **Never force-push** shared branches and never rewrite published history.
 - Never commit secrets. The app needs none at runtime.
@@ -44,8 +44,8 @@ Expected at this revision:
 
 | Gate | Expected |
 |---|---|
-| `npm test` | 375 passing, 41 files |
-| `npx playwright test` | 110 passing (desktop + 360 px phone) |
+| `npm test` | 406 passing, 46 files |
+| `npx playwright test` | 124 passing (desktop + 360 px phone) |
 | `npm audit` / `audit:prod` | 0 vulnerabilities |
 | `check:headers:file` | all checks pass |
 

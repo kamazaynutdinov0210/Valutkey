@@ -1,6 +1,6 @@
 # VaultKey Threat Model
 
-> Status: **verified against the implementation** on the `release/beta-polish` branch (VaultKey `1.0.0-beta.1`, public beta). The crypto, vault format and key hierarchy are unchanged from the reviewed `release/beta-prep` revision. Every row below was checked against the code and the automated tests. Anything that could not be confirmed is marked PARTIAL or NOT IMPLEMENTED rather than assumed. This is a self-review, **not** an independent audit.
+> Status: **verified against the implementation** on the `release/beta-erase` branch (VaultKey `1.0.0-beta.1`, public beta). The crypto, vault format and key hierarchy are unchanged from the reviewed `release/beta-polish` revision. Every row below was checked against the code and the automated tests. Anything that could not be confirmed is marked PARTIAL or NOT IMPLEMENTED rather than assumed. This is a self-review, **not** an independent audit.
 
 ## 1. What is being protected
 
@@ -50,6 +50,9 @@ Explicitly **not** defended against: a device fully compromised by malware, mali
 | T12 | Service worker serves stale or malicious cached code | Update banner; restart installs the new worker and locks the vault; cache contents are same-origin static files | **VERIFIED (static)**: `src/pwa/updates.ts`, `src/sw.ts`; E2E `tests/e2e/pwa-update.spec.ts` (reload keeps vault usable), `offline.spec.ts` (precache/routes). Live new-version→banner→restart E2E needs a staging build. | Users on old versions |
 | T13 | Phishing clone of the app | Help always shows the exact address you are on and explains that a copy at another address cannot read your vault but can try to steal your master password | **PARTIAL (beta)**: the origin shown in Help is derived at runtime (no hard-coded final domain to compare against yet); guidance is in Help, `docs/DOMAIN_MIGRATION.md` and the user guide. | Users cannot fully distinguish a clone until a canonical domain exists |
 | T14 | Local attacker on an unlocked device | Auto-lock after inactivity (default 5 min; choices 1/2/5/10/15), lock on tab hide/return and on `pagehide`; no "never" option | **VERIFIED**: `src/ui/prefs.ts:5-29`, `src/ui/shell/Shell.tsx:161-178`, `src/vault/idleLock.ts`; E2E `vault-flow.spec.ts` ("locks by itself after the inactivity time") | Unlocked session is fully exposed |
+| T15 | "Erase" gives a false sense of removal while copies survive | The erase dialog lists what is and is not removed; it offers a backup first and requires typing `ERASE`; the lock-screen path adds a no-backup checkbox; `docs/STORAGE_INVENTORY.md` and Help name backups, cloud folders, copied data, browser history and OS/authenticator passkeys as out of reach | **VERIFIED (UI + unit/E2E)**: `src/ui/erase/EraseDialog.tsx`; `tests/e2e/erase.spec.ts` (enumeration, old export still restores, two-tab); marker/verification unit tests | A user who ignores the text can still expect too much |
+| T16 | Browser evicts the vault while the app is closed, and the loss is undetected | The app calls `navigator.storage.persist()` after setup/restore/first backup, records the answer, shows it honestly in Settings, and strengthens the stale-backup warning when persistence was not granted; docs state that silent disappearance cannot be detected | **PARTIAL**: `src/pwa/persistence.ts`, `src/pwa/persist.ts`, `tests/unit/persistence.test.ts`; real eviction cannot be forced reliably in CI and is not simulated end-to-end | Data can still be evicted; only a backup restores it |
+| T17 | Erase interrupted, or two tabs race each other | A non-secret `vk.eraseInProgress` marker is written before any destructive step; load resumes the erase before showing vault state; deletes are verified by reading storage back; success is shown only after verification; Web Locks (where available) and the existing `BroadcastChannel` serialise tabs and tell other tabs to lock | **VERIFIED**: `src/erase/engine.ts`, `src/erase/marker.ts`, `src/erase/verify.ts`, `src/vault/storage.ts` (`eraseVaultStorage`); unit tests `erase-engine`/`erase-marker`/`erase-verify`; E2E fault-injection, reload-resume and two-tab cases | A tab that never receives the message is corrected on its next load by the empty shared storage |
 
 ## 5. Security properties claimed
 
@@ -64,6 +67,9 @@ Explicitly **not** defended against: a device fully compromised by malware, mali
 - No guaranteed rollback detection on a device that has never seen a newer revision (T3).
 - No guaranteed background reminder delivery.
 - No recovery if both password and recovery key are lost.
+- No guaranteed removal outside this browser profile: backups, cloud copies, other devices, OS/authenticator passkeys, copied text and browser history survive an erase.
+- No detection of a silent storage eviction, and no guarantee that persistent storage will be granted.
+- No guarantee that erased bytes are unrecoverable at the filesystem/SSD level; browser storage deletion is logical, not a secure hardware wipe.
 
 ## 7. Open questions — answered from the code
 

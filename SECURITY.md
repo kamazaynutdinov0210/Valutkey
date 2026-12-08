@@ -63,6 +63,10 @@ Good-faith research that follows this policy, avoids harming other people's data
 - Losing **both** the password and the recovery key means the vault **cannot be recovered**. There is no server-side reset.
 - Browser JavaScript cannot reliably wipe secrets from memory; the app drops references and clears the clipboard on lock, but the browser may retain copies in memory or swap.
 - A device that has never seen a newer sync file may not detect an older-but-authentic one (rollback is limited without a trusted clock or server).
+- **Erase all data on this device** removes this origin's storage (IndexedDB, `localStorage`, `sessionStorage`, Cache Storage, service workers) in this browser profile. It cannot remove downloaded or cloud-synced backup files, passkeys held by the operating system/authenticator, copies in other apps, browser history/downloads, or data in another browser/device. See [docs/STORAGE_INVENTORY.md](docs/STORAGE_INVENTORY.md).
+- Erase verification covers only what the browser exposes. It cannot verify memory, swap, crash dumps, OS passkeys or files outside the origin.
+- Persistent storage (`navigator.storage.persist()`) is a request, not a guarantee. The app cannot detect a silent eviction: a vault that disappears while closed looks like a first run. Only an encrypted backup can restore it.
+- After an erase the service worker is unregistered and caches are deleted on purpose. The first reload needs a network connection; the app re-registers the worker and remains installable.
 - The current beta address may change. Storage and passkeys are bound to the exact origin, so a move means restoring from a backup. See [docs/DOMAIN_MIGRATION.md](docs/DOMAIN_MIGRATION.md).
 - Security depends on the integrity of the served application code; always use the official, HTTPS-only deployment and check the address before typing your master password.
 

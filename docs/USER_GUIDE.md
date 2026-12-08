@@ -71,6 +71,22 @@ Under it, **Check a password you already use** rates one you type (it is not sav
 ### Locking
 VaultKey locks by itself after a few minutes of no use (change this in Settings) and when you close it. Use **Lock** in the navigation, or **Lock now** in Settings, to lock immediately.
 
+### Erase this device
+If you want to remove VaultKey from this browser completely:
+
+- **Unlocked:** Settings → **Erase all data on this device**.
+- **Locked:** **Forgot everything? Erase this device and start over**.
+
+Both are permanent and ask you to type **ERASE**. The lock-screen path also asks you to confirm you have no backup you still need. If the tab has been unlocked for more than two minutes, the unlocked path asks for your master password again. A backup offer appears first.
+
+It removes the encrypted vault, its settings, backup dates, the app cache and the offline worker from this browser. It does **not** remove backup files, copies in cloud folders or anywhere else, passkeys kept by your operating system or password manager, or anything you copied into another app. If you might want the vault back, save a backup first.
+
+The first reload after erasing needs a network connection because the offline worker was removed; VaultKey registers it again and stays installable. If the erase is interrupted (for example the tab closes), VaultKey finishes it the next time it opens. If another tab is open, it locks and says the vault was erased in another tab.
+
+**Passkeys:** VaultKey deletes its stored reference only. Delete the passkey itself in your device settings if you want it gone: iPhone/iPad **Settings → Passwords**; Android **Google Password Manager** or Chrome; Windows **Settings → Accounts → Passkeys**; macOS **System Settings → Passwords**. Labels vary by version.
+
+If the erase cannot finish, the screen says so, offers **Try again**, and explains how to clear this site's data in your browser settings. VaultKey never claims success unless it has read the storage back and found it empty.
+
 ### Help, and which address you are on
 The **?** button is on every screen, including setup and the lock screen. It explains the three things to understand, how backups and recovery work, the known limitations, and **The address you are using**. Check that address before typing your master password: a copy of the app at a different address cannot read your vault, but it can try to trick you into typing your password there.
 
@@ -93,6 +109,14 @@ Tap **Save a backup file**. Put the file somewhere you trust, such as your cloud
 - After choosing a sync file, turn on **Automatically back up to this file** and pick 6, 12, 24, or 72 hours.
 - VaultKey writes an encrypted snapshot to that same file while the app is open and unlocked. It never prompts, never sends data over the network, and cannot run after the app closes. Keep occasional manual backup files too.
 - **Backup status** shows the last backup time, the next automatic backup time, and the last scheduled result. That status stays on this device and never contains passwords or file contents.
+
+### Browser storage, eviction and persistence
+VaultKey lives in this browser's storage. The browser may clear it when the device is low on space or after the app has not been opened for a long time.
+
+- After setup, a restore or the first backup, VaultKey asks the browser for **persistent storage**. Settings shows whether it was granted. Persistent storage makes clearing **less likely**, not impossible.
+- If it was not granted, Settings and the backup screen show a stronger warning when no recent backup is recorded. Save a backup.
+- **Silent disappearance cannot be detected.** If the vault is gone when VaultKey opens, it looks exactly like a first run. An encrypted backup is the only way back.
+- **iPhone and iPad:** add VaultKey to the Home Screen, open it regularly, and keep an up-to-date backup. Safari may clear data for web apps you do not use; there is no published fixed schedule to rely on.
 
 ## Security (Settings → Security)
 - **Change master password.** Your passwords are not re-encrypted. Your other devices ask for the new one after they next sync.
@@ -122,7 +146,8 @@ There are no accounts, no analytics and no third-party requests. Your vault stay
 | I forgot my master password | On the lock screen tap **I forgot my password**, enter your recovery key, and choose a new master password. |
 | I lost the recovery key but I am still signed in | Settings → Security → **Make a new recovery key**. |
 | I forgot the master password **and** lost the recovery key | Your passwords cannot be recovered. That is the price of nobody else being able to read them. Restore an older backup only works with the password it had. |
-| My data disappeared | Browsers can clear site data. Restore from your latest backup (first screen: **I already have a backup file**). |
+| My data disappeared | Browsers can clear site data, and VaultKey cannot detect that it happened. Restore from your latest backup (first screen: **I already have a backup file**). |
+| I want to remove VaultKey from this device | Settings → **Erase all data on this device**, or the lock screen → **Forgot everything? Erase this device and start over**. Backups and device passkeys are not removed. |
 | A file is "damaged or has been changed" | VaultKey refuses it on purpose. Use another copy. |
 | It says a copy is older than one it has seen | A cloud service may have restored an old version. Merging it will not remove anything newer. Choose **Merge anyway** only if you trust the source. |
 | Notifications do not appear | Allow notifications for VaultKey in your browser or phone settings. Closed-app reminders only work in some installed apps (Chrome/Edge). |
