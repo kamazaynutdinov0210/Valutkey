@@ -7,6 +7,8 @@ import { chooseSyncFile, folderSyncSupported, forgetSyncFile, openSyncTarget, sy
 import { recordActivity } from '../../security/activityStore'
 import { Button, Card, Toggle } from '../components'
 import { saveTextFile } from '../download'
+import { ensurePersistenceRequested, persistenceState } from '../../pwa/persist'
+import { describePersistence, readPersistenceRecord } from '../../pwa/persistence'
 import { AUTO_BACKUP_INTERVALS, setAutoBackupEnabled, setAutoBackupIntervalHours } from '../prefs'
 import { describeError } from '../messages'
 
@@ -40,8 +42,10 @@ export function BackupSection({ sync, onChanged, vaultKey, vaultId, autoBackupEn
   const [busy, setBusy] = useState('')
   const [older, setOlder] = useState<Retry | null>(null)
   const [fileName, setFileName] = useState<string | null>(null)
+  const [persisted, setPersisted] = useState<boolean | null>(null)
   const [now, setNow] = useState(Date.now)
   const canFolderSync = folderSyncSupported()
+  const persistenceAdvice = describePersistence(persisted, readPersistenceRecord(), lastBackupAt, now)
   const isBusy = busy !== ''
   const statusText = formatBackupStatus(
     { enabled: autoBackupEnabled, now, lastBackupAt, intervalHours: autoBackupHours, lastAutoBackup: autoBackupRun },
@@ -50,6 +54,7 @@ export function BackupSection({ sync, onChanged, vaultKey, vaultId, autoBackupEn
 
   useEffect(() => {
     if (canFolderSync) void syncFileName().then(setFileName)
+    void persistenceState().then(setPersisted)
   }, [canFolderSync])
 
   useEffect(() => {
@@ -105,6 +110,7 @@ export function BackupSection({ sync, onChanged, vaultKey, vaultId, autoBackupEn
       saveTextFile(`vaultkey-backup-${todayKey()}.vaultkey`, await sync.exportFile())
       onBackupRecorded()
       void recordActivity('backup-created', undefined, vaultKey, vaultId)
+      void ensurePersistenceRequested().then(() => persistenceState().then(setPersisted))
       setMessage('Backup saved. Keep it somewhere private: anyone who gets it can try to guess your master password.')
     })
 
@@ -160,6 +166,11 @@ export function BackupSection({ sync, onChanged, vaultKey, vaultId, autoBackupEn
         A backup file holds your passwords locked with your master password and recovery key. Keep copies somewhere you trust, such as a cloud drive. Anyone who
         gets the file can try to guess your master password, so keep it private.
       </p>
+      {persistenceAdvice.strongBackupWarning && (
+        <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+          This browser has not promised to keep VaultKey’s data, and no recent backup is recorded here. Save a backup now.
+        </p>
+      )}
       <div className="rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-3 text-sm text-[rgb(var(--vk-text))]" role="note">
         <p className="font-medium">Reliability tips</p>
         <ul className="mt-1 list-disc space-y-1 pl-5">

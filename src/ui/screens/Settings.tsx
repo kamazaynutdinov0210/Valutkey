@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { isTemporaryAddress } from '../../config'
 import type { VaultApi } from '../useVault'
 import { Button, Screen } from '../components'
+import { EraseSection } from '../erase/EraseSection'
 import { lockVault } from '../lock'
 import { AUTO_LOCK_CHOICES, getTheme, setAutoLockMinutes, setTheme, type ThemePref } from '../prefs'
 import type { SyncService } from '../../sync/service'
@@ -85,7 +86,8 @@ export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, b
 <PrivacySection />
       <ReminderSection background={background} onBackgroundChange={onBackgroundChange} />
       <InstallSection />
-      <DataSection />
+      <DataSection lastBackupAt={lastBackupAt} />
+      <EraseSection sync={sync} vaultKey={vaultKey} vaultId={vaultId} lastBackupAt={lastBackupAt} onBackupRecorded={onBackupRecorded} />
 
       <p className="text-sm text-[rgb(var(--vk-text-muted))]">
         VaultKey {__VAULTKEY_VERSION__} — Beta, not independently audited. Everything stays on this device and is locked with your master password. VaultKey also locks when you close it. If you lose both your master password and your recovery key, the vault cannot be recovered.

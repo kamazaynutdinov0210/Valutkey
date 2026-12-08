@@ -103,6 +103,38 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
           <p className="text-sm text-[rgb(var(--vk-text-muted))]">Full guide: <a className="underline underline-offset-2" href={docs('docs/USER_GUIDE.md')} target="_blank" rel="noopener noreferrer">User guide</a>.</p>
         </Section>
 
+        <Section title="Erase this device">
+          <p className="text-sm">
+            Unlocked: <strong>Settings → Erase all data on this device</strong>. Locked: <strong>Forgot everything? Erase this device and start over</strong>.
+            Both ask you to type <strong>ERASE</strong>; the unlocked path asks for your master password again if the tab has been unlocked for a while.
+          </p>
+          <p className="text-sm">It removes the encrypted vault, its settings, backup dates, the app cache and the offline worker from this browser. It cannot be undone.</p>
+          <p className="text-sm">
+            It does <strong>not</strong> remove backup files, copies in cloud folders or anywhere else, passkeys kept by your operating system or password manager, or anything you already copied into another app. Save an encrypted backup
+            first if you may want the vault back.
+          </p>
+          <p className="text-sm text-[rgb(var(--vk-text-muted))]">
+            Passkeys live outside the browser. Delete them yourself if you want them gone: iPhone/iPad <strong>Settings → Passwords</strong>; Android <strong>Google Password Manager</strong> or Chrome; Windows <strong>Settings
+            → Accounts → Passkeys</strong>; macOS <strong>System Settings → Passwords</strong>. Labels vary by version.
+          </p>
+          <p className="text-sm text-[rgb(var(--vk-text-muted))]">
+            The first reload after erasing needs a network connection because the offline worker was removed. VaultKey registers it again and remains installable.
+          </p>
+        </Section>
+
+        <Section title="If your data disappears">
+          <p className="text-sm">
+            The browser may clear VaultKey’s saved data when the device is low on space or after the app has not been opened for a long time. VaultKey asks the browser for persistent storage after setup or a backup, but that is a request, not a
+            guarantee.
+          </p>
+          <p className="text-sm">
+            VaultKey <strong>cannot detect</strong> a silent eviction: if the vault is gone when the app opens, it looks the same as a first run. An encrypted backup is the only way back.
+          </p>
+          <p className="text-sm text-[rgb(var(--vk-text-muted))]">
+            On iPhone and iPad, add VaultKey to the Home Screen, open it regularly, and keep an up-to-date backup. Safari may clear data for web apps you do not use; it does not follow a published fixed schedule.
+          </p>
+        </Section>
+
         {isTemporaryAddress && (
           <Section title="Moving to a new address">
             <p className="text-sm">Browser storage and passkeys are tied to the exact address. When VaultKey moves to its final domain, do this on every device:</p>
@@ -122,6 +154,7 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
             <li>Not independently audited. Passing tests are not a security audit.</li>
             <li>Losing both the master password and the recovery key means permanent data loss.</li>
             <li>Browser JavaScript cannot guarantee that secrets are wiped from memory.</li>
+            <li>The app cannot detect a silent storage eviction, and it cannot delete backup files or OS/authenticator passkeys.</li>
             <li>A device that has never seen a newer sync file may not detect an older-but-authentic one.</li>
             <li>Background reminders depend on browser limits and may not fire when the app is closed or the device is asleep.</li>
           </ul>

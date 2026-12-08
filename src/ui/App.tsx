@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react'
+import { runErase } from '../erase/controller'
+import { eraseStore } from '../erase/eraseStore'
+import { readEraseMarker } from '../erase/marker'
+import { erasedElsewhereStore } from '../erase/remoteStore'
 import { session } from '../vault/instance'
-import { useSessionState } from './hooks'
+import { useSessionState, useStore } from './hooks'
 import { ClipboardToast } from './ClipboardToast'
+import { ErasedElsewhere } from './erase/ErasedElsewhere'
+import { EraseScreen } from './erase/EraseScreen'
 import { HelpButton, HelpPanel } from './Help'
 import { Setup } from './screens/Setup'
 import { UpdateBanner } from './UpdateBanner'
@@ -10,11 +16,29 @@ import { Unlock } from './screens/Unlock'
 
 export function App() {
   const state = useSessionState()
+  const erase = useStore(eraseStore)
+  const erasedElsewhere = useStore(erasedElsewhereStore)
   const [failed, setFailed] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
 
   useEffect(() => {
-    session.init().catch(() => setFailed(true))
+    let cancelled = false
+    const start = async () => {
+      try {
+        // A marker means an erase was interrupted. Finish it before showing any vault state.
+        if (readEraseMarker()) {
+          await runErase('resume')
+          return
+        }
+        await session.init()
+      } catch {
+        if (!cancelled) setFailed(true)
+      }
+    }
+    void start()
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   if (failed) {
@@ -33,10 +57,17 @@ export function App() {
     )
   }
 
+  const eraseBusy = erase.status === 'running' || erase.status === 'failed'
   return (
     <>
       <UpdateBanner />
-      <Screens status={state.status} />
+      {eraseBusy ? (
+        <EraseScreen state={erase} />
+      ) : erasedElsewhere ? (
+        <ErasedElsewhere />
+      ) : (
+        <Screens status={state.status} />
+      )}
       <ClipboardToast />
       <HelpButton onClick={() => setHelpOpen(true)} />
       <HelpPanel open={helpOpen} onClose={() => setHelpOpen(false)} />
