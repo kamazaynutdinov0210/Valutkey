@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { argon2Worker } from '../../crypto/argon2Client'
 import { CryptoError } from '../../crypto/errors'
+import { markRecentlyUnlocked } from '../../erase/recentUnlock'
 import { wipe } from '../../crypto/ct'
 import { importAesKey } from '../../crypto/aead'
 import { rotateVaultKey, reencryptRecords } from '../../crypto/rotate'
@@ -356,6 +357,7 @@ function ReplaceVault({ onDone }: { onDone: (text: string) => void }) {
         session,
         afterReplace: () => clearDeviceUnlock(idbDeviceUnlock),
       })
+      markRecentlyUnlocked()
       onDone('This device now has the vault from the file.')
     })
   }

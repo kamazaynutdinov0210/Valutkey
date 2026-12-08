@@ -1,13 +1,16 @@
 ﻿import { useState, type FormEvent } from 'react'
 import { isTemporaryAddress } from '../../config'
+import { clearEraseCompleted } from '../../erase/completion'
+import { markRecentlyUnlocked } from '../../erase/recentUnlock'
 import { session } from '../../vault/instance'
 import type { PendingVault } from '../../vault/session'
-import { requestPersistence } from '../../pwa/persist'
+import { ensurePersistenceRequested } from '../../pwa/persist'
 import { recordActivity } from '../../security/activityStore'
 import { Button } from '../components'
 import { describeError } from '../messages'
 import { PasswordChoice, usePasswordChoice } from '../PasswordChoice'
 import { RecoveryKeyPanel } from '../RecoveryKeyPanel'
+import { EraseBanner } from '../erase/EraseBanner'
 import { AuthLayout } from '../shell/AuthLayout'
 import { Restore } from './Restore'
 
@@ -33,6 +36,7 @@ export function Setup() {
   return (
     <AuthLayout title="Welcome to VaultKey" subtitle="Create your local, encrypted vault. No account or server is required.">
       <form onSubmit={create} className="flex flex-col gap-4 transition-opacity duration-200 motion-reduce:transition-none">
+        <EraseBanner />
         <div className="rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-3">
           <p className="text-sm font-medium text-[rgb(var(--vk-text))]">Beta, not independently audited</p>
           <p className="mt-1 text-sm text-[rgb(var(--vk-text-muted))]">Don’t store anything you can’t afford to lose yet. If you lose both your master password and your recovery key, this vault cannot be recovered.</p>
@@ -45,6 +49,10 @@ export function Setup() {
             <li><strong className="text-[rgb(var(--vk-text))]">Recovery key:</strong> shown once, after this step. Keep it somewhere safe that is not this device; it is the only way back in if you forget the password.</li>
             <li><strong className="text-[rgb(var(--vk-text))]">Backups:</strong> your vault lives in this browser. Save an encrypted backup now and then so you can recover it.</li>
           </ol>
+          <p className="mt-2 text-sm text-[rgb(var(--vk-text-muted))]">
+            On iPhone and iPad, add VaultKey to your Home Screen, open it regularly, and keep an encrypted backup. Safari may clear data for web apps you do not
+            use, so do not rely on this browser as your only copy.
+          </p>
         </details>
         <p className="text-sm text-[rgb(var(--vk-text-muted))]">Choose one master password. It unlocks everything, so make it strong and don’t reuse it. Your passwords are locked on this device.</p>
         <PasswordChoice choice={choice} />
@@ -64,7 +72,13 @@ function SaveRecoveryKey({ pending }: { pending: PendingVault }) {
       recoveryKey={pending.recoveryKey}
       intro={<><p>If you forget your master password, this key is the <strong>only</strong> way back in. Write it on paper or store it somewhere safe that is not on this device. It is shown just once.</p></>}
       confirmLabel="Continue"
-      onConfirm={async () => { await session.commitVault(pending); void recordActivity('vault-created', undefined, pending.vaultKey, pending.header.vaultId); void requestPersistence() }}
+      onConfirm={async () => {
+        await session.commitVault(pending)
+        markRecentlyUnlocked()
+        clearEraseCompleted()
+        void recordActivity('vault-created', undefined, pending.vaultKey, pending.header.vaultId)
+        void ensurePersistenceRequested()
+      }}
     />
   )
 }

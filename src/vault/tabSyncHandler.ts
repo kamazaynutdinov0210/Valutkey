@@ -7,6 +7,8 @@ export type TabSyncSession = Pick<Session, 'getState' | 'lock' | 'init'>
 export interface TabSyncHandlerDeps {
   /** UI cleanup such as clipboard wiping; called before every remote lock. */
   onRemoteLock?: () => void
+  /** The whole device was erased in another tab; the app should stop showing this vault. */
+  onRemoteErase?: () => void
 }
 
 /**
@@ -21,6 +23,12 @@ export function handleTabMessage(session: TabSyncSession, msg: TabSyncMessage, d
   if (msg.type === 'vault-changed') {
     if (session.getState().status === 'unlocked') lock()
     void session.init().catch(() => undefined) // pick up the new header before the next unlock
+    return
+  }
+  if (msg.type === 'erased') {
+    // No vault id: the whole origin was erased. Lock first, then let the UI show what happened.
+    lock()
+    deps.onRemoteErase?.()
     return
   }
   const state: SessionState = session.getState()

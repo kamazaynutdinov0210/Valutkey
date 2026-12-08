@@ -1,4 +1,5 @@
 import { argon2Worker } from '../crypto/argon2Client'
+import { erasedElsewhereStore } from '../erase/remoteStore'
 import { createSession } from './session'
 import { runRemoteLockCleanup } from './lockHooks'
 import { createTabSync } from './tabSync'
@@ -15,7 +16,12 @@ async function scrubDeviceBindings(): Promise<void> {
   ])
 }
 
-const tabSync = createTabSync((msg) => handleTabMessage(sessionRef, msg, { onRemoteLock: runRemoteLockCleanup }))
+const tabSync = createTabSync((msg) =>
+  handleTabMessage(sessionRef, msg, {
+    onRemoteLock: runRemoteLockCleanup,
+    onRemoteErase: () => erasedElsewhereStore.set(true),
+  }),
+)
 
 const sessionRef = createSession({
   argon2: argon2Worker,
@@ -28,3 +34,8 @@ const sessionRef = createSession({
 })
 
 export const session = sessionRef
+
+/** Tells other tabs for this origin that the device vault was erased. */
+export function notifyDeviceErased(): void {
+  tabSync.publish({ type: 'erased' })
+}

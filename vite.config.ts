@@ -15,7 +15,7 @@ const headersFile = (): Plugin => ({
 })
 
 export default defineConfig(({ mode }) => ({
-  define: { __VAULTKEY_VERSION__: JSON.stringify(version) },
+  define: { __VAULTKEY_VERSION__: JSON.stringify(version), __VAULTKEY_E2E__: JSON.stringify(mode === 'e2e') },
   plugins: [
     react(),
     VitePWA({
