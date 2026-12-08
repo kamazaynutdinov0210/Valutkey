@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isTemporaryAddress } from '../../config'
 import type { VaultApi } from '../useVault'
 import { Button, Screen } from '../components'
 import { lockVault } from '../lock'
@@ -89,6 +90,11 @@ export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, b
       <p className="text-sm text-[rgb(var(--vk-text-muted))]">
         VaultKey {__VAULTKEY_VERSION__} — Beta, not independently audited. Everything stays on this device and is locked with your master password. VaultKey also locks when you close it. If you lose both your master password and your recovery key, the vault cannot be recovered.
       </p>
+      {isTemporaryAddress && (
+        <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
+          This is a temporary beta address. It may change; use fake data only, and keep an up-to-date backup of anything you would miss. Help explains how to move safely.
+        </p>
+      )}
     </Screen>
   )
 }

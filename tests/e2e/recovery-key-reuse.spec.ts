@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createVault, lockNow, tab } from './helpers'
+import { createVault, lockNow, proveSavedRecoveryKey, tab } from './helpers'
 
 /**
  * Recovery-key reuse warning (SEC-002 behaviour, now with a real e2e):
@@ -53,7 +53,7 @@ test('recovery use shows the warning, and a new recovery key clears it', async (
   await page.getByRole('button', { name: 'Create new recovery key' }).click()
   await expect(page.getByTestId('recovery-key')).toBeVisible({ timeout: 60_000 })
   const newKey = ((await page.getByTestId('recovery-key').textContent()) ?? '').trim()
-  await page.getByLabel('I saved my recovery key').check()
+  await proveSavedRecoveryKey(page, newKey)
   await page.getByRole('button', { name: 'Use this recovery key' }).click()
   await expect(page.getByText('New recovery key saved.')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText(WARNING_TEXT)).toHaveCount(0)

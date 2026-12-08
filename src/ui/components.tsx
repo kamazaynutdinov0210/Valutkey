@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import type { Strength } from '../generator'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' }
@@ -126,6 +126,30 @@ export function EmptyState({ children, className = '' }: { children: ReactNode; 
 
 export function Skeleton({ className = '' }: { className?: string }) {
   return <div aria-hidden="true" className={`animate-pulse rounded-xl bg-[rgb(var(--vk-surface-2))] ${className}`} />
+}
+
+/** Honest save state: saving, saved (briefly), or failed. */
+export function SaveStatus({ state }: { state: 'idle' | 'saving' | 'saved' | 'error' }) {
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    if (state === 'saving' || state === 'error') {
+      setVisible(true)
+      return
+    }
+    if (state === 'saved') {
+      setVisible(true)
+      const timer = window.setTimeout(() => setVisible(false), 2_000)
+      return () => window.clearTimeout(timer)
+    }
+    setVisible(false)
+  }, [state])
+  if (!visible) return null
+  const text = state === 'saving' ? 'Saving…' : state === 'error' ? 'Not saved — try again.' : 'All changes saved.'
+  return (
+    <p role="status" aria-live="polite" className={`text-sm font-medium ${state === 'error' ? 'text-red-800 dark:text-red-300' : 'text-[rgb(var(--vk-text-muted))]'}`}>
+      {text}
+    </p>
+  )
 }
 
 /** Polite status message. The caller controls how long it stays visible. */

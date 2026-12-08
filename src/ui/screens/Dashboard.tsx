@@ -16,7 +16,7 @@ function Stat({ label, value, tone = '' }: { label: string; value: number; tone?
   )
 }
 
-export function Dashboard({ vault, dueCount, onOpenVault, onHealth, onOpenEntry, onReview }: { vault: VaultApi; dueCount: number; onOpenVault: () => void; onHealth: () => void; onOpenEntry: (id: string) => void; onReview: () => void }) {
+export function Dashboard({ vault, dueCount, onOpenVault, onHealth, onOpenEntry, onReview, onBackup }: { vault: VaultApi; dueCount: number; onOpenVault: () => void; onHealth: () => void; onOpenEntry: (id: string) => void; onReview: () => void; onBackup: () => void }) {
   const { report: health, pending } = useHealthReport(vault.entries)
   const data = buildDashboard(vault.entries, Date.now(), getLastBackupAt(), health)
 
@@ -110,6 +110,14 @@ export function Dashboard({ vault, dueCount, onOpenVault, onHealth, onOpenEntry,
           </ul>
         )}
       </Card>
+
+      {data.backupStale && (
+        <div role="status" className="flex flex-col gap-2 rounded-xl border border-amber-800 bg-amber-50 p-4 text-amber-950 dark:border-amber-300 dark:bg-[rgb(var(--vk-surface))] dark:text-amber-100">
+          <p className="font-medium">Your last backup was over 30 days ago.</p>
+          <p className="text-sm">A fresh encrypted backup is the only way back if this browser clears its data or the device is lost.</p>
+          <Button variant="secondary" onClick={onBackup} className="self-start">Save a backup</Button>
+        </div>
+      )}
 
       <Card title="Last backup">
         <p className="text-[rgb(var(--vk-text-muted))]">

@@ -187,8 +187,9 @@ export function createVaultService(deps: VaultServiceDeps) {
       return entry
     },
 
-    /** Replaces the entry with an empty tombstone, so no secret remains in storage. */
-    async remove(id: string): Promise<void> {
+    /** Replaces the entry with an empty tombstone, so no secret remains in storage.
+     * Returns the removed entry so the UI can offer a short undo. */
+    async remove(id: string): Promise<Entry> {
       const old = live(id)
       const time = now()
       await persist({
@@ -205,6 +206,15 @@ export function createVaultService(deps: VaultServiceDeps) {
         history: [],
         deletedAt: time,
       })
+      return old
+    },
+
+    /** Puts a just-deleted entry back. Used by the short-lived undo in the UI. */
+    async restore(entry: Entry): Promise<Entry> {
+      const restored: Entry = { ...entry, updatedAt: now() }
+      delete restored.deletedAt
+      await persist(restored)
+      return restored
     },
   }
 }

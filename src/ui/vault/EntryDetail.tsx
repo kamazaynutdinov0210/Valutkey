@@ -1,4 +1,4 @@
-﻿import { describeDue, describeRotation, effectiveRotationStatus } from '../../reminders/schedule'
+import { describeDue, describeRotation, effectiveRotationStatus } from '../../reminders/schedule'
 import { safeHttpUrl, type Entry } from '../../vault/entry'
 import { secretClipboard } from '../clipboard'
 import { Button, Card, Screen } from '../components'
@@ -18,7 +18,7 @@ function Row({ label, children, action }: { label: string; children: ReactNode; 
   )
 }
 
-export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault: VaultApi; entry: Entry; onBack: () => void; onEdit: () => void; onRotate: () => void }) {
+export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved }: { vault: VaultApi; entry: Entry; onBack: () => void; onEdit: () => void; onRotate: () => void; onRemoved: (entry: Entry) => void }) {
   const [show, setShow] = useState(false)
   const [note, setNote] = useState('')
   const [confirming, setConfirming] = useState(false)
@@ -28,11 +28,21 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault:
   const link = safeHttpUrl(entry.url)
   const rotation = effectiveRotationStatus(entry, Date.now())
 
-  const copy = async (text: string, what: string) => {
-    try { await secretClipboard().copy(text); setNote(`${what} copied. It will be cleared from your clipboard in 30 seconds.`) }
+  const copy = async (text: string) => {
+    try { await secretClipboard().copy(text) }
     catch { setNote('Couldn’t copy. Select the text and copy it yourself.') }
   }
-  const remove = async () => { setBusy(true); try { await vault.remove(entry.id) } catch { setNote('Couldn’t delete this. Please try again.'); setBusy(false) } }
+  const remove = async () => {
+    setBusy(true)
+    try {
+      const removed = await vault.remove(entry.id)
+      setConfirming(false)
+      onRemoved(removed)
+    } catch {
+      setNote('Couldn’t delete this. Please try again.')
+      setBusy(false)
+    }
+  }
   const duplicate = async () => { setBusy(true); try { const copy = await vault.duplicate(entry.id); setNote(`Duplicated as “${copy.title}”.`) } catch { setNote('Couldn’t duplicate this. Please try again.') } finally { setBusy(false) } }
   const restoreHistory = async (index: number) => {
     setConfirmRestore(index)
@@ -53,8 +63,8 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault:
       </div>
 
       <Card className="gap-4">
-        {entry.username && <Row label="Username" action={<Button variant="secondary" onClick={() => void copy(entry.username, 'Username')}>Copy username</Button>}>{entry.username}</Row>}
-        <Row label="Password" action={<><Button variant="secondary" aria-pressed={show} onClick={() => setShow(!show)}>{show ? 'Hide password' : 'Show password'}</Button><Button onClick={() => void copy(entry.password, 'Password')}>Copy password</Button></>}>
+        {entry.username && <Row label="Username" action={<Button variant="secondary" onClick={() => void copy(entry.username)}>Copy username</Button>}>{entry.username}</Row>}
+        <Row label="Password" action={<><Button variant="secondary" aria-pressed={show} onClick={() => setShow(!show)}>{show ? 'Hide password' : 'Show password'}</Button><Button onClick={() => void copy(entry.password)}>Copy password</Button></>}>
           <span data-testid="password-value" className="font-mono text-lg">{show ? entry.password : '••••••••••'}</span>
         </Row>
         {entry.url && <Row label="Website">{link ? <a href={link} target="_blank" rel="noopener noreferrer" className="text-[rgb(var(--vk-accent))] underline underline-offset-2">{entry.url}</a> : entry.url}</Row>}
@@ -75,7 +85,7 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault:
                 <p className="mt-1 font-mono break-all">{shownHistory[i] ? h.password : '••••••••••'}</p>
                 <div className="flex flex-wrap gap-2 pt-2">
                   <Button variant="secondary" onClick={() => setShownHistory((s) => ({ ...s, [i]: !s[i] }))}>{shownHistory[i] ? 'Hide' : 'Reveal'}</Button>
-                  <Button variant="secondary" onClick={() => void copy(h.password, 'Historical password')}>Copy</Button>
+                  <Button variant="secondary" onClick={() => void copy(h.password)}>Copy</Button>
                   <Button variant="secondary" disabled={busy} onClick={() => void restoreHistory(i)}>Restore</Button>
                 </div>
               </li>
@@ -89,7 +99,7 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault:
 
       <Dialog open={confirming} onClose={() => setConfirming(false)} label="Delete password">
         <div className="flex w-full max-w-md flex-col gap-3">
-          <p className="font-medium">Delete “{entry.title}”? This can’t be undone.</p>
+          <p className="font-medium">Delete “{entry.title}”? You can undo this for a few seconds afterwards.</p>
           <div className="flex gap-2">
             <Button variant="danger" disabled={busy} onClick={() => void remove()} className="flex-1">Yes, delete</Button>
             <Button data-autofocus variant="secondary" disabled={busy} onClick={() => setConfirming(false)} className="flex-1">Keep it</Button>

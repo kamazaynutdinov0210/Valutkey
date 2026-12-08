@@ -22,8 +22,12 @@ export interface DashboardData {
   recentlyUpdated: Entry[]
   upcoming: UpcomingRotation[]
   lastBackupAt: number | null
+  backupStale: boolean
   recommendations: string[]
 }
+
+/** A backup older than this is called out on the dashboard. */
+export const BACKUP_STALE_MS = 30 * 86_400_000
 
 /**
  * Builds the vault dashboard from real, already-decrypted entries. Every number comes from stored
@@ -52,7 +56,9 @@ export function buildDashboard(entries: Entry[], now: number = Date.now(), lastB
   if (health.missingUsername > 0) recommendations.push(`${health.missingUsername} entr${health.missingUsername === 1 ? 'y is' : 'ies are'} missing a username.`)
   if (health.insecureUrls > 0) recommendations.push(`${health.insecureUrls} saved website${health.insecureUrls === 1 ? '' : 's'} use insecure HTTP.`)
   if (overdueCount > 0) recommendations.push(`${overdueCount} password${overdueCount === 1 ? ' is' : 's are'} overdue for a change.`)
+  const backupStale = lastBackupAt !== null && now - lastBackupAt > BACKUP_STALE_MS
   if (lastBackupAt === null) recommendations.push('You haven’t saved a backup from this device yet.')
+  else if (backupStale) recommendations.push('Your last backup was over 30 days ago. Save a fresh one.')
   if (recommendations.length === 0) recommendations.push('Everything looks good. Keep saving backups and rotating old passwords.')
 
   return {
@@ -70,6 +76,7 @@ export function buildDashboard(entries: Entry[], now: number = Date.now(), lastB
     recentlyUpdated,
     upcoming: upcoming.slice(0, 5),
     lastBackupAt,
+    backupStale,
     recommendations,
   }
 }

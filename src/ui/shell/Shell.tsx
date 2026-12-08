@@ -8,6 +8,7 @@ import { notificationPermission, shouldNotify, showDueNotification, todayKey } f
 import { dueEntries } from '../../reminders/schedule'
 import { lockVault } from '../lock'
 import { describeError } from '../messages'
+import { SaveStatus } from '../components'
 import { getAutoBackupEnabled, getAutoBackupIntervalHours, getAutoBackupRun, getAutoLockMinutes, getBackgroundEnabled, getLastBackupAt, getLastNotifiedDay, getNotifyEnabled, setAutoBackupEnabled, setAutoBackupIntervalHours, setAutoBackupRun, setLastBackupAt, setLastNotifiedDay } from '../prefs'
 import { useSessionState } from '../hooks'
 import { Generator } from '../screens/Generator'
@@ -32,6 +33,15 @@ const NAV_GROUPS: { title: string; ids: Tab[] }[] = [
   { title: 'WORKSPACE', ids: ['vault', 'dashboard', 'reminders', 'generator', 'applications'] },
   { title: 'SYSTEM', ids: ['settings'] },
 ]
+
+function LockIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable={false} className="shrink-0">
+      <rect x="3" y="11" width="18" height="11" rx="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </svg>
+  )
+}
 
 function TabIcon({ id }: { id: Tab }) {
   const stroke = 'currentColor'
@@ -220,6 +230,14 @@ export function Shell() {
               })}
             </div>
           ))}
+          <button
+            type="button"
+            onClick={lockVault}
+            className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-base font-semibold text-[rgb(var(--vk-text-muted))] hover:bg-[rgb(var(--vk-surface-2))]"
+          >
+            <LockIcon />
+            <span>Lock</span>
+          </button>
         </div>
         <div className="flex w-full gap-0 md:hidden">
           {TABS.map((t) => (
@@ -246,9 +264,19 @@ export function Shell() {
               )}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={lockVault}
+            aria-label="Lock"
+            className="relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-none px-1 py-2 text-[11px] font-semibold text-[rgb(var(--vk-text-muted))] transition-all duration-150 hover:bg-[rgb(var(--vk-surface-2))]"
+          >
+            <LockIcon />
+            <span className="max-w-full truncate text-[11px] font-semibold leading-tight">Lock</span>
+          </button>
         </div>
       </nav>
       <main id="main-content" className="min-w-0 flex-1 px-4 pb-28 pt-6 sm:px-6 md:px-10 md:pb-10">
+        <SaveStatus state={vault.saveState} />
         {tab === 'dashboard' && (
           <Dashboard
             vault={vault}
@@ -257,6 +285,7 @@ export function Shell() {
             onHealth={() => { setHealthSignal((n) => n + 1); setTab('vault') }}
             onOpenEntry={(id) => { setFocusEntryId(id); setTab('vault') }}
             onReview={() => setTab('reminders')}
+            onBackup={() => setTab('settings')}
           />
         )}
         {tab === 'vault' && <Vault vault={vault} dueCount={dueCount} onReview={() => setTab('reminders')} focusEntryId={focusEntryId} healthSignal={healthSignal} />}

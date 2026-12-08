@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { createVault } from './helpers'
 
-const NAMES = ['Vault', 'Overview', 'Reminders', 'Generator', 'Apps', 'Settings']
+const NAMES = ['Vault', 'Overview', 'Reminders', 'Generator', 'Apps', 'Settings', 'Lock']
 
 for (const width of [320, 360, 1280]) {
   test(`navigation is readable without horizontal overflow at ${width}px`, async ({ page }) => {
@@ -10,7 +10,7 @@ for (const width of [320, 360, 1280]) {
 
     const nav = page.getByRole('navigation', { name: 'Main' })
     const buttons = nav.getByRole('button')
-    await expect(buttons).toHaveCount(6)
+    await expect(buttons).toHaveCount(7)
     expect(await buttons.evaluateAll((els) => els.map((el) => (el.getAttribute('aria-label') || el.textContent || '').trim()))).toEqual(NAMES)
 
     const boxes = await buttons.evaluateAll((els) => els.map((el) => {

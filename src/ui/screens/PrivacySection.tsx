@@ -1,3 +1,4 @@
+import { feedbackUrl, sourceRepoUrl } from '../../config'
 import { Card } from '../components'
 
 const items = [
@@ -39,7 +40,11 @@ export function PrivacySection() {
   return (
     <Card title="Privacy center">
       <p className="text-sm text-[rgb(var(--vk-text-muted))]">
-        Where your information lives and how VaultKey keeps it private.
+        Where your information lives and how VaultKey keeps it private. There are no accounts, no analytics, no telemetry and no third-party requests: your data stays in this browser and in the encrypted files you choose.
+      </p>
+      <p className="text-sm">
+        Read the full <a className="underline underline-offset-2" href={`${sourceRepoUrl}/blob/main/PRIVACY.md`} target="_blank" rel="noopener noreferrer">privacy note</a>.
+        To report a problem, use <a className="underline underline-offset-2" href={feedbackUrl} target="_blank" rel="noopener noreferrer">GitHub Issues</a>.
       </p>
       <dl className="grid gap-3">
         {items.map((item) => (

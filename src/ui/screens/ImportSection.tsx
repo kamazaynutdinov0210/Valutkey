@@ -52,7 +52,7 @@ export function ImportSection({ vault, vaultKey, vaultId }: { vault: VaultApi; v
 
   return (
     <Card title="Import passwords" className="gap-3">
-      <p className="text-sm text-[rgb(var(--vk-text-muted))]">Import a CSV file (including Bitwarden-compatible exports). Data stays local, you’ll see a preview, duplicates are skipped by default, and unsafe URL schemes are removed. If the CSV contains unencrypted passwords, handle the file carefully and delete it after import.</p>
+      <p className="text-sm text-[rgb(var(--vk-text-muted))]">Import a CSV file (including Bitwarden-compatible exports). Data stays local, nothing is saved until you press “Import selected”, you’ll see a preview, duplicates are skipped by default, and unsafe URL schemes are removed. If the CSV contains unencrypted passwords, handle the file carefully and delete it after import.</p>
       <Field label="Choose CSV file" type="file" accept=".csv,text/csv" onChange={(e) => void choose(e.target.files?.[0])} />
       {preview && (
         <div className="rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-3 text-sm">

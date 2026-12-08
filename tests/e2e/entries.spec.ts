@@ -26,7 +26,7 @@ test('save, find, reveal, copy, edit and delete a password', async ({ page, cont
   const password = (await value.textContent()) ?? ''
   expect(password).toHaveLength(20)
   await page.getByRole('button', { name: 'Copy password' }).click()
-  await expect(page.getByRole('status')).toContainText('Password copied')
+  await expect(page.getByText(/Copied\. The clipboard is cleared in \d+s\./)).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(password)
   await page.getByRole('button', { name: 'Hide password' }).click()
   await expect(value).toHaveText(/^•+$/)
@@ -70,7 +70,7 @@ test('save, find, reveal, copy, edit and delete a password', async ({ page, cont
   const dialog = page.getByRole('dialog', { name: 'Delete password' })
   await deleteButton.click()
   await expect(dialog).toBeVisible()
-  await expect(dialog.getByText('This can’t be undone.')).toBeVisible()
+  await expect(dialog.getByText('You can undo this for a few seconds afterwards.')).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Keep it' })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(dialog).not.toBeVisible()
@@ -82,6 +82,17 @@ test('save, find, reveal, copy, edit and delete a password', async ({ page, cont
   await expect(dialog).not.toBeVisible()
   await expect(page.getByRole('button', { name: /Example bank/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Work email/ })).toBeVisible()
+
+  // a delete can be undone for a few seconds
+  await expect(page.getByText('Deleted “Example bank (joint)”.')).toBeVisible()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByRole('button', { name: /Example bank/ })).toBeVisible()
+
+  // deleting again and leaving the undo alone removes it for good
+  await page.getByRole('button', { name: /Example bank/ }).click()
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Delete password' }).getByRole('button', { name: 'Yes, delete' }).click()
+  await expect(page.getByRole('button', { name: /Example bank/ })).toHaveCount(0)
 })
 
 test('a title is required', async ({ page }) => {
