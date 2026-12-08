@@ -8,13 +8,16 @@
 
 | Item | Value |
 |---|---|
-| Date | 2026-12-07 |
-| Branch | `release/beta-prep` |
-| Version | `vaultkey@1.0.0-rc.2` |
+| Date | 2026-12-08 |
+| Branch | `release/beta-polish` |
+| Version | `vaultkey@1.0.0-beta.1` |
 | Node used for this audit | `26.13.0` (npm `11.20.0`) |
 | Supported Node (CI) | 22 and 24 (`.github/workflows/ci.yml`) |
 | `engines.node` | `>=22.12.0` |
 | Vulnerabilities at this revision | `npm audit` = 0, `npm run audit:prod` = 0 |
+
+No dependency was changed for `1.0.0-beta.1`; the audit gates were re-run for
+the release report.
 
 `npm outdated` reports 23 packages behind. "Wanted" equals "Current" for almost
 all of them because `package.json` ranges pin to the current major, so

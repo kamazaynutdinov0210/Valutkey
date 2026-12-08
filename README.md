@@ -3,7 +3,7 @@
 A private password manager and generator that runs in your browser as an installable app (PWA) on phone and desktop.
 Everything is encrypted on your device before it is saved. There is no account and no server: the host only delivers the app's files.
 
-**Status: VaultKey 1.0.0-rc.2 — public beta, not independently audited.** Automated checks pass at this revision (372 unit tests in 41 files; 102 browser tests on desktop and 360 px phone). No "audited" claim is made. Do not store anything you cannot afford to lose or have exposed yet; review the documented limitations before relying on it for anything important.
+**Status: VaultKey 1.0.0-beta.1 — public beta, not independently audited.** Automated checks pass at this revision (counts are recorded in [docs/RELEASE.md](docs/RELEASE.md) and the release report). No "audited" claim is made. Do not store anything you cannot afford to lose or have exposed yet; review the documented limitations before relying on it for anything important.
 
 > **Beta notice**
 > - This is a beta release and it has **not** had an independent security audit. Tests and audits are not a substitute for one.
@@ -11,7 +11,7 @@ Everything is encrypted on your device before it is saved. There is no account a
 > - Some behavior needs real-device verification (passkeys/biometrics, iOS PWA, cloud-folder providers, background reminders). See [compatibility](docs/COMPATIBILITY.md) and the [QA checklist](docs/QA_CHECKLIST.md).
 > - Security policy and disclosure: [SECURITY.md](SECURITY.md). Threat model: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
 
-**Canonical production URL:** `<TO BE SET BY THE OWNER>` — storage and passkeys are bound to the exact origin, so this must be final before anyone stores data.
+**Beta address (temporary):** VaultKey is currently served from a free `<project>.pages.dev` address. That address may change when the final domain is ready. Use fake data only, and keep an up-to-date encrypted backup of anything you would miss. Storage and passkeys are bound to the exact origin, so moving addresses means restoring from a backup and turning device unlock on again. See [docs/DOMAIN_MIGRATION.md](docs/DOMAIN_MIGRATION.md). The app never hard-codes an origin: the WebAuthn RP ID, manifest scope and asset paths all derive from the address you opened.
 
 ## Features
 - Password generator (8-128 characters, upper/lower/digits/symbols, no look-alikes, passphrases) with an exact strength meter. Uses `crypto.getRandomValues`.
@@ -91,7 +91,7 @@ npm run build
    }
    location = /sw.js { add_header Cache-Control "no-cache"; }
    ```
-4. **Pick a final address before anyone uses it.** Saved data and passkeys belong to the exact web address. Moving to a different domain starts from nothing; people would restore from a backup file.
+4. **Beta address vs final address.** The beta may run on the free `<project>.pages.dev` address; it is temporary and may change. Saved data and passkeys belong to the exact web address, so a move means restoring from an encrypted backup (see [docs/DOMAIN_MIGRATION.md](docs/DOMAIN_MIGRATION.md)). The app does not hard-code any origin, so the same build works on any host.
 5. **Updating:** deploy the new build. People see "A new version of VaultKey is ready" and restart when they choose (this locks the vault). Never serve an old `sw.js` from a long-lived cache.
 6. **Verify the live headers**, not just the build:
    ```powershell

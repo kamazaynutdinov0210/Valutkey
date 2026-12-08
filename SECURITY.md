@@ -10,8 +10,8 @@ Do not store anything you cannot afford to lose or have exposed until an indepen
 
 Please report vulnerabilities **privately**. Do not open a public issue.
 
-- Preferred: GitHub private vulnerability reporting (Repository → Security → "Report a vulnerability")
-- Alternative: email `<YOUR-SECURITY-EMAIL>` (**placeholder — the owner must replace it before publishing the repo**)
+Use GitHub private vulnerability reporting (Repository → Security → "Report a vulnerability").
+There is no security email address; GitHub private reporting is the only supported channel.
 
 Please include:
 - A description and the impact
@@ -61,6 +61,9 @@ Good-faith research that follows this policy, avoids harming other people's data
 - Not independently audited.
 - Reminders depend on browser background-execution limits and may not fire reliably when the app is closed or the device is asleep.
 - Losing **both** the password and the recovery key means the vault **cannot be recovered**. There is no server-side reset.
-- Security depends on the integrity of the served application code; always use the official, HTTPS-only deployment.
+- Browser JavaScript cannot reliably wipe secrets from memory; the app drops references and clears the clipboard on lock, but the browser may retain copies in memory or swap.
+- A device that has never seen a newer sync file may not detect an older-but-authentic one (rollback is limited without a trusted clock or server).
+- The current beta address may change. Storage and passkeys are bound to the exact origin, so a move means restoring from a backup. See [docs/DOMAIN_MIGRATION.md](docs/DOMAIN_MIGRATION.md).
+- Security depends on the integrity of the served application code; always use the official, HTTPS-only deployment and check the address before typing your master password.
 
 See also: [threat model](docs/THREAT_MODEL.md), [QA checklist](docs/QA_CHECKLIST.md), and the [architecture](docs/ARCHITECTURE.md).

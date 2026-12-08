@@ -28,14 +28,19 @@ There are **no environment variables or secrets** the app needs at runtime.
 
 - A Cloudflare account with **2FA enabled** and as few members as possible.
 - The repository connected (Cloudflare needs read access to the repo).
-- A **final domain** decided before launch. Storage (IndexedDB) and passkeys are
-  bound to the exact origin; changing domains later starts every user from
-  nothing. Record the chosen URL in `README.md` and `SECURITY.md`.
+- For the beta, a final domain is **not** required. The app can run on the free
+  `<PAGES_PROJECT_NAME>.pages.dev` address while it is marked as temporary. That
+  address may change; storage (IndexedDB) and passkeys are bound to the exact
+  origin, so moving later means restoring from an encrypted backup. See
+  [DOMAIN_MIGRATION.md](DOMAIN_MIGRATION.md). Use fake data only during the beta;
+  if you choose to store anything real, keep an up-to-date backup.
 
 ## 3. Cloudflare Pages setup (Git integration)
 
 1. **Workers & Pages → Create → Pages → Connect to Git**, pick the repository.
-2. Project name: `vaultkey` (must match `wrangler.toml`).
+2. Project name: the owner's `<PAGES_PROJECT_NAME>` (the beta URL becomes
+   `https://<PAGES_PROJECT_NAME>.pages.dev`). Keep `name` in `wrangler.toml` in
+   sync with it.
 3. Production branch: `main`.
 4. Build command: `npm run build`
 5. Build output directory: `dist`
@@ -54,10 +59,17 @@ authoritative; do not also edit those fields in the dashboard.
 
 ```powershell
 npm run build
-npx wrangler pages deploy dist --project-name vaultkey
+npx wrangler pages deploy dist --project-name <PAGES_PROJECT_NAME>
 ```
 
-## 4. Custom domain, HTTPS and HSTS
+## 4. Custom domain, HTTPS and HSTS (later)
+
+During the beta the `pages.dev` address is enough. When the final domain is
+ready, add it **in addition to** the old address, keep the old address online
+for at least 60 days with a notice, and follow
+[DOMAIN_MIGRATION.md](DOMAIN_MIGRATION.md). The app itself needs no code change:
+the WebAuthn RP ID, manifest `start_url`/`scope` and asset paths derive from the
+address that served the page.
 
 1. Add the custom domain in **Pages → Custom domains** and let Cloudflare issue
    the certificate.
@@ -67,8 +79,9 @@ npx wrangler pages deploy dist --project-name vaultkey
    sure every subdomain is HTTPS-only.
 4. Pick one canonical host (apex or `www`) and redirect the other, so passkeys
    and stored data are not split across two origins.
-5. Update the canonical URL placeholders in `README.md` and `SECURITY.md` (and
-   the reporting email in `SECURITY.md`) before announcing the beta.
+5. After the move is complete, update the address notes in `README.md` and set
+   `isTemporaryAddress = false` in `src/config.ts` once the old address shows the
+   migration notice. Never hard-code the domain anywhere else.
 
 ## 5. Headers and caching
 
@@ -133,7 +146,7 @@ interpolated into a shell command.
 - [ ] Recovery-key unlock works and shows the reuse warning.
 - [ ] Lighthouse: Performance `__`, Accessibility `__`, Best Practices `__`,
       installable PWA `__`.
-- [ ] The canonical URL matches the one documented in `README.md`.
+- [ ] The address matches the beta or final address documented in `README.md`.
 - [ ] Run the manual QA matrix in [QA_CHECKLIST.md](QA_CHECKLIST.md).
 
 ## 8. Updating and rollback
@@ -189,8 +202,8 @@ See the nginx sketch in [README.md](../README.md#deploy).
 These cannot be done from the repository:
 
 - [ ] Enable 2FA on the Cloudflare account; limit members.
-- [ ] Choose and configure the permanent domain; update the canonical URL.
-- [ ] Replace `<YOUR-SECURITY-EMAIL>` in `SECURITY.md`.
+- [ ] Create the Pages project and record `<PAGES_PROJECT_NAME>` (the beta URL).
+- [ ] Choose and configure the permanent domain later, then follow the migration guide.
 - [ ] Turn on Always Use HTTPS and confirm the certificate.
 - [ ] Enable branch protection on `main` (no force-push, required CI).
 - [ ] Record the first post-deploy header check and QA results.

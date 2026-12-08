@@ -38,9 +38,11 @@ These browsers cannot install web apps in the same way. VaultKey still works in 
 ## First-time setup
 1. Open VaultKey. On the first screen, choose a **Master password**. Tap **Suggest a passphrase** if you want VaultKey to pick seven random words for you.
 2. Type it again, then tap **Create my vault**. This takes a moment.
-3. **Save your recovery key.** Tap **Copy recovery key** and paste it somewhere safe, or write it down. Tick **I saved my recovery key in a safe place**, then **Continue**.
+3. **Save your recovery key.** Tap **Copy recovery key** or **Download as a file**, and keep it somewhere safe that is not this device. Then type the last four characters of the key to prove you saved it, and tap **Continue**. A plain checkbox was too easy to click without saving anything.
 
 VaultKey needs at least 12 characters and a strength rating of "Okay" or better.
+
+> **Beta address:** the address may change. Use fake data only, and keep an up-to-date encrypted backup of anything you would miss. Help explains how to move safely.
 
 ## Everyday use
 
@@ -54,8 +56,8 @@ VaultKey needs at least 12 characters and a strength rating of "Okay" or better.
 ### Find and use a password
 - Type in **Search**, or tap a tag to filter.
 - Tap an entry. The password is hidden: tap **Show password** to see it, **Copy password** to copy it.
-- A copied password is removed from your clipboard after 30 seconds, and when VaultKey locks.
-- **Edit** changes it. **Delete** asks you to confirm.
+- A copied password is removed from your clipboard after 30 seconds, and when VaultKey locks. A small banner counts the seconds down.
+- **Edit** changes it. **Delete** asks you to confirm, then shows **Undo** for a few seconds in case you change your mind.
 
 ### The Generator tab
 Make a password or a passphrase of any length, choose which kinds of characters to use, avoid look-alike characters, and tap **Generate** then **Copy**.
@@ -67,7 +69,10 @@ Under it, **Check a password you already use** rates one you type (it is not sav
 - Settings has **Tell me when passwords are due** for a short notification (it never names a password).
 
 ### Locking
-VaultKey locks by itself after a few minutes of no use (change this in Settings) and when you close it. **Lock now** is in Settings.
+VaultKey locks by itself after a few minutes of no use (change this in Settings) and when you close it. Use **Lock** in the navigation, or **Lock now** in Settings, to lock immediately.
+
+### Help, and which address you are on
+The **?** button is on every screen, including setup and the lock screen. It explains the three things to understand, how backups and recovery work, the known limitations, and **The address you are using**. Check that address before typing your master password: a copy of the app at a different address cannot read your vault, but it can try to trick you into typing your password there.
 
 ---
 
@@ -94,6 +99,22 @@ Tap **Save a backup file**. Put the file somewhere you trust, such as your cloud
 - **Make a new recovery key.** Use it if the old one was lost or seen by someone. The old key stops working.
 - **Unlock with fingerprint, face or device PIN.** Faster than typing. It works on this device only, and the master password always still works.
 - **Make a new vault key (advanced).** Use it only if you think your master password was seen **and** someone may have a copy of your data (for example a backup file). It locks everything again with a brand-new key. Your other devices and old backup files will stop working with this vault: delete them, then use **Replace this vault with a backup file** on each device.
+
+## Moving to a new address (beta)
+
+The beta may run on an address that later changes. Your data and passkeys belong to the exact address, so a move means restoring from a backup:
+
+1. At the **old** address, save a fresh backup file and keep it.
+2. Open the **new** address from the project README or a bookmark, never from a link in a message.
+3. Choose **I already have a backup file** and restore it. Your master password and recovery key still work.
+4. Turn on device unlock (passkey) again at the new address. Passkeys do not move.
+5. Only then clear the old address's site data, and delete the backup once you are sure.
+
+Full details: [DOMAIN_MIGRATION.md](DOMAIN_MIGRATION.md).
+
+## Privacy
+
+There are no accounts, no analytics and no third-party requests. Your vault stays encrypted on this device and in the files you choose. The full note is [PRIVACY.md](../PRIVACY.md).
 
 ## If something goes wrong
 | Problem | What to do |

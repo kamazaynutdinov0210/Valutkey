@@ -115,7 +115,7 @@ Full type definitions land with M1/M3 in `src/vault/`.
   An HKDF of it encrypts the Vault Key; the result is stored on this device only (`meta.deviceUnlock`), tied to the vault id, never in backups or sync files.
   Turning it on needs the master password (to obtain the Vault Key) and a second passkey prompt (to prove it works). If the device cannot do PRF, nothing is saved and the option is not offered.
 
-## Current navigation (1.0.0-rc.2)
+## Current navigation (1.0.0-beta.1)
 
 `src/ui/shell/Shell.tsx` owns one `<nav>` element. A fixed bottom tab bar is used below 768 px; a sidebar is used from 768 px. Both present the same six destinations in the same order:
 

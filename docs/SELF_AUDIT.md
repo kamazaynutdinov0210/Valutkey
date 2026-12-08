@@ -7,10 +7,10 @@
 
 | Item | Value |
 |---|---|
-| Date | 2026-12-07 |
-| Branch | `release/beta-prep` |
-| Commit reviewed | `4563db8` (Phase 4 complete) |
-| Version | `vaultkey@1.0.0-rc.2` |
+| Date | 2026-12-07 (crypto unchanged for `1.0.0-beta.1`) |
+| Branch | `release/beta-polish` |
+| Commit reviewed | `4563db8` (Phase 4 complete); crypto files unchanged since |
+| Version | `vaultkey@1.0.0-beta.1` |
 | Scope | `src/crypto/*`, `src/vault/session.ts`, `src/vault/storage.ts`, `src/unlock/*`, `src/sync/file.ts` |
 | Tests relied on | `tests/unit/{aead,kdf,recovery,rotate,session}.test.ts`; E2E `crypto-csp`, `backup`, `security`, `vault-flow` |
 

@@ -3,7 +3,30 @@
 All notable changes to VaultKey are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.0-beta.1] — 2026-12-08
+
+### Added (beta polish)
+- In-app **Help and about VaultKey** on every screen (setup, lock and unlocked), with the address you are on, phishing guidance, the three things to understand, backup/recovery steps, migration steps, known limitations and privacy/reporting links.
+- Recovery-key panel now offers **Download as a file** and requires re-typing the last four characters, instead of a checkbox that could be clicked without saving anything.
+- **Undo** for a deleted entry (10 seconds), plus a safer delete dialog.
+- Honest **Saving… / Saved / Not saved** status for every write.
+- **Clipboard countdown** banner, so the 30-second clear is visible.
+- **Backup reminder** on Overview when the last backup is over 30 days old, with a direct action.
+- **Lock** in the navigation (desktop sidebar and phone bar).
+- First-run onboarding explainer for people who have never used a password manager.
+- `PRIVACY.md` (plain-language privacy note), `docs/DOMAIN_MIGRATION.md` and `docs/USABILITY_TEST_PLAN.md`.
+- Two-origin browser test for the migration path: backup restores items and password, recovery key still works, passkey/device unlock does not carry over, no data readable before unlock.
+- Read-compatibility test for vaults written by the earlier build that still carry automation fields.
+
+### Changed (beta polish)
+- Version is `1.0.0-beta.1`; current-version docs now show the beta version instead of the earlier pre-release label (historical changelog entries are kept).
+- The temporary `<project>.pages.dev` address is disclosed in setup, Settings, Help, README and the user guide, with a single `isTemporaryAddress` switch in `src/config.ts`.
+- `SECURITY.md` uses GitHub private vulnerability reporting only (no placeholder email) and documents memory-wipe, rollback and temporary-address limits.
+- Import copy states that nothing is saved until “Import selected”.
+- The user guide covers Help, the address check, undo, the countdown and moving address.
+
+### Security (beta polish)
+- No CSP, Trusted Types, crypto, vault-format or key-hierarchy change. The app still hard-codes no origin: WebAuthn RP ID, manifest scope/start URL and asset paths derive from the runtime address.
 
 ### Security
 - Scoped npm override pins `workbox-build`'s transitive `glob` to the patched 14.0.6 line (and `minimatch` to 11.0.9), clearing the 4 moderate dev/build advisories without `npm audit fix --force` or direct dependency major upgrades.

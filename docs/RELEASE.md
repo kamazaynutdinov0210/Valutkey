@@ -6,9 +6,9 @@ label = **"Beta, not independently audited"**.
 
 ## 1. Versioning
 
-- The version of record is `version` in `package.json` (`1.0.0-rc.2` today) and
+- The version of record is `version` in `package.json` (`1.0.0-beta.1` today) and
   it is shown in the app footer.
-- Git tags are annotated and named `v<version>` (for example `v1.0.0-rc.2`).
+- Git tags are annotated and named `v<version>` (for example `v1.0.0-beta.1`).
 - Pre-release suffixes: `-beta.N` for public betas, `-rc.N` for release
   candidates. Do not reuse or move a published tag.
 - A version bump is its own commit, separate from feature work.
@@ -18,7 +18,7 @@ label = **"Beta, not independently audited"**.
 - `main` is deployable at all times.
 - Work happens on branches (`feat/…`, `fix/…`, `docs/…`) and lands on `main`
   through a pull request.
-- `release/beta-prep` is the current release branch; it merges to `main` once
+- `release/beta-polish` is the current release branch; it merges to `main` once
   the gates below pass.
 - **Never force-push** shared branches and never rewrite published history.
 - Never commit secrets. The app needs none at runtime.
@@ -44,8 +44,8 @@ Expected at this revision:
 
 | Gate | Expected |
 |---|---|
-| `npm test` | 372 passing, 41 files |
-| `npx playwright test` | 102 passing (desktop + 360 px phone) |
+| `npm test` | 375 passing, 41 files |
+| `npx playwright test` | 110 passing (desktop + 360 px phone) |
 | `npm audit` / `audit:prod` | 0 vulnerabilities |
 | `check:headers:file` | all checks pass |
 
@@ -69,8 +69,8 @@ tagging:
 ```powershell
 git switch main
 git pull --ff-only
-git tag -a v1.0.0-rc.2 -m "VaultKey 1.0.0-rc.2 (beta)"
-git push origin v1.0.0-rc.2
+git tag -a v1.0.0-beta.1 -m "VaultKey 1.0.0-beta.1 (beta)"
+git push origin v1.0.0-beta.1
 ```
 
 Create a GitHub Release from the tag with notes in this shape:
@@ -133,8 +133,12 @@ Never put secrets, tokens or personal data in release notes.
 
 ## 9. Owner checklist before the first public beta
 
-- [ ] Canonical domain chosen and documented; placeholders replaced.
-- [ ] `<YOUR-SECURITY-EMAIL>` replaced in `SECURITY.md`.
+- [ ] Beta runs on the temporary `<project>.pages.dev` address; the
+      address-change notice is visible in setup, Settings and Help, and
+      `docs/DOMAIN_MIGRATION.md` is current. A final domain is **not** required
+      for the beta (see [DEPLOYMENT.md](DEPLOYMENT.md)).
+- [ ] `SECURITY.md` uses GitHub private vulnerability reporting; no security
+      email placeholder remains.
 - [ ] Cloudflare account 2FA on; members limited.
 - [ ] Branch protection on `main` (required CI, no force-push).
 - [ ] Clean-checkout gate run recorded.

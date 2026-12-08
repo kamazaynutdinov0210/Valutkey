@@ -104,7 +104,8 @@ For each provider: Dropbox [ ], OneDrive [ ], iCloud Drive [ ], Google Drive [ ]
 - [ ] Trusted Types enforced with no violations.
 - [ ] Lighthouse: Performance `__` Accessibility `__` Best Practices `__` PWA/installable `__`.
 - [ ] Correct `Cache-Control` for the service worker file and `index.html`.
-- [ ] Final domain confirmed and documented as permanent.
+- [ ] If deployed on a temporary `pages.dev` address: the address-change notice is visible in setup, Settings and Help, and testers were told to use fake data only.
+- [ ] If a final domain is being adopted: the move followed [DOMAIN_MIGRATION.md](DOMAIN_MIGRATION.md), including a fresh backup and re-enabling device unlock at the new address.
 - [ ] `SECURITY.md`, `THREAT_MODEL.md` and the beta/unaudited notice present in the repo and visible in the app.
 
 ## Findings
