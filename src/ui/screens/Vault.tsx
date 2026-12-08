@@ -67,7 +67,7 @@ export function Vault({ vault, dueCount, onReview, focusEntryId, healthSignal }:
   }
 
   const undoBanner = undo && (
-    <div role="status" aria-live="polite" className="fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-md flex-wrap items-center gap-3 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] p-3 shadow-lg md:bottom-6">
+    <div role="status" aria-live="polite" className="fixed inset-x-4 bottom-36 z-30 mx-auto flex max-w-md flex-wrap items-center gap-3 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] p-3 shadow-lg md:bottom-6">
       <p className="flex-1 text-sm">Deleted “{undo.title || 'item'}”.</p>
       <Button variant="secondary" onClick={() => void undoDelete()}>Undo</Button>
     </div>
