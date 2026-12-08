@@ -69,6 +69,9 @@ for (const scheme of ['light', 'dark'] as const) {
 
     await lockNow(page)
     await scan(page, 'locked/unlock screen', found)
+    await page.getByRole('button', { name: 'Forgot everything? Erase this device and start over' }).click()
+    await scan(page, 'locked: erase dialog', found)
+    await page.keyboard.press('Escape')
     await unlock(page)
     await tab(page, 'Vault').click()
 
@@ -109,6 +112,9 @@ for (const scheme of ['light', 'dark'] as const) {
       await scan(page, `settings: ${panel}`, found)
       await page.getByRole('button', { name: panel, exact: true }).click()
     }
+    await page.getByRole('button', { name: 'Erase all data on this device' }).click()
+    await scan(page, 'settings: erase dialog', found)
+    await page.keyboard.press('Escape')
 
     expect([...found.values()], `${found.size} accessibility problem(s) in ${scheme} mode`).toEqual([])
   })
@@ -184,4 +190,6 @@ test('everything you tap or type into is at least 44 px tall', async ({ page }) 
     await tab(page, name).click()
     expect(await tooSmall(), name).toEqual([])
   }
+  await page.getByRole('button', { name: 'Erase all data on this device' }).click()
+  expect(await tooSmall(), 'erase dialog').toEqual([])
 })
