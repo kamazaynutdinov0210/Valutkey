@@ -51,7 +51,8 @@ export function Setup() {
           </ol>
           <p className="mt-2 text-sm text-[rgb(var(--vk-text-muted))]">
             On iPhone and iPad, add VaultKey to your Home Screen, open it regularly, and keep an encrypted backup. Safari may clear data for web apps you do not
-            use, so do not rely on this browser as your only copy.
+            use, so do not rely on this browser as your only copy. If you install VaultKey, erasing its data leaves the Home Screen icon in place; remove the icon
+            there separately.
           </p>
         </details>
         <p className="text-sm text-[rgb(var(--vk-text-muted))]">Choose one master password. It unlocks everything, so make it strong and don’t reuse it. Your passwords are locked on this device.</p>

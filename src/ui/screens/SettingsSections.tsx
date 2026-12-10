@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from 'react'
 import { disableBackground, enableBackground, backgroundSupported } from '../../pwa/background'
 import { promptInstall } from '../../pwa/install'
+import { phoneStorageNote, readPlatform } from '../../pwa/platform'
 import { persistenceState, requestPersistence, storageEstimate } from '../../pwa/persist'
 import { describePersistence, estimateWarning, formatBytes, readPersistenceRecord, type PersistenceRecord, type StorageEstimate } from '../../pwa/persistence'
 import { notificationPermission, requestNotificationPermission } from '../../reminders/notify'
@@ -47,7 +48,12 @@ export function InstallSection() {
   const offline = 'serviceWorker' in navigator && navigator.serviceWorker.controller !== null
   return (
     <Card title="Install on this device" className="gap-2">
-      {kind === 'installed' && <p>VaultKey is installed on this device.</p>}
+      {kind === 'installed' && (
+        <>
+          <p>VaultKey is installed on this device.</p>
+          <p className={SMALL}>Erasing VaultKey data does not uninstall it. Remove the icon or app separately if you want it gone.</p>
+        </>
+      )}
       {kind === 'prompt' && <Button onClick={() => void promptInstall().then((outcome) => setNote(outcome === 'accepted' ? 'Installed.' : outcome === 'dismissed' ? 'No problem. You can install it any time.' : ''))}>Install VaultKey</Button>}
       {kind === 'ios' && <p>To install: tap the Share button in Safari, then choose “Add to Home Screen”.</p>}
       {kind === 'manual' && <p>To install: on a computer, look for an install icon in the address bar, or open the browser menu and choose “Install VaultKey”. On a phone, use the menu and choose “Install app” or “Add to Home screen”.</p>}
@@ -68,6 +74,7 @@ export function DataSection({ lastBackupAt }: { lastBackupAt: number | null }) {
     void storageEstimate().then(setEstimate)
   }, [])
   const advice = describePersistence(persisted, record, lastBackupAt)
+  const phoneNote = phoneStorageNote(readPlatform())
   const quotaWarning = estimateWarning(estimate)
   const protect = async () => {
     const result = await requestPersistence()
@@ -78,6 +85,7 @@ export function DataSection({ lastBackupAt }: { lastBackupAt: number | null }) {
   return (
     <Card title="Keep my data safe" className="gap-2">
       <p>{advice.summary}</p>
+      {phoneNote && <p className="text-sm text-[rgb(var(--vk-text-muted))]">{phoneNote}</p>}
       {advice.strongBackupWarning && (
         <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
           No recent backup is recorded on this device. Save one now, before the browser has a chance to clear anything.

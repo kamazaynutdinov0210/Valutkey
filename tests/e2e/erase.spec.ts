@@ -231,3 +231,45 @@ test('unlocked erase asks for the master password again after the recent-unlock 
   await dialog.getByRole('button', { name: ERASE_BUTTON }).click()
   await expect(page.getByRole('heading', { name: 'Welcome to VaultKey' })).toBeVisible({ timeout: 45_000 })
 })
+
+test('an installed app says the icon stays and the first load needs the network', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { configurable: true, get: () => true })
+  })
+  await createVault(page)
+  await lockNow(page)
+
+  const dialog = await openLockScreenErase(page)
+  await expect(dialog.getByText('The installed app stays.')).toBeVisible()
+  await expect(dialog.getByText('does not uninstall VaultKey')).toBeVisible()
+  await expect(dialog.getByText('The VaultKey icon or app on your Home Screen or app list')).toBeVisible()
+  await expect(dialog.getByText('Open VaultKey with an internet connection', { exact: false })).toBeVisible()
+  await expect(dialog.getByText('may show the browser’s error page', { exact: false })).toBeVisible()
+})
+
+test('the erase dialog keeps its actions reachable on a short phone screen', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 360, height: 568 })
+  await createVault(page)
+  await lockNow(page)
+
+  const dialog = await openLockScreenErase(page)
+  await expect(dialog.getByRole('heading', { name: 'Erase all data on this device' })).toBeVisible()
+
+  const cancel = dialog.getByRole('button', { name: 'Cancel' })
+  const erase = dialog.getByRole('button', { name: ERASE_BUTTON })
+  for (const button of [cancel, erase]) {
+    const box = await button.boundingBox()
+    expect(box, 'button should be rendered').not.toBeNull()
+    expect(box!.y).toBeGreaterThanOrEqual(0)
+    expect(box!.y + box!.height).toBeLessThanOrEqual(568)
+  }
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+
+  await dialog.getByLabel('Type ERASE to confirm').fill('ERASE')
+  await dialog.getByLabel('I understand that this device’s vault cannot be recovered').check()
+  await expect(erase).toBeEnabled()
+})

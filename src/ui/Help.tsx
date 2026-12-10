@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { feedbackUrl, isTemporaryAddress, sourceRepoUrl } from '../config'
+import { appleStorageSplitNote, erasePlatformNote, phoneStorageNote, readPlatform } from '../pwa/platform'
 import { Button } from './components'
 
 const docs = (path: string) => `${sourceRepoUrl}/blob/main/${path}`
@@ -44,6 +45,10 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
   }, [open])
 
   const address = typeof location === 'undefined' ? '' : location.origin
+  const platform = readPlatform()
+  const platformNote = erasePlatformNote(platform)
+  const phoneNote = phoneStorageNote(platform)
+  const splitNote = appleStorageSplitNote(platform)
 
   return (
     <dialog
@@ -103,6 +108,18 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
           <p className="text-sm text-[rgb(var(--vk-text-muted))]">Full guide: <a className="underline underline-offset-2" href={docs('docs/USER_GUIDE.md')} target="_blank" rel="noopener noreferrer">User guide</a>.</p>
         </Section>
 
+        <Section title="Using VaultKey on a phone">
+          <p className="text-sm">
+            Install VaultKey from the browser menu on Android, or from <strong>Share → Add to Home Screen</strong> in Safari on iPhone and iPad. An installed app opens without the address bar and
+            still works offline after the first load.
+          </p>
+          <p className="text-sm">
+            Erasing data does not uninstall the app. The VaultKey icon stays on your Home Screen or app list until you remove it there.
+          </p>
+          {phoneNote && <p className="text-sm">{phoneNote}</p>}
+          {splitNote && <p className="text-sm text-[rgb(var(--vk-text-muted))]">{splitNote}</p>}
+        </Section>
+
         <Section title="Erase this device">
           <p className="text-sm">
             Unlocked: <strong>Settings → Erase all data on this device</strong>. Locked: <strong>Forgot everything? Erase this device and start over</strong>.
@@ -113,13 +130,12 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
             It does <strong>not</strong> remove backup files, copies in cloud folders or anywhere else, passkeys kept by your operating system or password manager, or anything you already copied into another app. Save an encrypted backup
             first if you may want the vault back.
           </p>
+          {platformNote.installedNote && <p className="text-sm">{platformNote.installedNote}</p>}
           <p className="text-sm text-[rgb(var(--vk-text-muted))]">
             Passkeys live outside the browser. Delete them yourself if you want them gone: iPhone/iPad <strong>Settings → Passwords</strong>; Android <strong>Google Password Manager</strong> or Chrome; Windows <strong>Settings
             → Accounts → Passkeys</strong>; macOS <strong>System Settings → Passwords</strong>. Labels vary by version.
           </p>
-          <p className="text-sm text-[rgb(var(--vk-text-muted))]">
-            The first reload after erasing needs a network connection because the offline worker was removed. VaultKey registers it again and remains installable.
-          </p>
+          <p className="text-sm text-[rgb(var(--vk-text-muted))]">{platformNote.firstReloadNote}</p>
         </Section>
 
         <Section title="If your data disappears">
@@ -130,9 +146,8 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
           <p className="text-sm">
             VaultKey <strong>cannot detect</strong> a silent eviction: if the vault is gone when the app opens, it looks the same as a first run. An encrypted backup is the only way back.
           </p>
-          <p className="text-sm text-[rgb(var(--vk-text-muted))]">
-            On iPhone and iPad, add VaultKey to the Home Screen, open it regularly, and keep an up-to-date backup. Safari may clear data for web apps you do not use; it does not follow a published fixed schedule.
-          </p>
+          {phoneNote && <p className="text-sm text-[rgb(var(--vk-text-muted))]">{phoneNote}</p>}
+          {splitNote && <p className="text-sm text-[rgb(var(--vk-text-muted))]">{splitNote}</p>}
         </Section>
 
         {isTemporaryAddress && (
