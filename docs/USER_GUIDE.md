@@ -23,7 +23,7 @@ You can use VaultKey in a normal browser tab, but installing it gives you an ico
 2. Tap the **Share** button, then **Add to Home Screen**, then **Add**.
 3. Open it from the home-screen icon.
 
-Safari can delete the saved data of websites you have not opened for about a week, unless the site is added to the Home Screen. Install it, and keep a backup.
+Safari may delete the saved data of websites you have not opened for a while. Adding VaultKey to the Home Screen and opening it regularly helps, but there is no published fixed schedule you can rely on. Keep an encrypted backup.
 
 ### Windows, Mac or Linux (Chrome or Edge)
 1. Open the VaultKey address.
@@ -79,9 +79,11 @@ If you want to remove VaultKey from this browser completely:
 
 Both are permanent and ask you to type **ERASE**. The lock-screen path also asks you to confirm you have no backup you still need. If the tab has been unlocked for more than two minutes, the unlocked path asks for your master password again. A backup offer appears first.
 
-It removes the encrypted vault, its settings, backup dates, the app cache and the offline worker from this browser. It does **not** remove backup files, copies in cloud folders or anywhere else, passkeys kept by your operating system or password manager, or anything you copied into another app. If you might want the vault back, save a backup first.
+It removes the encrypted vault, its settings, backup dates, the app cache and the offline worker from this browser. It does **not** remove backup files, copies in cloud folders or anywhere else, passkeys kept by your operating system or password manager, or anything you copied into another app. It also does **not** uninstall VaultKey: if you added it to your Home Screen or app list, the icon stays until you remove it there. If you might want the vault back, save a backup first.
 
-The first reload after erasing needs a network connection because the offline worker was removed; VaultKey registers it again and stays installable. If the erase is interrupted (for example the tab closes), VaultKey finishes it the next time it opens. If another tab is open, it locks and says the vault was erased in another tab.
+The first reload after erasing needs a network connection because the offline worker was removed. If VaultKey is installed, open it with internet the first time; an installed app opened offline may show the browser's error page instead of VaultKey. VaultKey registers the worker again and stays installable. If the erase is interrupted (for example the tab closes), VaultKey finishes it the next time it opens. If another tab is open, it locks and says the vault was erased in another tab.
+
+**iPhone and iPad:** depending on the iOS version, a Home Screen app can keep storage separate from Safari tabs. If you used VaultKey in both places, erase or clear its data in both.
 
 **Passkeys:** VaultKey deletes its stored reference only. Delete the passkey itself in your device settings if you want it gone: iPhone/iPad **Settings → Passwords**; Android **Google Password Manager** or Chrome; Windows **Settings → Accounts → Passkeys**; macOS **System Settings → Passwords**. Labels vary by version.
 
@@ -116,7 +118,8 @@ VaultKey lives in this browser's storage. The browser may clear it when the devi
 - After setup, a restore or the first backup, VaultKey asks the browser for **persistent storage**. Settings shows whether it was granted. Persistent storage makes clearing **less likely**, not impossible.
 - If it was not granted, Settings and the backup screen show a stronger warning when no recent backup is recorded. Save a backup.
 - **Silent disappearance cannot be detected.** If the vault is gone when VaultKey opens, it looks exactly like a first run. An encrypted backup is the only way back.
-- **iPhone and iPad:** add VaultKey to the Home Screen, open it regularly, and keep an up-to-date backup. Safari may clear data for web apps you do not use; there is no published fixed schedule to rely on.
+- **iPhone and iPad:** add VaultKey to the Home Screen, open it regularly, and keep an up-to-date backup. Safari may clear data for web apps you do not use; there is no published fixed schedule to rely on. A Home Screen app can keep storage separate from Safari tabs, so check both if you used both.
+- **Android:** installing VaultKey from the browser menu can make its storage more durable, and an installed app is easier to open regularly. Android may still clear app storage when space runs low or the app is unused for a long time. Keep an up-to-date backup.
 
 ## Security (Settings → Security)
 - **Change master password.** Your passwords are not re-encrypted. Your other devices ask for the new one after they next sync.
@@ -148,6 +151,8 @@ There are no accounts, no analytics and no third-party requests. Your vault stay
 | I forgot the master password **and** lost the recovery key | Your passwords cannot be recovered. That is the price of nobody else being able to read them. Restore an older backup only works with the password it had. |
 | My data disappeared | Browsers can clear site data, and VaultKey cannot detect that it happened. Restore from your latest backup (first screen: **I already have a backup file**). |
 | I want to remove VaultKey from this device | Settings → **Erase all data on this device**, or the lock screen → **Forgot everything? Erase this device and start over**. Backups and device passkeys are not removed. |
+| I erased, but the VaultKey icon is still there | Erasing data does not uninstall the app. Remove the icon or app from your Home Screen or app list. |
+| The installed app shows an error right after erasing | The offline copy was removed on purpose. Open VaultKey once with an internet connection; it registers the offline worker again and stays installable. |
 | A file is "damaged or has been changed" | VaultKey refuses it on purpose. Use another copy. |
 | It says a copy is older than one it has seen | A cloud service may have restored an old version. Merging it will not remove anything newer. Choose **Merge anyway** only if you trust the source. |
 | Notifications do not appear | Allow notifications for VaultKey in your browser or phone settings. Closed-app reminders only work in some installed apps (Chrome/Edge). |

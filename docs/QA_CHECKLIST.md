@@ -110,6 +110,9 @@ Run this on a **real iPhone** and a **real Android phone**, plus one desktop. Us
 - [ ] Confirm erase: the screen reports progress, then shows the first-run setup with the honest "what was/was not erased" banner.
 - [ ] In devtools → Application: `indexedDB.databases()` no longer lists `vaultkey`; `localStorage` has no vault/preferences (only the completion marker); `sessionStorage` is empty; Cache Storage is empty; no service-worker registration remains.
 - [ ] Reload after the erase (needs network the first time): the app loads normally, re-registers the worker and can be installed again.
+- [ ] From an installed app / Home Screen icon: erase, confirm the icon/app is still there, open it once **with** internet and confirm it loads and re-registers the worker, then remove the icon/app and confirm it is gone.
+- [ ] iPhone/iPad: if VaultKey was used both in a Safari tab and from the Home Screen, erase in both places and confirm neither shows the old vault.
+- [ ] On a short phone screen (around 360×568), the erase dialog keeps **Cancel** and the destructive button reachable, with no sideways scrolling, while the on-screen keyboard is open.
 - [ ] Restore the pre-erase backup: the entries and passwords come back.
 - [ ] Erase while a **second tab/device** is open on the same origin: the other tab locks and shows "This device's vault was erased in another tab".
 - [ ] Interrupt an erase (close the tab or force a failure): on the next load the app finishes the erase before showing anything, or states clearly that it did not finish and offers **Try again**.

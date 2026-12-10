@@ -71,6 +71,17 @@ the typed-password dictionary — never vault data. Probe: one cache,
 - The service worker reads the non-secret `reminderHint` and shows a notification; it does
   not keep a copy of the vault.
 
+### Installed app (Home Screen / standalone)
+
+- An installed PWA is still the same origin, but on iOS a Home Screen app may keep its own
+  storage separate from Safari tabs, depending on the version. Erasing in one container does
+  not necessarily clear the other; the app tells people to check both.
+- Erasing data does **not** uninstall the app or remove its icon from the Home Screen or app
+  list. That is an operating-system action.
+- The erase deliberately unregisters the service worker, so the first launch after an erase
+  needs the network. An installed app launched offline may show the browser's error page
+  instead of VaultKey; the next successful load registers the worker again.
+
 ### Cookies
 
 None. The app sets no cookies; a probe found none.
@@ -172,6 +183,8 @@ remove:
 - Anything copied into another app, note, screenshot or password manager.
 - Browser history entries, download history and other sites' data.
 - Data in another browser, browser profile, private window or device.
+- The installed app itself, its icon and any separate storage an iOS Home Screen app may keep
+  from Safari tabs. Erase the other container separately, and remove the icon/app in the OS.
 - Copies in process memory or browser crash dumps. `session.lock()` drops the app's reference
   to the vault key, but JavaScript cannot guarantee that every copy in memory is overwritten.
 - An existing SW-controlled page in another tab that never receives the message (for example
@@ -190,7 +203,12 @@ remove:
   usage/quota and warns when the quota is nearly full.
 - iPhone/iPad guidance: add VaultKey to the Home Screen, open it regularly, and keep an
   encrypted backup. Safari may clear data for web apps that are not used; the app says
-  "may", not a fixed rule.
+  "may", not a fixed rule. A Home Screen app can keep storage separate from Safari tabs.
+- Android guidance: installing from the browser menu can make storage more durable, and an
+  installed app is easier to open regularly. Android may still clear app storage when space
+  runs low or the app is unused for a long time.
+- Settings shows the same phone guidance based on the current device and display mode; it
+  does not claim a fixed eviction period on either platform.
 
 **Silent disappearance cannot be detected.** If the browser evicts the vault database while
 the app is closed, the next load is indistinguishable from a first run: there is no header to
