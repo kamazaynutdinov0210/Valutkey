@@ -22,9 +22,10 @@ export function Button({ variant = 'primary', className = '', ...props }: Button
 
 export function Field({ label, hint, error, ...input }: { label: string; hint?: string; error?: string } & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId()
+  const describedBy = [hint ? `${id}-hint` : undefined, error ? `${id}-error` : undefined].filter(Boolean).join(' ') || undefined
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-medium">
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-semibold text-[rgb(var(--vk-text))]">
         {label}
       </label>
       {hint && (
@@ -34,13 +35,13 @@ export function Field({ label, hint, error, ...input }: { label: string; hint?: 
       )}
       <input
         id={id}
-        aria-describedby={hint ? `${id}-hint` : undefined}
+        aria-describedby={describedBy}
         aria-invalid={error ? true : undefined}
-        className="min-h-11 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] px-3 text-base text-[rgb(var(--vk-text))] shadow-sm transition-colors focus:border-[rgb(var(--vk-accent))] focus:outline-none"
+        className="min-h-11 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] px-3.5 text-base text-[rgb(var(--vk-text))] shadow-sm transition-colors focus:border-[rgb(var(--vk-accent))] focus:outline-none"
         {...input}
       />
       {error && (
-        <p role="alert" className="text-sm font-medium text-red-800 dark:text-red-300">
+        <p id={`${id}-error`} role="alert" className="text-sm font-medium text-[rgb(var(--vk-danger-text))]">
           {error}
         </p>
       )}
@@ -67,10 +68,23 @@ export function TextArea({ label, ...input }: { label: string } & TextareaHTMLAt
 
 export function Card({ title, children, className = '' }: { title?: string; children: ReactNode; className?: string }) {
   return (
-    <section className={`flex flex-col gap-3 rounded-2xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] p-4 shadow-[var(--vk-shadow)] ${className}`}>
-      {title && <h2 className="text-lg font-semibold text-[rgb(var(--vk-text))]">{title}</h2>}
+    <section className={`flex flex-col gap-3 rounded-[var(--vk-radius)] border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] p-5 shadow-[var(--vk-shadow)] ${className}`}>
+      {title && <h2 className="text-lg font-bold tracking-tight text-[rgb(var(--vk-text))]">{title}</h2>}
       {children}
     </section>
+  )
+}
+
+/** Tokenised callout for warnings that need the visitor's attention. Colour is never the only signal: callers always include text. */
+export function Alert({ tone = 'warning', children, className = '' }: { tone?: 'warning' | 'danger'; children: ReactNode; className?: string }) {
+  const tones = {
+    warning: 'border-[rgb(var(--vk-warning-border))] bg-[rgb(var(--vk-warning-surface))] text-[rgb(var(--vk-warning-text))]',
+    danger: 'border-[rgb(var(--vk-danger))] bg-[rgb(var(--vk-surface-2))] text-[rgb(var(--vk-danger-text))]',
+  }
+  return (
+    <div role="status" className={`flex flex-col gap-2 rounded-[var(--vk-radius)] border p-4 shadow-sm ${tones[tone]} ${className}`}>
+      {children}
+    </div>
   )
 }
 
@@ -99,7 +113,7 @@ export function StrengthMeter({ strength }: { strength: Strength | null }) {
         className="flex gap-1"
       >
         {SEGMENT_COLORS.map((color, i) => (
-          <span key={color} className={`h-2 flex-1 rounded-full ${i <= level ? color : 'bg-slate-300 dark:bg-slate-600'}`} />
+          <span key={color} className={`h-2 flex-1 rounded-full ${i <= level ? color : 'bg-[rgb(var(--vk-border))]'}`} />
         ))}
       </div>
       <p className="text-sm">
@@ -118,7 +132,7 @@ export function StrengthMeter({ strength }: { strength: Strength | null }) {
 
 export function EmptyState({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`rounded-2xl border border-dashed border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-6 text-center text-[rgb(var(--vk-text-muted))] ${className}`}>
+    <div className={`rounded-[var(--vk-radius)] border border-dashed border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-6 text-center text-[rgb(var(--vk-text-muted))] ${className}`}>
       {children}
     </div>
   )
@@ -146,7 +160,7 @@ export function SaveStatus({ state }: { state: 'idle' | 'saving' | 'saved' | 'er
   if (!visible) return null
   const text = state === 'saving' ? 'Saving…' : state === 'error' ? 'Not saved — try again.' : 'All changes saved.'
   return (
-    <p role="status" aria-live="polite" className={`text-sm font-medium ${state === 'error' ? 'text-red-800 dark:text-red-300' : 'text-[rgb(var(--vk-text-muted))]'}`}>
+    <p role="status" aria-live="polite" className={`text-sm font-medium ${state === 'error' ? 'text-[rgb(var(--vk-danger-text))]' : 'text-[rgb(var(--vk-text-muted))]'}`}>
       {text}
     </p>
   )
@@ -169,8 +183,8 @@ export function Screen({ title, children }: { title: string; children: ReactNode
     heading.current?.focus({ preventScroll: true })
   }, [])
   return (
-    <section className="mx-auto flex w-full max-w-3xl flex-col gap-5">
-      <h1 ref={heading} tabIndex={-1} className="text-2xl font-bold tracking-tight text-[rgb(var(--vk-text))] focus:outline-none">
+    <section className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+      <h1 ref={heading} tabIndex={-1} className="text-[32px] font-bold leading-tight tracking-tight text-[rgb(var(--vk-text))] focus:outline-none">
         {title}
       </h1>
       {children}

@@ -22,9 +22,19 @@ export function Vault({ vault, dueCount, onReview, focusEntryId, healthSignal }:
   const [category, setCategory] = useState<string | undefined>(undefined)
   const [undo, setUndo] = useState<Entry | null>(null)
   const undoTimer = useRef<number | undefined>(undefined)
+  // The list pane is only mounted beside the detail on wide screens; on narrow screens
+  // the detail replaces the list (one copy of each control in the DOM at any size).
+  const [wide, setWide] = useState(() => window.matchMedia('(min-width: 1024px)').matches)
 
   useEffect(() => () => {
     if (undoTimer.current !== undefined) window.clearTimeout(undoTimer.current)
+  }, [])
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const onChange = () => setWide(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
   }, [])
 
   useEffect(() => {
@@ -74,48 +84,64 @@ export function Vault({ vault, dueCount, onReview, focusEntryId, healthSignal }:
   )
 
   if (view.kind === 'health') return <><PasswordHealth entries={vault.entries} onOpen={toDetail} onBack={toList} />{undoBanner}</>
-  if (view.kind === 'form') {
-    return <EntryForm vault={vault} entry={current} onCancel={() => (current ? toDetail(current.id) : toList())} onSaved={(entry) => toDetail(entry.id)} />
-  }
-  if (view.kind === 'rotate' && current) {
-    return <RotateView vault={vault} entry={current} onDone={() => toDetail(current.id)} onCancel={() => toDetail(current.id)} />
-  }
-  if (view.kind === 'detail' && current) {
+
+  const listPane = (
+    <EntryList
+      vault={vault}
+      query={query}
+      onQuery={setQuery}
+      tag={tag}
+      onTag={setTag}
+      onOpen={(id) => { void vault.markAccessed(id); toDetail(id) }}
+      onAdd={() => setView({ kind: 'form' })}
+      dueCount={dueCount}
+      onReview={onReview}
+      onHealth={() => setView({ kind: 'health' })}
+      sort={sort}
+      onSort={setSort}
+      favoritesOnly={favoritesOnly}
+      onFavoritesOnly={setFavoritesOnly}
+      category={category}
+      onCategory={setCategory}
+    />
+  )
+
+  // Master–detail on wide screens: the list stays put while the selected entry (or its
+  // edit/rotate form) shows beside it. Below `lg` the detail pane replaces the list,
+  // exactly as before, and the list pane is not mounted at all.
+  const detailPane =
+    view.kind === 'detail' && current ? (
+      <EntryDetail
+        key={current.id}
+        vault={vault}
+        entry={current}
+        onBack={toList}
+        onEdit={() => setView({ kind: 'form', id: current.id })}
+        onRotate={() => setView({ kind: 'rotate', id: current.id })}
+        onRemoved={onRemoved}
+      />
+    ) : view.kind === 'form' ? (
+      <EntryForm key={current ? `edit-${current.id}` : 'new'} vault={vault} entry={current} onCancel={() => (current ? toDetail(current.id) : toList())} onSaved={(entry) => toDetail(entry.id)} />
+    ) : view.kind === 'rotate' && current ? (
+      <RotateView key={current.id} vault={vault} entry={current} onDone={() => toDetail(current.id)} onCancel={() => toDetail(current.id)} />
+    ) : null
+
+  if (detailPane) {
     return (
       <>
-        <EntryDetail
-          vault={vault}
-          entry={current}
-          onBack={toList}
-          onEdit={() => setView({ kind: 'form', id: current.id })}
-          onRotate={() => setView({ kind: 'rotate', id: current.id })}
-          onRemoved={onRemoved}
-        />
+        <div className={wide ? 'lg:grid lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] lg:items-start lg:gap-6' : undefined}>
+          {wide && <div className="min-w-0">{listPane}</div>}
+          <div className="min-w-0">{detailPane}</div>
+        </div>
         {undoBanner}
       </>
     )
   }
+
   return (
     <>
       {undoBanner}
-      <EntryList
-        vault={vault}
-        query={query}
-        onQuery={setQuery}
-        tag={tag}
-        onTag={setTag}
-        onOpen={(id) => { void vault.markAccessed(id); toDetail(id) }}
-        onAdd={() => setView({ kind: 'form' })}
-        dueCount={dueCount}
-        onReview={onReview}
-        onHealth={() => setView({ kind: 'health' })}
-        sort={sort}
-        onSort={setSort}
-        favoritesOnly={favoritesOnly}
-        onFavoritesOnly={setFavoritesOnly}
-        category={category}
-        onCategory={setCategory}
-      />
+      {listPane}
     </>
   )
 }

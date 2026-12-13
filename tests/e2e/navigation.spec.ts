@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { createVault } from './helpers'
 
-const NAMES = ['Vault', 'Overview', 'Reminders', 'Generator', 'Apps', 'Settings', 'Lock']
+const NAMES = ['Vault', 'Overview', 'Reminders', 'Generator', 'Apps', 'Settings']
 
 for (const width of [320, 360, 1280]) {
   test(`navigation is readable without horizontal overflow at ${width}px`, async ({ page }) => {
@@ -10,8 +10,15 @@ for (const width of [320, 360, 1280]) {
 
     const nav = page.getByRole('navigation', { name: 'Main' })
     const buttons = nav.getByRole('button')
-    await expect(buttons).toHaveCount(7)
-    expect(await buttons.evaluateAll((els) => els.map((el) => (el.getAttribute('aria-label') || el.textContent || '').trim()))).toEqual(NAMES)
+    // On phones Lock lives in the top bar, so the bottom bar carries only the six destinations.
+    const mobile = width < 768
+    await expect(buttons).toHaveCount(mobile ? 6 : 7)
+    expect(await buttons.evaluateAll((els) => els.map((el) => (el.getAttribute('aria-label') || el.textContent || '').trim()))).toEqual(mobile ? NAMES : [...NAMES, 'Lock'])
+    if (mobile) {
+      const lock = page.getByRole('button', { name: 'Lock' })
+      await expect(lock).toBeVisible()
+      expect((await lock.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
+    }
 
     const boxes = await buttons.evaluateAll((els) => els.map((el) => {
       const box = el.getBoundingClientRect()
@@ -36,7 +43,7 @@ test('reminder badge is announced and does not cover the mobile icon', async ({ 
   await page.setViewportSize({ width: 320, height: 740 })
   await createVault(page)
   await page.getByRole('button', { name: 'Add password' }).click()
-  await page.getByLabel('Title').fill('Due soon')
+  await page.getByLabel('Title', { exact: true }).fill('Due soon')
   await page.getByLabel('Password', { exact: true }).fill('a-typed-password-1')
   await page.getByLabel('Remind me to change this password').check()
   await page.getByLabel('Every').fill('1')

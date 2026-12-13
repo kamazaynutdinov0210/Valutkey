@@ -42,7 +42,7 @@ test('the recovery key must be proven, not just ticked', async ({ page }) => {
 test('a save is confirmed honestly, then the confirmation fades', async ({ page }) => {
   await createVault(page)
   await page.getByRole('button', { name: 'Add password' }).click()
-  await page.getByLabel('Title').fill('Save status check')
+  await page.getByLabel('Title', { exact: true }).fill('Save status check')
   await page.getByLabel('Password', { exact: true }).fill('a-typed-password-1')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
 

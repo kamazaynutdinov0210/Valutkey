@@ -59,7 +59,7 @@ export function RecoveryKeyPanel({ recoveryKey, intro, confirmLabel, onConfirm }
       <div>{intro}</div>
       <p
         data-testid="recovery-key"
-        className="select-all break-all rounded-xl border border-slate-500 bg-slate-100 p-4 font-mono text-xl leading-relaxed dark:bg-slate-800"
+        className="select-all break-all rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-4 font-mono text-xl leading-relaxed text-[rgb(var(--vk-text))]"
       >
         {recoveryKey}
       </p>

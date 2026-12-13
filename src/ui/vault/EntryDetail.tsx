@@ -59,7 +59,7 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
     <Screen title={entry.title}>
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" onClick={onBack}>Back to vault</Button>
-        <Button variant="secondary" onClick={() => void vault.toggleFavorite(entry.id)} aria-pressed={Boolean(entry.favorite)}>{entry.favorite ? '★ Favorite' : '☆ Favorite'}</Button>
+        <Button variant="secondary" onClick={() => void vault.toggleFavorite(entry.id)} aria-pressed={Boolean(entry.favorite)} className="inline-flex items-center gap-2"><svg width="15" height="15" viewBox="0 0 24 24" fill={entry.favorite ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={2} strokeLinejoin="round" aria-hidden="true" focusable={false} className="shrink-0 text-[rgb(var(--vk-accent))]"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8L12 3z" /></svg>{entry.favorite ? 'Favorited' : 'Favorite'}</Button>
       </div>
 
       <Card className="gap-4">

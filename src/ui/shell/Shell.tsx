@@ -192,11 +192,18 @@ export function Shell() {
       {/* One nav element: a bottom tab bar on phones, a sidebar from tablet width up. */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-[rgb(var(--vk-surface))]/80 md:sticky md:top-0 md:h-dvh md:w-64 md:shrink-0 md:flex-col md:gap-1 md:border-r md:border-t-0 md:p-3"
+        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-[rgb(var(--vk-surface-2))]/80 md:sticky md:top-0 md:h-dvh md:w-64 md:shrink-0 md:flex-col md:gap-1 md:border-r md:border-t-0 md:p-3"
       >
-        <div className="hidden px-2 pb-2 md:block">
-          <p className="text-xs font-bold tracking-[0.2em] text-[rgb(var(--vk-accent))]">VAULTKEY</p>
-          <p className="text-xs text-[rgb(var(--vk-text-muted))]">PRIVATE SECURITY VAULT</p>
+        <div className="mb-2 hidden border-b border-[rgb(var(--vk-border))] px-2 pb-4 pt-1 md:block">
+          <p className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[rgb(var(--vk-accent-strong))] text-white">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable={false}><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" /><path d="M9 12l2 2 4-4" /></svg>
+            </span>
+            <span>
+              <span className="block text-sm font-bold tracking-[0.18em] text-[rgb(var(--vk-text))]">VAULTKEY</span>
+              <span className="block text-[10px] font-semibold tracking-[0.18em] text-[rgb(var(--vk-text-muted))]">PRIVATE SECURITY VAULT</span>
+            </span>
+          </p>
         </div>
         <div className="hidden flex-1 flex-col gap-4 overflow-y-auto md:flex">
           {NAV_GROUPS.map((group) => (
@@ -210,13 +217,14 @@ export function Shell() {
                     type="button"
                     aria-current={tab === t.id ? 'page' : undefined}
                     onClick={() => setTab(t.id)}
-                    className={`flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 text-base font-semibold transition-all duration-150 ${
+                    className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-base font-semibold transition-all duration-150 ${
                       tab === t.id
                         ? 'bg-[rgb(var(--vk-accent-soft))] text-[rgb(var(--vk-accent))]'
-                        : 'text-[rgb(var(--vk-text-muted))] hover:bg-[rgb(var(--vk-surface-2))]'
+                        : 'text-[rgb(var(--vk-text-muted))] hover:bg-[rgb(var(--vk-surface))] hover:text-[rgb(var(--vk-text))]'
                     }`}
                   >
-                    <span>{t.label}</span>
+                    <TabIcon id={t.id} />
+                    <span className="flex-1">{t.label}</span>
                     {t.id === 'reminders' && dueCount > 0 && (
                       <>
                         <span aria-hidden="true" className="min-w-6 rounded-full bg-red-800 px-2 py-0.5 text-center text-xs font-bold text-white">
@@ -233,7 +241,7 @@ export function Shell() {
           <button
             type="button"
             onClick={lockVault}
-            className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-base font-semibold text-[rgb(var(--vk-text-muted))] hover:bg-[rgb(var(--vk-surface-2))]"
+            className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-base font-semibold text-[rgb(var(--vk-text-muted))] hover:bg-[rgb(var(--vk-surface))]"
           >
             <LockIcon />
             <span>Lock</span>
@@ -247,34 +255,43 @@ export function Shell() {
               aria-current={tab === t.id ? 'page' : undefined}
               onClick={() => setTab(t.id)}
               aria-label={t.id === 'reminders' && dueCount > 0 ? `${t.label}, ${dueCount} due` : t.label}
-              className={`relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-none px-1 text-[11px] font-semibold transition-all duration-150 ${
-                t.id === 'reminders' && dueCount > 0 ? 'pb-1 pt-6' : 'py-2'
-              } ${
+              className={`relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-none px-1 pb-2 pt-6 text-[11px] font-semibold transition-all duration-150 ${
                 tab === t.id
                   ? 'bg-[rgb(var(--vk-accent-soft))] text-[rgb(var(--vk-accent))]'
-                  : 'text-[rgb(var(--vk-text-muted))] hover:bg-[rgb(var(--vk-surface-2))]'
+                  : 'text-[rgb(var(--vk-text-muted))] hover:bg-[rgb(var(--vk-surface))]'
               }`}
             >
               <TabIcon id={t.id} />
               <span className="max-w-full truncate text-[11px] font-semibold leading-tight">{t.label}</span>
               {t.id === 'reminders' && dueCount > 0 && (
-                <span aria-hidden="true" className="absolute left-1/2 top-0.5 min-w-5 -translate-x-1/2 rounded-full bg-red-800 px-1 text-center text-[10px] font-bold leading-5 text-white">
+                <span aria-hidden="true" className="absolute left-1/2 top-1 min-w-4 -translate-x-1/2 rounded-full bg-red-800 px-1 text-center text-[10px] font-bold leading-4 text-white">
                   {dueCount}
                 </span>
               )}
             </button>
           ))}
-          <button
-            type="button"
-            onClick={lockVault}
-            aria-label="Lock"
-            className="relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-none px-1 py-2 text-[11px] font-semibold text-[rgb(var(--vk-text-muted))] transition-all duration-150 hover:bg-[rgb(var(--vk-surface-2))]"
-          >
-            <LockIcon />
-            <span className="max-w-full truncate text-[11px] font-semibold leading-tight">Lock</span>
-          </button>
         </div>
       </nav>
+      {/* Mobile top bar: brand + Lock live here so the bottom bar only carries destinations. */}
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-brand-line bg-brand px-4 py-2 shadow-[var(--vk-shadow)] md:hidden">
+        <p className="flex min-w-0 items-center gap-2.5">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[rgb(var(--vk-accent-strong))] text-white">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable={false}><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" /><path d="M9 12l2 2 4-4" /></svg>
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-bold tracking-[0.18em] text-brand-foreground">VAULTKEY</span>
+            <span className="block text-[9px] font-semibold tracking-[0.18em] text-brand-muted">PRIVATE SECURITY VAULT</span>
+          </span>
+        </p>
+        <button
+          type="button"
+          onClick={lockVault}
+          className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-[rgb(var(--vk-accent-strong))] px-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[rgb(var(--vk-accent-stronger))]"
+        >
+          <LockIcon />
+          <span>Lock</span>
+        </button>
+      </header>
       <main id="main-content" className="min-w-0 flex-1 px-4 pb-28 pt-6 sm:px-6 md:px-10 md:pb-10">
         <SaveStatus state={vault.saveState} />
         {tab === 'dashboard' && (

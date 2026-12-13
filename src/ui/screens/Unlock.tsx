@@ -27,7 +27,7 @@ export function Unlock() {
     <AuthLayout
       title={recovering ? 'Account recovery' : 'VaultKey is locked'}
       subtitle={recovering ? 'Use your recovery key to set a new master password.' : 'Sign in with your master password to access your secure vault.'}
-      aside={<><div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">Encrypted locally. No account or server required.</div><div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">If available, you can unlock with this device after enabling it in Settings.</div></>}
+      aside={<><div className="rounded-2xl border border-brand-line bg-brand-card p-4 text-brand-foreground">Encrypted locally. No account or server required.</div><div className="rounded-2xl border border-brand-line bg-brand-card p-4 text-brand-foreground">If available, you can unlock with this device after enabling it in Settings.</div></>}
     >
       <div className="flex flex-col gap-5">
         {recovering ? <Recover onBack={() => setRecovering(false)} /> : <PasswordUnlock onForgot={() => setRecovering(true)} />}

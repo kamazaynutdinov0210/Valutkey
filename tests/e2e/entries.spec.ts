@@ -3,7 +3,7 @@ import { createVault, lockNow, unlock } from './helpers'
 
 async function addEntry(page: Page, title: string, username: string, tags: string) {
   await page.getByRole('button', { name: 'Add password' }).click()
-  await page.getByLabel('Title').fill(title)
+  await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Username or email').fill(username)
   await page.getByLabel('Website').fill(`${title.split(' ')[0]?.toLowerCase()}.example.com`)
   await page.getByRole('button', { name: 'Generate' }).click()
@@ -55,7 +55,7 @@ test('save, find, reveal, copy, edit and delete a password', async ({ page, cont
 
   // edit
   await page.getByRole('button', { name: 'Edit' }).click()
-  await page.getByLabel('Title').fill('Example bank (joint)')
+  await page.getByLabel('Title', { exact: true }).fill('Example bank (joint)')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Example bank (joint)' })).toBeVisible()
 
@@ -98,7 +98,7 @@ test('save, find, reveal, copy, edit and delete a password', async ({ page, cont
 test('a title is required', async ({ page }) => {
   await createVault(page)
   await page.getByRole('button', { name: 'Add password' }).click()
-  await page.getByLabel('Title').fill('   ')
+  await page.getByLabel('Title', { exact: true }).fill('   ')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText('Give this password a title.')
 })
@@ -106,7 +106,7 @@ test('a title is required', async ({ page }) => {
 test('only web addresses become links', async ({ page }) => {
   await createVault(page)
   await page.getByRole('button', { name: 'Add password' }).click()
-  await page.getByLabel('Title').fill('Sneaky')
+  await page.getByLabel('Title', { exact: true }).fill('Sneaky')
   await page.getByLabel('Website').fill('javascript:alert(1)')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Sneaky' })).toBeVisible()

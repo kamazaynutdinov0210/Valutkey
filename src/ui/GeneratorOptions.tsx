@@ -2,7 +2,7 @@ import { defaultSettings, type GeneratorSettings } from '../generator'
 import { Button, Toggle } from './components'
 
 const SELECT_STYLE =
-  'min-h-11 rounded-xl border border-slate-500 bg-white px-3 text-base text-slate-900 dark:bg-slate-800 dark:text-slate-100'
+  'min-h-11 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] px-3 text-base text-[rgb(var(--vk-text))]' 
 const SEPARATORS = [
   { value: '-', label: 'Dash ( - )' },
   { value: ' ', label: 'Space' },

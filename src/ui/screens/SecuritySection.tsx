@@ -391,7 +391,7 @@ function ReplaceVault({ onDone }: { onDone: (text: string) => void }) {
         }}
       />
       {preview && (
-        <dl className="rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-700">
+        <dl className="rounded-lg border border-[rgb(var(--vk-border))] p-3 text-sm">
           <div>
             <dt className="font-medium">Backup vault ID</dt>
             <dd className="break-all" data-testid="backup-preview-vault-id">{preview.vaultId}</dd>
@@ -402,7 +402,7 @@ function ReplaceVault({ onDone }: { onDone: (text: string) => void }) {
           </div>
         </dl>
       )}
-      {previewError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{previewError}</p>}
+      {previewError && <p role="alert" className="text-sm text-[rgb(var(--vk-danger-text))]">{previewError}</p>}
       {useRecovery ? (
         <Field label="Recovery key of that file" value={recoveryKey} onChange={(e) => setRecoveryKey(e.target.value)} {...PRIVATE} />
       ) : (

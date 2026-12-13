@@ -169,15 +169,16 @@ export function Applications({ vault }: Props) {
       )}
 
       {filteredGroups.map(([name, accounts]) => (
-        <Card key={name} title={`${accounts[0]?.icon ? accounts[0].icon + ' ' : ''}${name} (${accounts.length} account${accounts.length === 1 ? '' : 's'})`}>
+        <Card key={name} title={`${name} (${accounts.length} account${accounts.length === 1 ? '' : 's'})`}>
           <ul className="flex flex-col gap-3">
             {accounts.map((e) => (
               <li key={e.id} className="flex flex-col gap-2 rounded-xl border border-[rgb(var(--vk-border))] p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
+                <div className="flex items-center justify-between gap-3">
+                  <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[rgb(var(--vk-accent-soft))] text-sm font-bold text-[rgb(var(--vk-accent))]">{(e.title || e.username || e.email || '?').trim().charAt(0).toUpperCase() || '?'}</span>
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      {e.favorite && <span aria-label="Favorite">★</span>}
-                      <span className="font-semibold truncate">{e.icon ? e.icon + ' ' : ''}{e.username || e.email || e.title}</span>
+                      {e.favorite && <><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable={false} className="shrink-0 text-[rgb(var(--vk-accent))]"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8L12 3z" /></svg><span className="sr-only">Favorite:</span></>}
+                      <span className="font-semibold truncate">{e.username || e.email || e.title}</span>
                     </div>
                     {e.email && <div className="text-sm text-[rgb(var(--vk-text-muted))] truncate">{e.email}</div>}
                     {e.url && <div className="text-xs text-[rgb(var(--vk-text-muted))] truncate">{e.url}</div>}

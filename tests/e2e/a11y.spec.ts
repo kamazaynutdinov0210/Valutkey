@@ -28,7 +28,7 @@ async function scan(page: Page, where: string, found: Map<string, string>) {
 
 async function addEntry(page: Page) {
   await page.getByRole('button', { name: 'Add password' }).click()
-  await page.getByLabel('Title').fill('Example bank')
+  await page.getByLabel('Title', { exact: true }).fill('Example bank')
   await page.getByLabel('Username or email').fill('sam@example.com')
   await page.getByLabel('Website').fill('bank.example.com')
   await page.getByLabel('Password', { exact: true }).fill('a-typed-password-1')
