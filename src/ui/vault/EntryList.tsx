@@ -1,6 +1,6 @@
 ﻿import { useEffect, useMemo, useState } from 'react'
 import { allCategories, allTags, searchEntries, type SortKey } from '../../vault/search'
-import { Button, EmptyState, Field, Screen, Toggle } from '../components'
+import { Alert, Button, EmptyState, Field, Screen, Toggle } from '../components'
 import type { VaultApi } from '../useVault'
 
 interface Props {
@@ -37,10 +37,10 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
   return (
     <Screen title="Vault">
       {dueCount > 0 && (
-        <div role="status" className="flex flex-col gap-2 rounded-xl border border-amber-800 bg-amber-50 p-4 text-amber-950 dark:border-amber-300 dark:bg-[rgb(var(--vk-surface))] dark:text-amber-100">
+        <Alert>
           <p className="font-medium">{dueCount === 1 ? '1 password is due for a change.' : `${dueCount} passwords are due for a change.`}</p>
           <Button variant="secondary" onClick={onReview} className="self-start">Review</Button>
-        </div>
+        </Alert>
       )}
       <div className="flex flex-wrap gap-2">
         <Button onClick={onAdd} className="flex-1">Add password</Button>
@@ -89,8 +89,10 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
           {shown.slice(0, visibleCount).map((e) => (
             <li key={e.id}>
               <button type="button" onClick={() => onOpen(e.id)} className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] px-4 py-3 text-left shadow-sm transition-colors hover:bg-[rgb(var(--vk-surface-2))]">
-                <span className="min-w-0">
-                  <span className="flex items-center gap-2 font-semibold">{e.favorite && <span aria-label="Favorite">★</span>}<span className="truncate">{e.title}</span></span>
+                <span className="flex min-w-0 flex-1 items-center gap-3">
+                  <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[rgb(var(--vk-accent-soft))] text-sm font-bold text-[rgb(var(--vk-accent))]">{(e.title.trim().charAt(0) || '?').toUpperCase()}</span>
+                  <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2 font-semibold">{e.favorite && <><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable={false} className="shrink-0 text-[rgb(var(--vk-accent))]"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8L12 3z" /></svg><span className="sr-only">Favorite:</span></>}<span className="truncate">{e.title}</span></span></span>
                   {e.username && <span className="block truncate text-sm text-[rgb(var(--vk-text-muted))]">{e.username}</span>}
                   {(e.category || e.tags.length > 0) && <span className="mt-1 flex flex-wrap gap-1 text-xs text-[rgb(var(--vk-text-muted))]">{e.category && <span className="rounded bg-[rgb(var(--vk-surface-2))] px-2 py-0.5">{e.category}</span>}{e.tags.slice(0,2).map((t)=><span key={t} className="rounded bg-[rgb(var(--vk-surface-2))] px-2 py-0.5">{t}</span>)}</span>}
                 </span>

@@ -1,10 +1,12 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { argon2idRaw } from '../../src/crypto/argon2'
+import { importAesKey } from '../../src/crypto/aead'
 import { CryptoError } from '../../src/crypto/errors'
+import { wipe } from '../../src/crypto/ct'
 import { openRecord, sealRecord } from '../../src/crypto/records'
-import { rotateVaultKey } from '../../src/crypto/rotate'
+import { reencryptRecords, rotateVaultKey } from '../../src/crypto/rotate'
 import type { EncryptedRecord, VaultHeader } from '../../src/crypto/types'
-import { createVault, rotateRecoveryKey, unlockWithPassword, unlockWithRecovery } from '../../src/crypto/wrap'
+import { createVault, rotateRecoveryKey, unwrapVaultKeyBytes, unlockWithPassword, unlockWithRecovery } from '../../src/crypto/wrap'
 import { codeOf, TEST_COSTS } from './helpers'
 
 const PASSWORD = 'correct horse battery staple'
@@ -102,5 +104,29 @@ describe('a new vault key', () => {
       error = e
     }
     expect(error instanceof CryptoError && error.code === 'corrupt').toBe(true)
+  })
+
+  it('KEY-001: records added after the snapshot are re-encrypted under the new key at Finish', async () => {
+    const oldBytes = await unwrapVaultKeyBytes(argon2idRaw, vault.header, PASSWORD)
+    let oldKey: CryptoKey
+    try {
+      oldKey = await importAesKey(oldBytes, ['encrypt', 'decrypt'])
+    } finally {
+      wipe(oldBytes)
+    }
+    const next = await rotateVaultKey(argon2idRaw, vault.header, PASSWORD, records, TEST_COSTS)
+    // a record added while the person was confirming the key rotation
+    const late = await sealRecord(vault.vaultKey, vault.header.vaultId, 'late', { title: 'Late', password: 'lp' })
+    const fresh = [...records, late]
+    const reencrypted = await reencryptRecords(oldKey, vault.header.vaultId, fresh, next.vaultKey, next.header.vaultId)
+    // every fresh record, including the late one, opens under the new key
+    for (const r of reencrypted) {
+      await openRecord<{ title: string; password: string }>(next.vaultKey, next.header.vaultId, r as EncryptedRecord)
+      expect(fresh.some((f) => f.id === r.id)).toBe(true)
+    }
+    const opened = await openRecord<{ title: string; password: string }>(next.vaultKey, next.header.vaultId, reencrypted.find((r) => r.id === 'late')!)
+    expect(opened.title).toBe('Late')
+    // the displayed recovery key wraps next.vaultKey and stays valid
+    expect(await codeOf(unlockWithRecovery(next.recoveryKey, next.header))).toBe('no-error')
   })
 })

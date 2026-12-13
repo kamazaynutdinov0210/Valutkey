@@ -175,6 +175,61 @@ export const writeMeta = async (key: string, value: unknown): Promise<void> => {
   await run(META, 'readwrite', (s) => s.put(value, key))
 }
 
+/** Every key in the meta store. Used only to verify that an erase left nothing behind. */
+export const readMetaKeys = (): Promise<IDBValidKey[]> => run<IDBValidKey[]>(META, 'readonly', (s) => s.getAllKeys())
+
+/** Whether this browser can tell us that the whole database is gone. */
+export async function vaultDatabaseExists(): Promise<boolean | null> {
+  if (typeof indexedDB === 'undefined' || typeof indexedDB.databases !== 'function') return null
+  try {
+    const databases = await indexedDB.databases()
+    return databases.some((database) => database.name === DB_NAME)
+  } catch {
+    return null
+  }
+}
+
+function deleteVaultDatabase(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(DB_NAME)
+    request.onsuccess = () => resolve()
+    request.onerror = () => reject(new Error('storage-unavailable'))
+    request.onblocked = () => reject(new Error('storage-blocked'))
+  })
+}
+
+/** Clears both stores in one transaction. Used only when the browser cannot delete a database. */
+async function clearVaultStores(): Promise<void> {
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction([META, RECORDS], 'readwrite')
+    tx.objectStore(META).clear()
+    tx.objectStore(RECORDS).clear()
+    tx.oncomplete = () => {
+      closeDb(db)
+      resolve()
+    }
+    tx.onerror = tx.onabort = () => {
+      closeDb(db)
+      reject(new Error('storage-unavailable'))
+    }
+  })
+}
+
+/**
+ * Removes the vault database. On browsers that expose `indexedDB.databases()` we delete the
+ * whole database; older browsers get the strongest equivalent: clear every store. This is the
+ * only destructive storage primitive; it is separate from the crypto and vault-format code.
+ */
+export async function eraseVaultStorage(): Promise<void> {
+  if (typeof indexedDB === 'undefined') throw new Error('storage-unavailable')
+  if (typeof indexedDB.databases === 'function') {
+    await deleteVaultDatabase()
+    return
+  }
+  await clearVaultStores()
+}
+
 export const idbVaultReplacer: VaultReplacer = {
   replaceAll: async (header, records) => {
     const db = await openDb()

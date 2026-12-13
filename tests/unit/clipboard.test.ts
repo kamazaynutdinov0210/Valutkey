@@ -5,6 +5,7 @@ function setup(failWrites = false) {
   const writes: string[] = []
   const timers = new Map<number, { ms: number; fn: () => void }>()
   let id = 0
+  let clock = 1_000
   const cleaner = createClipboardCleaner({
     clipboard: {
       writeText: async (t) => {
@@ -12,6 +13,7 @@ function setup(failWrites = false) {
         writes.push(t)
       },
     },
+    now: () => clock,
     setTimer: (fn, ms) => {
       timers.set(++id, { ms, fn })
       return id
@@ -26,7 +28,8 @@ function setup(failWrites = false) {
     await Promise.resolve()
     await Promise.resolve()
   }
-  return { cleaner, writes, timers, fire }
+  const advance = (ms: number) => { clock += ms }
+  return { cleaner, writes, timers, fire, advance }
 }
 
 describe('clipboard auto-clear', () => {
@@ -69,5 +72,22 @@ describe('clipboard auto-clear', () => {
     await cleaner.copy('x')
     await fire()
     expect(cleaner.isPending()).toBe(false)
+  })
+
+  it('reports when the clipboard will be cleared so the UI can count down', async () => {
+    const { cleaner, advance, fire } = setup()
+    const seen: Array<number | null> = []
+    const unsubscribe = cleaner.subscribe((state) => seen.push(state.expiresAt))
+    expect(cleaner.expiresAt()).toBeNull()
+    await cleaner.copy('x')
+    expect(cleaner.expiresAt()).toBe(1_000 + CLIPBOARD_CLEAR_MS)
+    advance(1_000)
+    expect(seen).toEqual([1_000 + CLIPBOARD_CLEAR_MS])
+    await fire()
+    expect(cleaner.expiresAt()).toBeNull()
+    expect(seen).toEqual([1_000 + CLIPBOARD_CLEAR_MS, null])
+    unsubscribe()
+    await cleaner.copy('y')
+    expect(seen).toHaveLength(2)
   })
 })

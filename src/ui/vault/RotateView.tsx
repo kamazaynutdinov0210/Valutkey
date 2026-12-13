@@ -6,6 +6,7 @@ import { EntryError, safeHttpUrl, type Entry } from '../../vault/entry'
 import { secretClipboard } from '../clipboard'
 import { Button, Card, Screen, StrengthMeter } from '../components'
 import type { VaultApi } from '../useVault'
+import { useSessionState } from '../hooks'
 
 /**
  * Suggests a new password made with this entry's own settings. Nothing changes until the person
@@ -17,15 +18,16 @@ export function RotateView({ vault, entry, onDone, onCancel }: { vault: VaultApi
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const state = useSessionState()
   const link = safeHttpUrl(entry.url)
 
-  const copy = async (text: string, what: string) => {
-    try { await secretClipboard().copy(text); setNote(`${what} copied. It will be cleared from your clipboard in 30 seconds.`) }
+  const copy = async (text: string) => {
+    try { await secretClipboard().copy(text) }
     catch { setNote('Couldn’t copy. Select the text and copy it yourself.') }
   }
   const save = async () => {
     setBusy(true); setError('')
-    try { await vault.rotate(entry.id, suggestion.value); void recordActivity('rotation-confirmed'); onDone() }
+    try { await vault.rotate(entry.id, suggestion.value); if (state.status === 'unlocked') void recordActivity('rotation-confirmed', undefined, state.vaultKey, state.header.vaultId); onDone() }
     catch (e) { setError(e instanceof EntryError ? e.message : 'Couldn’t save. Please try again.'); setBusy(false) }
   }
 
@@ -39,10 +41,10 @@ export function RotateView({ vault, entry, onDone, onCancel }: { vault: VaultApi
         <p data-testid="suggested-password" className="break-all rounded-2xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-4 font-mono text-xl leading-relaxed">{suggestion.value}</p>
         <StrengthMeter strength={strengthFromBits(suggestion.entropyBits)} />
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" className="flex-1" onClick={() => void copy(suggestion.value, 'New password')}>Copy new password</Button>
+          <Button variant="secondary" className="flex-1" onClick={() => void copy(suggestion.value)}>Copy new password</Button>
           <Button variant="secondary" className="flex-1" onClick={() => setSuggestion(suggestPassword(entry))}>Make another</Button>
         </div>
-        <Button variant="secondary" onClick={() => void copy(entry.password, 'Current password')} className="self-start">Copy current password</Button>
+        <Button variant="secondary" onClick={() => void copy(entry.password)} className="self-start">Copy current password</Button>
       </Card>
       <p role="status" aria-live="polite" className="min-h-6 text-sm">{note}</p>
       {error && <p role="alert" className="font-medium text-red-800 dark:text-red-300">{error}</p>}

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { defaultSettings } from '../../src/generator'
 import { describeMerge, emptyStats, mergeEntries, noChanges, type Versioned } from '../../src/sync/merge'
+import { mergeHeaders } from '../../src/sync/headerMerge'
 import type { Entry } from '../../src/vault/entry'
+import type { VaultHeader } from '../../src/crypto/types'
 
 let counter = 0
 /** One side's copy of an entry. `iv` stands in for "which saved version this is". */
@@ -129,5 +131,54 @@ describe('describeMerge', () => {
     expect(describeMerge({ ...emptyStats(), added: 2, updated: 1 })).toBe('From the file: added 2 passwords, updated 1 password.')
     expect(describeMerge({ ...emptyStats(), sentToFile: 1 })).toContain('1 change from this device was included in the file.')
     expect(describeMerge({ ...emptyStats(), conflicts: 2 })).toContain('2 passwords were changed in both places')
+  })
+})
+
+describe('future timestamps (SYNC-001)', () => {
+  const NOW = 1_000_000_000_000
+  const future10y = NOW + 10 * 365 * 24 * 60 * 60 * 1000
+  const future1h = NOW + 60 * 60 * 1000
+
+  const vaultHeader = (over: Partial<{ passwordChangedAt?: number; recoveryChangedAt?: number; verifier?: string }> = {}): VaultHeader => ({
+    formatVersion: 1,
+    vaultId: 'vault-1',
+    changedAt: 100,
+    kdf: { alg: 'argon2id', salt: 'AAAAAAAAAAAAAAAAAAAAAA', memKiB: 19456, iterations: 2, parallelism: 1 },
+    verifier: 'LOCAL',
+    wrapped: { password: { iv: 'a', ct: 'b' }, recovery: { iv: 'c', ct: 'd' } },
+    ...over,
+  })
+
+  it('R2 header: a remote password timestamp far in the future is not adopted', () => {
+    const local = vaultHeader({ passwordChangedAt: NOW, verifier: 'LOCAL' })
+    const remote = vaultHeader({ passwordChangedAt: future10y, verifier: 'OLD' })
+    const result = mergeHeaders(local, remote, NOW)
+    expect(result.passwordFromRemote).toBe(false)
+    expect(result.header.verifier).toBe('LOCAL')
+    expect(result.clockSkew).toBe(true)
+  })
+
+  it('header: within tolerance (now + 1 h) the remote still wins', () => {
+    const local = vaultHeader({ passwordChangedAt: NOW, verifier: 'LOCAL' })
+    const remote = vaultHeader({ passwordChangedAt: future1h, verifier: 'REMOTE' })
+    const result = mergeHeaders(local, remote, NOW)
+    expect(result.passwordFromRemote).toBe(true)
+    expect(result.header.verifier).toBe('REMOTE')
+    expect(result.clockSkew).toBe(false)
+  })
+
+  it('record: a remote entry stamped in the future does not overwrite a local entry', () => {
+    const local = v('a', { updatedAt: NOW, title: 'mine' })
+    const remote = v('a', { updatedAt: future10y, title: 'theirs' })
+    const { items, stats } = mergeEntries([local], [remote], null, NOW)
+    expect(byId(items, 'a')?.entry.title).toBe('mine')
+    expect(stats.conflicts).toBe(1)
+  })
+
+  it('record: within tolerance the newer remote entry still wins', () => {
+    const local = v('a', { updatedAt: NOW, title: 'mine' })
+    const remote = v('a', { updatedAt: future1h, title: 'theirs' })
+    const { items } = mergeEntries([local], [remote], null, NOW)
+    expect(byId(items, 'a')?.entry.title).toBe('theirs')
   })
 })

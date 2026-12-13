@@ -2,11 +2,11 @@ export interface ImportRecord {
   title: string
   username: string
   email?: string // IMP-001: preserve email separately when a username column also exists
-  favorite?: boolean // IMP-001
   url: string
   password: string
   notes: string
   tags: string[]
+  favorite?: boolean
   sourceLine?: number
 }
 
@@ -14,8 +14,15 @@ export interface ImportPreview {
   records: (ImportRecord & { selected: boolean; duplicateOf?: string; errors: string[] })[]
   detectedFormat: string
   mapping: Record<string, string>
+  /** Header columns that were recognised but have no mapped VaultKey field. */
+  ignored: string[]
   errors: string[]
 }
+
+/** Largest CSV we will attempt to import (about 10 MB of text). */
+export const MAX_CSV_CHARS = 10 * 1024 * 1024
+/** Most rows a single import may add (aligned with the vault entry limit). */
+export const MAX_CSV_ROWS = MAX_RECORDS
 
 function parseCsv(text: string): string[][] {
   const rows: string[][] = []
@@ -46,47 +53,66 @@ const FIELD_ALIASES: Record<string, keyof ImportRecord> = {
   url: 'url', uri: 'url', 'login_uri': 'url', 'login uri': 'url', website: 'url',
   password: 'password', 'login_password': 'password', 'login password': 'password',
   notes: 'notes', note: 'notes', 'extra': 'notes', comments: 'notes',
-  tags: 'tags', folder: 'tags', favorite: 'favorite',
+  tags: 'tags',
+  folder: 'tags',
+  favorite: 'favorite',
 }
 
 export function detectMapping(headers: string[]): Record<string, string> {
   const map: Record<string, string> = {}
   for (const h of headers) {
     const k = h.trim().toLowerCase()
-      if (FIELD_ALIASES[k]) map[h] = FIELD_ALIASES[k]
+    if (!k) continue
+    const field = FIELD_ALIASES[k]
+    if (field) map[h] = field
   }
   return map
 }
 
 import { normalizeInput, safeHttpUrl } from '../vault/entry'
 import { defaultSettings } from '../generator'
+import { MAX_RECORDS } from './file'
 
 export function importCsv(text: string, existing: { title: string; username: string; url: string }[] = []): ImportPreview {
+  const errors: string[] = []
+  if (text.length > MAX_CSV_CHARS) {
+    errors.push(`File is too large to import (limit ${Math.round(MAX_CSV_CHARS / 1_048_576)} MB).`)
+    return { records: [], detectedFormat: 'unknown', mapping: {}, ignored: [], errors }
+  }
   const rows = parseCsv(text.replace(/^\uFEFF/, ''))
-  if (rows.length < 1) return { records: [], detectedFormat: 'unknown', mapping: {}, errors: ['File is empty.'] }
+  if (rows.length < 1) return { records: [], detectedFormat: 'unknown', mapping: {}, ignored: [], errors: ['File is empty.'] }
+  if (rows.length - 1 > MAX_CSV_ROWS) {
+    errors.push(`Too many rows to import (limit ${MAX_CSV_ROWS} per import).`)
+    return { records: [], detectedFormat: 'unknown', mapping: {}, ignored: [], errors }
+  }
   const headers = rows[0] ?? []
   const mapping = detectMapping(headers)
+  const ignored = headers.filter((h) => h.trim() && !mapping[h])
   const format = headers.some((h) => /login_uri|login_username|login_password/i.test(h)) ? 'Bitwarden-compatible CSV'
     : headers.some((h) => /^Title$/i.test(h) && headers.some((x) => /^Url$/i.test(x))) ? 'Generic/1Password-like CSV'
     : 'Generic CSV'
-  const errors: string[] = []
-  const KNOWN_EXTRA = new Set(['login_totp','totp','otp','type','favorite','fields','note','folder','grouping','url'])
+  // IMP-001: warn about recognised-but-unmapped columns so data is not silently lost.
+  const KNOWN_EXTRA = new Set(['login_totp', 'totp', 'otp', 'type', 'favorite', 'fields', 'note', 'folder', 'grouping', 'url'])
   const unmapped = headers.filter((h) => !mapping[h] && h.trim() !== '' && !KNOWN_EXTRA.has(h.trim().toLowerCase()))
-  if (unmapped.length) errors.push('Recognized columns not imported are ignored; check data is not silently lost: ' + unmapped.slice(0,8).join(', '))
+  if (unmapped.length) errors.push('Recognized columns not imported are ignored; check data is not silently lost: ' + unmapped.slice(0, 8).join(', '))
   if (!Object.values(mapping).includes('title') && !Object.values(mapping).includes('password')) errors.push('Could not confidently map required columns. Review the preview before importing.')
   const existingKeys = new Set(existing.map((e) => `${e.title}\u0000${e.username}\u0000${safeHttpUrl(e.url) ?? e.url}`.toLowerCase()))
   const records = rows.slice(1).map((row, i) => {
-    const rec: ImportRecord & { selected: boolean; duplicateOf?: string; errors: string[] } = { title: '', username: '', url: '', password: '', notes: '', tags: [], sourceLine: i + 2, selected: true, errors: [] }
+    const rec: ImportRecord & { selected: boolean; duplicateOf?: string; errors: string[] } = { title: '', username: '', email: '', url: '', password: '', notes: '', tags: [], sourceLine: i + 2, selected: true, errors: [] }
     headers.forEach((h, idx) => {
       const field = mapping[h]
       const val = row[idx] ?? ''
       if (!field) return
-      if (field === 'tags') rec.tags = val.split(/[;,]/).map((s) => s.trim()).filter(Boolean)
-      else if (field === 'title') rec.title = val
+      const k = h.trim().toLowerCase()
+      if (field === 'tags' && k === 'folder') {
+        if (val.trim()) rec.tags = [val.trim()]
+      } else if (field === 'tags') {
+        rec.tags = val.split(/[;,]/).map((s) => s.trim()).filter(Boolean)
+      } else if (field === 'title') rec.title = val
       else if (field === 'username') rec.username = val
+      else if (field === 'email') rec.email = val
       else if (field === 'url') rec.url = val
       else if (field === 'password') rec.password = val
-      else if (field === 'email') rec.email = val
       else if (field === 'notes') rec.notes = val
       else if (field === 'favorite') rec.favorite = /^(1|true|yes|y)$/i.test(val.trim())
     })
@@ -108,5 +134,5 @@ export function importCsv(text: string, existing: { title: string; username: str
     if (!rec.password && !rec.username && !rec.notes) rec.errors.push('Row has little useful data.')
     return rec
   }).filter((r) => r.title || r.password || r.username)
-  return { records, detectedFormat: format, mapping, errors }
+  return { records, detectedFormat: format, mapping, ignored, errors }
 }

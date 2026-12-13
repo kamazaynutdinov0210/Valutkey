@@ -3,7 +3,9 @@ import { CryptoError } from '../crypto/errors'
 import { createVault, resetPasswordWithRecovery, unlockWithPassword, unlockWithRecovery } from '../crypto/wrap'
 import type { EncryptedRecord } from '../crypto/types'
 import type { GuardedHeaderSaver, HeaderStorage, RecordStorage, VaultReplacer } from './storage'
+import { StaleSessionError } from './storage'
 import type { TabSyncMessage } from './tabSync'
+import { canonicalJson } from '../sync/canonical'
 
 export type SessionState =
   | { status: 'loading' }
@@ -75,8 +77,14 @@ export function createSession(deps: SessionDeps) {
     /** Step 2 of setup, after the recovery key is saved: persist and open. */
     async commitVault(pending: PendingVault): Promise<void> {
       if (state.status !== 'no-vault') throw new Error('vault-exists')
-      await deps.records?.clear() // no vault yet, so any stored records are leftovers from a failed restore
-      await saveHeader(pending.header, null)
+      // Atomic when a replacer is available: clear any leftover records and store the
+      // header in one transaction. Otherwise clear leftovers (from a failed restore),
+      // then save through the guarded writer.
+      if (deps.replacer) await deps.replacer.replaceAll(pending.header, [])
+      else {
+        await deps.records?.clear()
+        await saveHeader(pending.header, null)
+      }
       set({ status: 'unlocked', header: pending.header, vaultKey: pending.vaultKey })
       deps.tabSync?.publish({ type: 'vault-changed', vaultId: pending.header.vaultId })
     },
@@ -89,10 +97,15 @@ export function createSession(deps: SessionDeps) {
       deps.tabSync?.publish({ type: 'vault-changed', vaultId: header.vaultId })
     },
 
-    /** The master password was changed on another device; the Vault Key itself is unchanged. HDR-001: `next` must derive from `expectedBase`; saved only if current == expectedBase. */
+    /** The master password was changed on another device; the Vault Key itself is unchanged. HDR-001: `next` must derive from `expectedBase`; saved only if the session header and the stored header still match that base. */
     async replaceHeader(next: VaultHeader, expectedBase?: VaultHeader): Promise<void> {
       if (state.status !== 'unlocked') throw new Error('not-unlocked')
-      await saveHeader(next, expectedBase ?? state.header)
+      const base = expectedBase ?? state.header
+      // The session's own header must still be the header this change was derived from.
+      if (canonicalJson(state.header) !== canonicalJson(base)) {
+        throw new StaleSessionError()
+      }
+      await saveHeader(next, base)
       set({ status: 'unlocked', header: next, vaultKey: state.vaultKey })
       deps.tabSync?.publish({ type: 'header-changed', vaultId: next.vaultId })
     },

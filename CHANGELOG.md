@@ -3,10 +3,61 @@
 All notable changes to VaultKey are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [Unreleased] — erase and storage persistence
+
+### Added
+- **Erase all data on this device** in Settings, and **Forgot everything? Erase this device and start over** on the lock screen. Both use an in-page dialog (no `alert`/`confirm`/`prompt`), explain what is and is not removed, offer **Save a backup first** where possible, warn about a stale backup, and require typing `ERASE`. The lock-screen path also requires a no-backup checkbox; the unlocked path asks for the master password again after a two-minute recent-unlock window.
+- Resumable erase: a non-secret `vk.eraseInProgress` marker makes the next load finish the erase before showing vault state. The sequence locks first, clears the clipboard countdown and both web storages, deletes the whole `vaultkey` IndexedDB database (or clears its stores where database deletion is unavailable), clears Cache Storage, unregisters service workers and periodic sync, then reads everything back before reporting success. Failures keep the marker, show what failed, and offer **Try again** plus manual site-data instructions.
+- Cross-tab erase notice: other open tabs lock immediately and show "This device's vault was erased in another tab" through the existing `BroadcastChannel`.
+- Honest first-run banner after an erase, listing what was and was not removed.
+- Persistent-storage request after setup, restore or the first backup (`navigator.storage.persist()`), recorded in `vk.persistence`; Settings shows the real state and, when `navigator.storage.estimate()` is available, usage/quota with a near-quota warning. The stale-backup warning is stronger when persistence was not granted.
+- `docs/STORAGE_INVENTORY.md`: every IndexedDB store/key, `localStorage` key, Cache Storage entry, service worker, handle, passkey reference and clipboard surface, plus what an erase cannot remove. It states explicitly that a silent storage eviction cannot be detected.
+- iPhone/iPad guidance (Home Screen, open regularly, keep a backup; Safari **may** clear data) in setup, Help and the user guide.
+- Phone-aware erase and storage guidance: an installed app is told that erasing does not uninstall its Home Screen/app-list icon, that the first launch after erasing needs the network (an offline launch may show the browser's error page), and that a Home Screen app may keep storage separate from Safari tabs on iOS. Android and iPhone/iPad persistence wording is selected from the current display mode and device family.
+- The erase dialog keeps **Cancel** and the destructive button in a sticky, safe-area-aware footer, so both stay reachable on a short phone screen and with the on-screen keyboard open.
+- Help and user-guide sections for erasing a device, passkey removal by platform, storage persistence/eviction and silent disappearance.
+- Unit tests for the erase marker, resume sequencing, verification, recent-unlock window and persistence/estimate wording; E2E coverage for the unlocked and lock-screen paths, wrong word/Cancel, post-erase storage enumeration, old-export re-import, fault injection with retry, reload-mid-erase, two-tab notification and re-authentication.
+- `scripts/check-erase-hook-absent.mjs`, which fails if the Playwright-only erase fault hook appears in a normal production build.
+
+### Changed
+- `DataSection` in Settings now reports persistent-storage state honestly instead of promising that the browser will not clear data; it also shows storage usage when the browser exposes an estimate.
+- Backup settings show the stronger stale-backup warning when the browser has not granted persistence and no recent backup is recorded.
+- The erase flow reuses the existing storage layer; `session.ts`, crypto primitives, the vault file format and the key hierarchy are unchanged.
+- The service worker is unregistered during an erase and registered again on the next normal load. The first reload after an erase needs a network connection; the app remains installable.
+
+### Security
+- No CSP, Trusted Types, crypto, vault-format or key-hierarchy change. The E2E fault hook is compiled only in `vite build --mode e2e` and is absent from the production bundle.
+- Documentation now states that erase and verification cover only this origin/browser profile: backups, cloud copies, OS/authenticator passkeys, copied data, browser history, memory and other devices survive.
+
+## [1.0.0-beta.1] — 2026-12-08
+
+### Added (beta polish)
+- In-app **Help and about VaultKey** on every screen (setup, lock and unlocked), with the address you are on, phishing guidance, the three things to understand, backup/recovery steps, migration steps, known limitations and privacy/reporting links.
+- Recovery-key panel now offers **Download as a file** and requires re-typing the last four characters, instead of a checkbox that could be clicked without saving anything.
+- **Undo** for a deleted entry (10 seconds), plus a safer delete dialog.
+- Honest **Saving… / Saved / Not saved** status for every write.
+- **Clipboard countdown** banner, so the 30-second clear is visible.
+- **Backup reminder** on Overview when the last backup is over 30 days old, with a direct action.
+- **Lock** in the navigation (desktop sidebar and phone bar).
+- First-run onboarding explainer for people who have never used a password manager.
+- `PRIVACY.md` (plain-language privacy note), `docs/DOMAIN_MIGRATION.md` and `docs/USABILITY_TEST_PLAN.md`.
+- Two-origin browser test for the migration path: backup restores items and password, recovery key still works, passkey/device unlock does not carry over, no data readable before unlock.
+- Read-compatibility test for vaults written by the earlier build that still carry automation fields.
+
+### Changed (beta polish)
+- Version is `1.0.0-beta.1`; current-version docs now show the beta version instead of the earlier pre-release label (historical changelog entries are kept).
+- The temporary `<project>.pages.dev` address is disclosed in setup, Settings, Help, README and the user guide, with a single `isTemporaryAddress` switch in `src/config.ts`.
+- `SECURITY.md` uses GitHub private vulnerability reporting only (no placeholder email) and documents memory-wipe, rollback and temporary-address limits.
+- Import copy states that nothing is saved until “Import selected”.
+- The user guide covers Help, the address check, undo, the countdown and moving address.
+
+### Security (beta polish)
+- No CSP, Trusted Types, crypto, vault-format or key-hierarchy change. The app still hard-codes no origin: WebAuthn RP ID, manifest scope/start URL and asset paths derive from the runtime address.
 
 ### Security
 - Scoped npm override pins `workbox-build`'s transitive `glob` to the patched 14.0.6 line (and `minimatch` to 11.0.9), clearing the 4 moderate dev/build advisories without `npm audit fix --force` or direct dependency major upgrades.
+- Trusted Types trial now allows the Vite dev worker URL (`/src/argon2.worker.ts`) only in development builds (with no query string); production keeps the hashed `/assets/argon2.worker-*.js` allowlist only (SEC-004).
+- Recovery via a recovery key is now surfaced: use is recorded (`recovery-key-used`) and the Security screen shows a warning until a new recovery key is created and saved.
 - Header changes now use an optimistic IndexedDB guard, preventing a stale tab from overwriting a newer password or recovery header.
 - A whole-vault replacement now locks every open tab and reloads the new header instead of leaving old tabs unlocked.
 - Cross-tab locks now clear any pending clipboard secret immediately, matching the local lock path.
@@ -23,14 +74,21 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Added documentation-hygiene guidance: docs and examples use placeholders only and must not contain real master passwords, recovery keys, backups, tokens, or private keys; the existing docs were checked and no real secrets were found.
 
 ### Changed
+- README and in-app copy now label the release as a **beta** and state that it is not independently audited, including the recovery warning (losing both password and recovery key = permanent data loss).
 - Typed-password strength ratings now state when they are a lower bound: scoring is capped at the first 100 characters (full scoring of a 1024-character password takes about 10 seconds locally), so long passwords are no longer silently understated.
 - Danger buttons use AA-contrast solid colors in both themes, including hover; white-text buttons no longer rely on hover opacity.
 - Toast timers cancel any pending dismissal and clear on unmount, so a newer message cannot be hidden by an older timeout.
-- Declared `1.0.0-rc.2` production-ready for fully local/offline use by owner decision; no independent-audit or “audited” claim.
+- Declared `1.0.0-rc.2` a public **beta** (not independently audited) by owner decision; no “audited” claim.
 - Auth screens now move focus to their heading when the screen title changes, matching in-app screens.
 - The entry delete confirmation uses the shared native dialog, with initial focus on “Keep it” and focus restored to the trigger on Escape; Edit/Duplicate/Delete stay behind the modal.
+- Entry delete and password-history restore confirmations now use the shared native dialog instead of `window.confirm` (UX-001).
+- Sync merges validate the incoming header before writing records and compare changes via canonical JSON; future header timestamps are clamped with a clock-skew flag, and future record timestamps are treated as conflicts (SYNC-001, SYNC-002).
 
 ### Added
+- Security policy, threat model and manual QA checklist for the public beta (`SECURITY.md`, `docs/THREAT_MODEL.md`, `docs/QA_CHECKLIST.md`).
+- Deployment guide for Cloudflare Pages and a release checklist (`docs/DEPLOYMENT.md`, `docs/RELEASE.md`), plus a dependency upgrade plan with no upgrades applied (DEP-003).
+- Live security-header verification (`npm run check:headers -- --url …`), a CI guard for the generated `dist/_headers`, and a manual "Live security headers" workflow.
+- A read-only cryptographic self-audit (`docs/SELF_AUDIT.md`) with its residual risks and post-beta recommendations; no crypto code was changed.
 - Meta description and `robots.txt`, clearing the two local Lighthouse SEO findings without changing app behaviour.
 - Documented local Lighthouse 13.6.0 results; deployed-site Lighthouse remains out of scope.
 - Added an E2E guard that fails on any external request during normal local use.
@@ -38,7 +96,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Local backup status panel showing the last backup time, next automatic backup time, and last scheduled result/error without storing secrets.
 - Trusted Types trial behind a capability check: where supported, CSP requires script URLs to pass one narrow policy that allows only VaultKey's service worker and Argon2 worker; unsupported browsers are unchanged.
 - Local PWA checks that precache entries are same-origin static files and that offline navigation serves only the app document routes.
-- Applications automation filters and a flagged-account count; flags are metadata only and never change a password at a provider.
+- Applications notes and the assisted-change flow; flags are metadata only and never change a password at a provider (automation filters/counter removed, see below).
 - Both Applications modals use the shared native dialog with Escape close, initial focus and focus restoration; toasts and skeletons are shared components.
 - Large CSV previews are paged, with hidden selected rows counted so the import total cannot be understated.
 - Settings footer shows the build-time version from `package.json` instead of a hand-maintained string.
@@ -47,12 +105,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - Direct unit coverage for vault-load state clearing, plus a fake-clock browser test for toast timer replacement.
 - Basic Open Graph/Twitter metadata pointing to the existing same-origin app icon, with static tests for the tags; a dedicated 1200x630 card remains open.
 
-### Fixed
-- Permanent-delete browser test now asserts the confirmation dialog and exercises cancel and confirm paths instead of swallowing a failed assertion.
-- Automation-count browser test asserts the numeric flagged-account stat; its name no longer claims more than it proves.
-- Documentation corrected for M9–M33, category-preset scope, locally available fonts/contrast, current UI animation/dialog behavior, and automation limitations after removing the unused adapter scaffolding.
-
 ### Removed
+- Applications automation filters and the flagged-account counter from the UI (APP-003); automation flags remain notes-only metadata and the assisted-change flow keeps the old password until the person confirms. Vault fields are left readable (ignored by the UI), so the vault format is unchanged.
 - Optional HIBP breach-check feature and its consent preference. The app has no external request capability; CSP `connect-src` is `'self'` only.
 - Unused automation adapter/registry scaffolding and the unused crypto barrel; the CSP test fixture now imports concrete crypto modules.
 - Unused category preset constants that implied a picker the UI does not provide. Free-form categories remain supported and the dashboard's legacy secure-note count is unchanged.

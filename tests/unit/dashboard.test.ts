@@ -33,4 +33,31 @@ describe('dashboard', () => {
     expect(data.recentlyUpdated.map((entry) => entry.id)).toEqual(['active'])
     expect(data.recommendations.length).toBeGreaterThan(0)
   })
+
+  it('R3 inverted: overdueCount ignores disabled and snoozed reminders', () => {
+    const now = Date.now()
+    const overdueRot = { every: 1, unit: 'day' as const, lastRotatedAt: now - 40 * 86_400_000 }
+    const data = buildDashboard([
+      e({ id: 'd', title: 'Disabled', rotation: overdueRot, reminderEnabled: false }),
+      e({ id: 's', title: 'Snoozed', rotation: overdueRot, snoozedUntil: now + 7 * 86_400_000 }),
+      e({ id: 'a', title: 'Active', rotation: overdueRot }),
+    ], now, null)
+    expect(data.overdueCount).toBe(1) // only the active reminder counts
+    expect(data.upcoming.map((u) => u.entry.id)).toEqual(['a'])
+  })
+
+  it('flags a backup older than 30 days, but not a recent one', () => {
+    const now = Date.now()
+    const stale = buildDashboard([], now, now - 31 * 86_400_000)
+    expect(stale.backupStale).toBe(true)
+    expect(stale.recommendations).toContain('Your last backup was over 30 days ago. Save a fresh one.')
+
+    const recent = buildDashboard([], now, now - 2 * 86_400_000)
+    expect(recent.backupStale).toBe(false)
+    expect(recent.recommendations.join(' ')).not.toContain('over 30 days')
+
+    const never = buildDashboard([], now, null)
+    expect(never.backupStale).toBe(false)
+    expect(never.recommendations).toContain('You haven’t saved a backup from this device yet.')
+  })
 })

@@ -14,10 +14,15 @@ export async function createVault(page: Page, onRecoveryKey?: (page: Page) => Pr
   await expect(page.getByTestId('recovery-key')).toBeVisible({ timeout: 30_000 })
   const key = ((await page.getByTestId('recovery-key').textContent()) ?? '').trim()
   if (onRecoveryKey) await onRecoveryKey(page)
-  await page.getByLabel('I saved my recovery key').check()
+  await proveSavedRecoveryKey(page, key)
   await page.getByRole('button', { name: 'Continue' }).click()
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
   return key
+}
+
+/** Proves the recovery key was saved by re-typing its last group (not just ticking a box). */
+export async function proveSavedRecoveryKey(page: Page, key: string): Promise<void> {
+  await page.getByLabel('Type the last four characters to confirm you saved it').fill(key.slice(-4))
 }
 
 export const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name })

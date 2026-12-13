@@ -3,6 +3,7 @@ export type TabSyncMessage =
   | { type: 'header-changed'; vaultId: string }
   | { type: 'locked'; vaultId: string }
   | { type: 'update-applying'; vaultId: string }
+  | { type: 'erased' }
 
 const CHANNEL = 'vaultkey-session'
 

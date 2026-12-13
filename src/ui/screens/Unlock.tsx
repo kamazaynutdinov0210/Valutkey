@@ -1,26 +1,49 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { runErase } from '../../erase/controller'
+import { markRecentlyUnlocked } from '../../erase/recentUnlock'
+import { getLastBackupAt } from '../prefs'
 import { DeviceUnlockError, unlockWithDevice } from '../../unlock/device'
 import { idbDeviceUnlock, webauthnProvider } from '../../unlock/webauthn'
 import { session } from '../../vault/instance'
 import { recordActivity } from '../../security/activityStore'
 import { useSessionState } from '../hooks'
+import { writeMeta } from '../../vault/storage'
 import { Button, Field } from '../components'
 import { describeError } from '../messages'
 import { PasswordChoice, usePasswordChoice } from '../PasswordChoice'
+import { EraseDialog } from '../erase/EraseDialog'
 import { AuthLayout } from '../shell/AuthLayout'
 
 const NO_AUTOFILL = { autoComplete: 'current-password', autoCapitalize: 'off', autoCorrect: 'off', spellCheck: false } as const
-const recordUnlock = (ok: boolean) => void recordActivity(ok ? 'unlock-success' : 'unlock-failed')
+const recordUnlock = (ok: boolean) => {
+  if (ok) markRecentlyUnlocked()
+  void recordActivity(ok ? 'unlock-success' : 'unlock-failed')
+}
 
 export function Unlock() {
   const [recovering, setRecovering] = useState(false)
+  const [eraseOpen, setEraseOpen] = useState(false)
   return (
     <AuthLayout
       title={recovering ? 'Account recovery' : 'VaultKey is locked'}
       subtitle={recovering ? 'Use your recovery key to set a new master password.' : 'Sign in with your master password to access your secure vault.'}
-      aside={<><div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">Encrypted locally. No account or server required.</div><div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">If available, you can unlock with this device after enabling it in Settings.</div></>}
+      aside={<><div className="rounded-2xl border border-brand-line bg-brand-card p-4 text-brand-foreground">Encrypted locally. No account or server required.</div><div className="rounded-2xl border border-brand-line bg-brand-card p-4 text-brand-foreground">If available, you can unlock with this device after enabling it in Settings.</div></>}
     >
-      {recovering ? <Recover onBack={() => setRecovering(false)} /> : <PasswordUnlock onForgot={() => setRecovering(true)} />}
+      <div className="flex flex-col gap-5">
+        {recovering ? <Recover onBack={() => setRecovering(false)} /> : <PasswordUnlock onForgot={() => setRecovering(true)} />}
+        <div className="border-t border-[rgb(var(--vk-border))] pt-4">
+          <Button variant="secondary" className="w-full" onClick={() => setEraseOpen(true)}>
+            Forgot everything? Erase this device and start over
+          </Button>
+        </div>
+      </div>
+      <EraseDialog
+        open={eraseOpen}
+        onClose={() => setEraseOpen(false)}
+        source="lock-screen"
+        onConfirm={() => void runErase('lock-screen')}
+        lastBackupAt={getLastBackupAt()}
+      />
     </AuthLayout>
   )
 }
@@ -47,7 +70,12 @@ function PasswordUnlock({ onForgot }: { onForgot: () => void }) {
   const unlockWithThisDevice = async () => {
     setBusy(true); setError('')
     try { await session.unlockWithKey(await unlockWithDevice({ provider: webauthnProvider, vaultId, store: idbDeviceUnlock })); recordUnlock(true) }
-    catch (e) { /* SEC-001: cancelling biometric is not an unlock-failed event */ if (!(e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'AbortError'))) recordUnlock(false); setBusy(false); setError(deviceMessage(e) ?? '') }
+    catch (e) {
+      const msg = deviceMessage(e)
+      if (msg === null) { setBusy(false); return } // cancelled biometric: not a failure
+      recordUnlock(false)
+      setBusy(false); setError(msg ?? '')
+    }
   }
 
   const submit = async (event: FormEvent) => {
@@ -80,6 +108,8 @@ function Recover({ onBack }: { onBack: () => void }) {
     setBusy(true); setError('')
     try {
       await session.resetWithRecovery(recoveryKey, choice.password)
+      markRecentlyUnlocked()
+      await writeMeta('recovery-key-used', '1')
       void recordActivity('password-changed', 'recovered-with-key')
       // SEC-002: recommend rotating the recovery key after it was used.
       setError('')

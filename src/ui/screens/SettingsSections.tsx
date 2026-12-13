@@ -1,7 +1,9 @@
 ﻿import { useEffect, useState } from 'react'
 import { disableBackground, enableBackground, backgroundSupported } from '../../pwa/background'
 import { promptInstall } from '../../pwa/install'
-import { isPersisted, requestPersistence } from '../../pwa/persist'
+import { phoneStorageNote, readPlatform } from '../../pwa/platform'
+import { persistenceState, requestPersistence, storageEstimate } from '../../pwa/persist'
+import { describePersistence, estimateWarning, formatBytes, readPersistenceRecord, type PersistenceRecord, type StorageEstimate } from '../../pwa/persistence'
 import { notificationPermission, requestNotificationPermission } from '../../reminders/notify'
 import { Button, Card, Toggle } from '../components'
 import { useInstallKind } from '../hooks'
@@ -46,7 +48,12 @@ export function InstallSection() {
   const offline = 'serviceWorker' in navigator && navigator.serviceWorker.controller !== null
   return (
     <Card title="Install on this device" className="gap-2">
-      {kind === 'installed' && <p>VaultKey is installed on this device.</p>}
+      {kind === 'installed' && (
+        <>
+          <p>VaultKey is installed on this device.</p>
+          <p className={SMALL}>Erasing VaultKey data does not uninstall it. Remove the icon or app separately if you want it gone.</p>
+        </>
+      )}
       {kind === 'prompt' && <Button onClick={() => void promptInstall().then((outcome) => setNote(outcome === 'accepted' ? 'Installed.' : outcome === 'dismissed' ? 'No problem. You can install it any time.' : ''))}>Install VaultKey</Button>}
       {kind === 'ios' && <p>To install: tap the Share button in Safari, then choose “Add to Home Screen”.</p>}
       {kind === 'manual' && <p>To install: on a computer, look for an install icon in the address bar, or open the browser menu and choose “Install VaultKey”. On a phone, use the menu and choose “Install app” or “Add to Home screen”.</p>}
@@ -56,18 +63,46 @@ export function InstallSection() {
   )
 }
 
-export function DataSection() {
+export function DataSection({ lastBackupAt }: { lastBackupAt: number | null }) {
   const [persisted, setPersisted] = useState<boolean | null>(null)
+  const [record, setRecord] = useState<PersistenceRecord | null>(() => readPersistenceRecord())
+  const [estimate, setEstimate] = useState<StorageEstimate | null>(null)
   const [note, setNote] = useState('')
-  useEffect(() => { void isPersisted().then(setPersisted) }, [])
-  const protect = async () => { const result = await requestPersistence(); setPersisted(result === 'granted'); setNote(result === 'granted' ? '' : 'Your browser didn’t allow it. Installing VaultKey usually helps.') }
+  useEffect(() => {
+    void persistenceState().then(setPersisted)
+    setRecord(readPersistenceRecord())
+    void storageEstimate().then(setEstimate)
+  }, [])
+  const advice = describePersistence(persisted, record, lastBackupAt)
+  const phoneNote = phoneStorageNote(readPlatform())
+  const quotaWarning = estimateWarning(estimate)
+  const protect = async () => {
+    const result = await requestPersistence()
+    setRecord(readPersistenceRecord())
+    setPersisted(result === 'granted' ? true : result === 'denied' ? false : null)
+    setNote(result === 'granted' ? 'Your browser granted persistent storage. Keep a backup anyway.' : result === 'unsupported' ? 'This browser can’t grant persistent storage. Keep an up-to-date backup.' : 'Your browser didn’t allow it. Installing VaultKey usually helps.')
+  }
   return (
     <Card title="Keep my data safe" className="gap-2">
-      {persisted ? <p>Your browser won’t clear VaultKey’s data when your device runs low on space.</p> : (
-        <>
-          <p>Your browser may clear VaultKey’s saved data if your device runs low on space, or if you don’t use the app for a while (Safari does this after about a week). Installing the app helps. Keep backups in a safe place.</p>
-          <Button variant="secondary" onClick={() => void protect()} className="self-start">Protect my data</Button>
-        </>
+      <p>{advice.summary}</p>
+      {phoneNote && <p className="text-sm text-[rgb(var(--vk-text-muted))]">{phoneNote}</p>}
+      {advice.strongBackupWarning && (
+        <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+          No recent backup is recorded on this device. Save one now, before the browser has a chance to clear anything.
+        </p>
+      )}
+      {estimate && (estimate.usage !== null || estimate.quota !== null) && (
+        <p className="text-sm text-[rgb(var(--vk-text-muted))]">
+          VaultKey is using {formatBytes(estimate.usage)} of the {formatBytes(estimate.quota)} this browser allows.
+        </p>
+      )}
+      {quotaWarning && (
+        <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+          {quotaWarning}
+        </p>
+      )}
+      {persisted !== true && (
+        <Button variant="secondary" onClick={() => void protect()} className="self-start">Ask my browser to protect this data</Button>
       )}
       <p role="status" aria-live="polite" className="text-sm">{note}</p>
     </Card>
