@@ -18,46 +18,60 @@ function Row({ label, children, action }: { label: string; children: ReactNode; 
   )
 }
 
-export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault: VaultApi; entry: Entry; onBack: () => void; onEdit: () => void; onRotate: () => void }) {
+export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved }: { vault: VaultApi; entry: Entry; onBack: () => void; onEdit: () => void; onRotate: () => void; onRemoved: (entry: Entry) => void }) {
   const [show, setShow] = useState(false)
   const [note, setNote] = useState('')
   const [confirming, setConfirming] = useState(false)
+  const [confirmRestore, setConfirmRestore] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [shownHistory, setShownHistory] = useState<Record<number, boolean>>({})
-  const [restoreIndex, setRestoreIndex] = useState<number | null>(null) // UX-001: no window.confirm
   const link = safeHttpUrl(entry.url)
+  const rotation = effectiveRotationStatus(entry, Date.now())
 
-  const copy = async (text: string, what: string) => {
-    try { await secretClipboard().copy(text); setNote(`${what} copied. It will be cleared from your clipboard in 30 seconds.`) }
+  const copy = async (text: string, what?: string) => {
+    try { await secretClipboard().copy(text); if (what) setNote(`${what} copied. It will be cleared from your clipboard in 30 seconds.`) }
     catch { setNote('Couldn’t copy. Select the text and copy it yourself.') }
   }
-  const remove = async () => { setBusy(true); try { await vault.remove(entry.id) } catch { setNote('Couldn’t delete this. Please try again.'); setBusy(false) } }
+  const remove = async () => {
+    setBusy(true)
+    try {
+      const removed = await vault.remove(entry.id)
+      setConfirming(false)
+      onRemoved(removed)
+    } catch {
+      setNote('Couldn’t delete this. Please try again.')
+      setBusy(false)
+    }
+  }
   const duplicate = async () => { setBusy(true); try { const copy = await vault.duplicate(entry.id); setNote(`Duplicated as “${copy.title}”.`) } catch { setNote('Couldn’t duplicate this. Please try again.') } finally { setBusy(false) } }
   const restoreHistory = async (index: number) => {
-    if (!window.confirm('Restore this previous password? The current password will be saved to history.')) return
+    setConfirmRestore(index)
+  }
+  const confirmRestoreHistory = async () => {
+    if (confirmRestore === null) return
     setBusy(true)
-    try { await vault.restoreHistory(entry.id, index); setNote('Previous password restored and re-encrypted.') }
+    try { await vault.restoreHistory(entry.id, confirmRestore); setNote('Previous password restored and re-encrypted.') }
     catch { setNote('Could not restore that password version.') }
-    finally { setBusy(false) }
+    finally { setBusy(false); setConfirmRestore(null) }
   }
 
   return (
     <Screen title={entry.title}>
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" onClick={onBack}>Back to vault</Button>
-        <Button variant="secondary" onClick={() => void vault.toggleFavorite(entry.id)} aria-pressed={Boolean(entry.favorite)}>{entry.favorite ? '★ Favorite' : '☆ Favorite'}</Button>
+        <Button variant="secondary" onClick={() => void vault.toggleFavorite(entry.id)} aria-pressed={Boolean(entry.favorite)} className="inline-flex items-center gap-2"><svg width="15" height="15" viewBox="0 0 24 24" fill={entry.favorite ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={2} strokeLinejoin="round" aria-hidden="true" focusable={false} className="shrink-0 text-[rgb(var(--vk-accent))]"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8L12 3z" /></svg>{entry.favorite ? 'Favorited' : 'Favorite'}</Button>
       </div>
 
       <Card className="gap-4">
-        {entry.username && <Row label="Username" action={<Button variant="secondary" onClick={() => void copy(entry.username, 'Username')}>Copy username</Button>}>{entry.username}</Row>}
-        <Row label="Password" action={<><Button variant="secondary" aria-pressed={show} onClick={() => setShow(!show)}>{show ? 'Hide password' : 'Show password'}</Button><Button onClick={() => void copy(entry.password, 'Password')}>Copy password</Button></>}>
+        {entry.username && <Row label="Username" action={<Button variant="secondary" onClick={() => void copy(entry.username)}>Copy username</Button>}>{entry.username}</Row>}
+        <Row label="Password" action={<><Button variant="secondary" aria-pressed={show} onClick={() => setShow(!show)}>{show ? 'Hide password' : 'Show password'}</Button><Button onClick={() => void copy(entry.password)}>Copy password</Button></>}>
           <span data-testid="password-value" className="font-mono text-lg">{show ? entry.password : '••••••••••'}</span>
         </Row>
         {entry.url && <Row label="Website">{link ? <a href={link} target="_blank" rel="noopener noreferrer" className="text-[rgb(var(--vk-accent))] underline underline-offset-2">{entry.url}</a> : entry.url}</Row>}
         {entry.category && <Row label="Category">{entry.category}</Row>}
         {entry.notes && <Row label="Notes"><span className="whitespace-pre-wrap text-base">{entry.notes}</span></Row>}
         {entry.tags.length > 0 && <Row label="Tags"><span className="flex flex-wrap gap-1">{entry.tags.map((t) => <span key={t} className="rounded-full bg-[rgb(var(--vk-surface-2))] px-2.5 py-0.5 text-sm">{t}</span>)}</span></Row>}
-        {(() => { const st = effectiveRotationStatus(entry, Date.now()); return st ? <Row label="Reminder" action={<Button variant="secondary" onClick={onRotate}>Change password</Button>}><span className="text-base">Change it {describeRotation(entry.rotation!)}. {describeDue(st)}.</span></Row> : null })()}
+        {rotation && <Row label="Reminder" action={<Button variant="secondary" onClick={onRotate}>Change password</Button>}><span className="text-base">Change it {describeRotation(entry.rotation!)}. {describeDue(rotation)}.</span></Row>}
       </Card>
 
       {entry.history.length > 0 && (
@@ -72,7 +86,7 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault:
                 <div className="flex flex-wrap gap-2 pt-2">
                   <Button variant="secondary" onClick={() => setShownHistory((s) => ({ ...s, [i]: !s[i] }))}>{shownHistory[i] ? 'Hide' : 'Reveal'}</Button>
                   <Button variant="secondary" onClick={() => void copy(h.password, 'Historical password')}>Copy</Button>
-                  <Button variant="secondary" disabled={busy} onClick={() => setRestoreIndex(i)}>Restore</Button>
+                  <Button variant="secondary" disabled={busy} onClick={() => void restoreHistory(i)}>Restore</Button>
                 </div>
               </li>
             ))}
@@ -83,21 +97,21 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate }: { vault:
       <p className="text-sm text-[rgb(var(--vk-text-muted))]">Saved {date(entry.createdAt)}. Last changed {date(entry.updatedAt)}{entry.lastAccessedAt ? `. Last used ${date(entry.lastAccessedAt)}.` : '.'}</p>
       <p role="status" aria-live="polite" className="min-h-6 text-sm">{note}</p>
 
-      <Dialog open={restoreIndex !== null} onClose={() => setRestoreIndex(null)} label="Restore previous password">
-        <div className="flex w-full max-w-md flex-col gap-3">
-          <p className="font-medium">Restore this previous password? The current password will be saved to history.</p>
-          <div className="flex gap-2">
-            <Button data-autofocus disabled={busy} onClick={() => void restoreHistory(restoreIndex ?? 0)} className="flex-1">Restore</Button>
-            <Button variant="secondary" disabled={busy} onClick={() => setRestoreIndex(null)} className="flex-1">Cancel</Button>
-          </div>
-        </div>
-      </Dialog>
       <Dialog open={confirming} onClose={() => setConfirming(false)} label="Delete password">
         <div className="flex w-full max-w-md flex-col gap-3">
-          <p className="font-medium">Delete “{entry.title}”? This can’t be undone.</p>
+          <p className="font-medium">Delete “{entry.title}”? You can undo this for a few seconds afterwards.</p>
           <div className="flex gap-2">
             <Button variant="danger" disabled={busy} onClick={() => void remove()} className="flex-1">Yes, delete</Button>
             <Button data-autofocus variant="secondary" disabled={busy} onClick={() => setConfirming(false)} className="flex-1">Keep it</Button>
+          </div>
+        </div>
+      </Dialog>
+      <Dialog open={confirmRestore !== null} onClose={() => setConfirmRestore(null)} label="Restore previous password">
+        <div className="flex w-full max-w-md flex-col gap-3">
+          <p className="font-medium">Restore this previous password? The current password will be saved to history.</p>
+          <div className="flex gap-2">
+            <Button variant="secondary" disabled={busy} onClick={() => void confirmRestoreHistory()} className="flex-1">Restore</Button>
+            <Button data-autofocus variant="secondary" disabled={busy} onClick={() => setConfirmRestore(null)} className="flex-1">Cancel</Button>
           </div>
         </div>
       </Dialog>

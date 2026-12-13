@@ -120,6 +120,25 @@ export function parseVaultFile(text: string, maxChars: number = MAX_FILE_CHARS):
   return raw as unknown as VaultFile
 }
 
+/**
+ * DATA-001: checks the same limits that reading enforces (file size, record
+ * count, shape) before anything is written, so a written backup/sync file
+ * always satisfies the reader's limits. Accepts either the file object (from
+ * buildVaultFile) or its serialized text (from sync/backup writers). Throws a
+ * SyncError the caller can turn into a user-visible message; nothing is
+ * written when it throws.
+ */
+export function assertWritableVaultFile(input: string | VaultFile, maxChars: number = MAX_FILE_CHARS): void {
+  if (typeof input === 'string') {
+    parseVaultFile(input, maxChars) // size check + record-count check (+ shape) all live here
+    return
+  }
+  if (input.records.length > MAX_RECORDS) throw new SyncError('too-many-records')
+  const text = JSON.stringify(input)
+  if (text.length > maxChars) throw new SyncError('too-large')
+  parseVaultFile(text, maxChars) // round-trip guarantee
+}
+
 /** Opens the sealed manifest with the Vault Key and checks the file is complete and unchanged. */
 export async function openManifest(vaultKey: CryptoKey, file: VaultFile): Promise<Manifest> {
   let manifest: unknown
@@ -150,13 +169,4 @@ export async function openManifest(vaultKey: CryptoKey, file: VaultFile): Promis
   return full
 }
 
-/**
- * DATA-001: a written backup/sync file must satisfy the SAME limits the reader enforces.
- * Throws before any bytes are written; caller must not persist a partial file.
- */
-export function assertWritableVaultFile(file: VaultFile, maxChars: number = MAX_FILE_CHARS): void {
-  if (file.records.length > MAX_RECORDS) throw new SyncError('too-many-records')
-  const text = JSON.stringify(file)
-  if (text.length > maxChars) throw new SyncError('too-large')
-  parseVaultFile(text, maxChars) // round-trip guarantee
-}
+

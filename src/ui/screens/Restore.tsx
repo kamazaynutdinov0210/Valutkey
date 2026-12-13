@@ -1,11 +1,14 @@
 ﻿import { useState, type FormEvent } from 'react'
 import { argon2Worker } from '../../crypto/argon2Client'
-import { requestPersistence } from '../../pwa/persist'
+import { clearEraseCompleted } from '../../erase/completion'
+import { markRecentlyUnlocked } from '../../erase/recentUnlock'
+import { ensurePersistenceRequested } from '../../pwa/persist'
 import { parseVaultFile } from '../../sync/file'
 import { restoreFromText } from '../../sync/restore'
 import { idbSyncState } from '../../sync/target'
 import { session } from '../../vault/instance'
 import { idbRecordStorage } from '../../vault/storage'
+import { recordActivity } from '../../security/activityStore'
 import { Button, Field, Toggle } from '../components'
 import { describeError } from '../messages'
 
@@ -33,7 +36,11 @@ export function Restore({ onBack }: { onBack: () => void }) {
     setBusy(true); setError('')
     try {
       await restoreFromText({ text, secret: useRecovery ? { recoveryKey } : { password }, argon2: argon2Worker, records: idbRecordStorage, state: idbSyncState, session })
-      void requestPersistence()
+      markRecentlyUnlocked()
+      clearEraseCompleted()
+      void ensurePersistenceRequested()
+      const restored = session.getState()
+      if (restored.status === 'unlocked') void recordActivity('backup-restored', 'Restored from a backup file', restored.vaultKey, restored.header.vaultId)
     } catch (e) { setError(describeError(e)); setBusy(false); setPassword('') }
   }
 

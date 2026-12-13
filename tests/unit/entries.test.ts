@@ -2,9 +2,11 @@
 import { importAesKey, randomBytes } from '../../src/crypto/aead'
 import type { EncryptedRecord } from '../../src/crypto/types'
 import { defaultSettings } from '../../src/generator'
+import { sealRecord } from '../../src/crypto/records'
 import { EntryError, LIMITS, safeHttpUrl, type EntryInput } from '../../src/vault/entry'
 import { createVaultService } from '../../src/vault/entries'
 import type { RecordStorage } from '../../src/vault/storage'
+import { MAX_RECORDS } from '../../src/sync/file'
 
 const memory = (): RecordStorage & { records: Map<string, EncryptedRecord> } => {
   const records = new Map<string, EncryptedRecord>()
@@ -98,6 +100,41 @@ describe('saving and loading', () => {
     const other = await setup(first.storage, first.vaultId, randomBytes(32))
     expect(await other.service.load()).toEqual({ damaged: 1 })
     expect(other.service.list()).toEqual([])
+  })
+
+  it('reads a vault written by the earlier build that still carried automation fields', async () => {
+    const { service, storage, vaultKey, vaultId } = await setup()
+    const legacy = {
+      id: 'legacy-1',
+      title: 'Old automation entry',
+      username: 'sam@example.com',
+      url: 'bank.example.com',
+      password: 'OldPassword-123',
+      notes: 'written before the automation UI was removed',
+      tags: ['money'],
+      createdAt: 1_000,
+      updatedAt: 2_000,
+      generator: defaultSettings('password'),
+      history: [],
+      automationEnabled: true,
+      automationMode: 'automatic',
+      requireConfirmation: false,
+      automationLastRunAt: 1_500,
+      automationLastStatus: 'success',
+      lastChangeMethod: 'automatic',
+      lastChangeStatus: 'success',
+    }
+    await storage.put(await sealRecord(vaultKey, vaultId, legacy.id, legacy))
+
+    expect(await service.load()).toEqual({ damaged: 0 })
+    const [entry] = service.list()
+    if (!entry) throw new Error('the legacy entry was not loaded')
+    expect(entry.title).toBe('Old automation entry')
+    expect(entry.password).toBe('OldPassword-123')
+    // Read-compatibility only: the fields survive parsing but the UI no longer uses them.
+    expect(entry.automationEnabled).toBe(true)
+    expect(entry.automationMode).toBe('automatic')
+    expect(entry.automationLastStatus).toBe('success')
   })
 })
 
@@ -255,6 +292,17 @@ describe('reminders on entries', () => {
     expect((rotated.rotation?.lastRotatedAt ?? 0) > (entry.rotation?.lastRotatedAt ?? 0)).toBe(true)
   })
 
+  it('rotate() records change metadata in a single write', async () => {
+    const { service } = await setup()
+    const entry = await service.create(input())
+    const rotated = await service.rotate(entry.id, 'confirmed-new-password', { method: 'manual' })
+    expect(rotated.lastChangeMethod).toBe('manual')
+    expect(rotated.lastChangeStatus).toBe('success')
+    expect(rotated.lastChangeError).toBeUndefined()
+    expect(rotated.lastPasswordChangeAt).toBe(rotated.updatedAt)
+    expect(rotated.snoozedUntil).toBeUndefined()
+  })
+
   it('rotate() works without a reminder and does not invent one', async () => {
     const { service } = await setup()
     const entry = await service.create(input())
@@ -301,6 +349,42 @@ describe('safeHttpUrl', () => {
     expect(safeHttpUrl('javascript:alert(1)')).toBeNull()
     expect(safeHttpUrl('data:text/html,hi')).toBeNull()
     expect(safeHttpUrl('vbscript:hi')).toBeNull()
+  })
+})
+
+describe('write limits (DATA-001): refuse to create entries past MAX_RECORDS, counting tombstones', () => {
+  const fill = (storage: RecordStorage & { records: Map<string, import('../../src/crypto/types').EncryptedRecord> }, n: number, tombstone = false) => {
+    for (let i = 0; i < n; i++) {
+      storage.records.set(`fill-${i}`, { id: `fill-${i}`, v: 1, iv: 'a', ct: 'b', ...(tombstone ? { deletedAt: 1 } : {}) })
+    }
+  }
+
+  it('create() refuses when the vault is already at the limit', async () => {
+    const { service, storage } = await setup()
+    fill(storage, MAX_RECORDS)
+    expect(await code(service.create(input()))).toContain('entry limit')
+    expect(storage.records.size).toBe(MAX_RECORDS)
+  })
+
+  it('createMany() refuses when the batch would exceed the limit', async () => {
+    const { service, storage } = await setup()
+    fill(storage, MAX_RECORDS - 1)
+    expect(await code(service.createMany([input({ title: 'X' }), input({ title: 'Y' })]))).toContain('entry limit')
+    expect(storage.records.size).toBe(MAX_RECORDS - 1)
+  })
+
+  it('tombstones count toward the limit', async () => {
+    const { service, storage } = await setup()
+    fill(storage, MAX_RECORDS, true) // all tombstones
+    expect(await code(service.create(input()))).toContain('entry limit')
+  })
+
+  it('still creates when below the limit', async () => {
+    const { service, storage } = await setup()
+    fill(storage, MAX_RECORDS - 1)
+    const entry = await service.create(input({ title: 'Under limit' }))
+    expect(entry.title).toBe('Under limit')
+    expect(storage.records.size).toBe(MAX_RECORDS)
   })
 })
 

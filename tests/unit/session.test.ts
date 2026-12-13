@@ -4,6 +4,7 @@ import { openRecord, sealRecord } from '../../src/crypto/records'
 import type { VaultHeader } from '../../src/crypto/types'
 import { createSession } from '../../src/vault/session'
 import type { TabSyncMessage } from '../../src/vault/tabSync'
+import { StaleSessionError } from '../../src/vault/storage'
 import type { HeaderStorage } from '../../src/vault/storage'
 import { memoryRecords } from './memory'
 import { codeOf, TEST_COSTS } from './helpers'
@@ -197,7 +198,7 @@ describe('restore and sync support', () => {
     const before = session.getState()
     if (before.status !== 'unlocked') throw new Error('expected unlocked')
     const next = { ...before.header, changedAt: 99 }
-    await session.replaceHeader(next)
+    await session.replaceHeader(next, before.header)
     const after = session.getState()
     if (after.status !== 'unlocked') throw new Error('expected unlocked')
     expect(after.header.changedAt).toBe(99)
@@ -207,7 +208,7 @@ describe('restore and sync support', () => {
     session.lock()
     let failed = false
     try {
-      await session.replaceHeader(next)
+      await session.replaceHeader(next, before.header)
     } catch {
       failed = true
     }
@@ -236,17 +237,57 @@ describe('restore and sync support', () => {
     if (before.status !== 'unlocked') throw new Error('expected unlocked')
     const next = { ...before.header, changedAt: 99 }
 
-    await session.replaceHeader(next)
+    await session.replaceHeader(next, before.header)
     expect(guardedBase).toEqual(before.header)
     expect(published.at(-1)).toEqual({ type: 'header-changed', vaultId: next.vaultId })
 
     const publishedCount = published.length
     failGuard = true
-    await expect(session.replaceHeader({ ...next, changedAt: 100 })).rejects.toThrow('stale-session')
+    await expect(session.replaceHeader({ ...next, changedAt: 100 }, before.header)).rejects.toThrow('stale-session')
     const afterFailure = session.getState()
     if (afterFailure.status !== 'unlocked') throw new Error('expected unlocked')
     expect(afterFailure.header).toEqual(next)
     expect(published).toHaveLength(publishedCount)
+  })
+
+  it('replaceHeader refuses when the session header moved on since the form was opened', async () => {
+    const { session } = make()
+    await session.init()
+    const pending = await session.prepareVault(PASSWORD)
+    await session.commitVault(pending)
+    const before = session.getState()
+    if (before.status !== 'unlocked') throw new Error('expected unlocked')
+    const next = { ...before.header, changedAt: 99 }
+    // another tab/device replaced the header first, based on the same base
+    const hijacked = { ...before.header, changedAt: 77 }
+    await session.replaceHeader(hijacked, before.header)
+    // the original form (still derived from before.header) is now stale
+    await expect(session.replaceHeader(next, before.header)).rejects.toThrow('stale-session')
+    const afterState = session.getState()
+    if (afterState.status !== 'unlocked') throw new Error('expected unlocked')
+    expect(afterState.header.changedAt).toBe(77)
+  })
+
+  it('replaceHeader refuses when IndexedDB no longer holds the expected base header', async () => {
+    const storage = memoryStorage()
+    const session = createSession({
+      argon2: argon2idRaw,
+      storage,
+      costs: TEST_COSTS,
+      guardedSaveHeader: async (next, base) => {
+        const current = storage.saved
+        if (current !== null && JSON.stringify(current) !== JSON.stringify(base)) throw new StaleSessionError()
+        await storage.save(next)
+      },
+    })
+    await session.init()
+    await session.commitVault(await session.prepareVault(PASSWORD))
+    const before = session.getState()
+    if (before.status !== 'unlocked') throw new Error('expected unlocked')
+    const next = { ...before.header, changedAt: 99 }
+    // IndexedDB is silently moved to a different header
+    storage.saved = { ...before.header, changedAt: 55 }
+    await expect(session.replaceHeader(next, before.header)).rejects.toThrow('stale-session')
   })
 
   it('guards the recovery reset against a header changed since unlock', async () => {
@@ -320,7 +361,7 @@ describe('biometric unlock and whole-vault replacement', () => {
     await session.replaceVault({ header: second.header, vaultKey: second.vaultKey, records: [] })
     const state = session.getState()
     expect(state.status === 'unlocked' && state.header.vaultId === second.header.vaultId).toBe(true)
-    expect(calls).toEqual([[second.header.vaultId, 0]])
+    expect(calls).toEqual([[first.header.vaultId, 0], [second.header.vaultId, 0]])
   })
 
   it('replaceVault needs an atomic replacer', async () => {

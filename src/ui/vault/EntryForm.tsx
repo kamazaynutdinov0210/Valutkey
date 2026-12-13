@@ -28,11 +28,12 @@ export function EntryForm({ vault, entry, onCancel, onSaved }: Props) {
   const [every, setEvery] = useState(String(entry?.rotation?.every ?? 3))
   const [unit, setUnit] = useState<RotationUnit>(entry?.rotation?.unit ?? 'month')
   const [showPassword, setShowPassword] = useState(false)
-  const [showAccount, setShowAccount] = useState(Boolean(entry?.application || entry?.email || entry?.accountStatus || entry?.icon))
+  const [showAccount, setShowAccount] = useState(Boolean(entry?.application || entry?.email || entry?.accountStatus))
   const [email, setEmail] = useState(entry?.email ?? '')
   const [application, setApplication] = useState(entry?.application ?? '')
   const [accountStatus, setAccountStatus] = useState<'active' | 'inactive'>(entry?.accountStatus ?? 'active')
-  const [icon, setIcon] = useState(entry?.icon ?? '')
+  // No icon picker any more: Applications shows a tokenised initial avatar. A legacy
+  // stored icon value is passed through untouched so existing entries keep their data.
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const strength = useStrength(password, [title, username].filter(Boolean).join('|'))
@@ -45,7 +46,7 @@ export function EntryForm({ vault, entry, onCancel, onSaved }: Props) {
     setBusy(true); setError('')
     try {
       const rotation = remind ? { every: Number(every), unit } : undefined
-      const input = { title, username, url, password, notes, tags: parseTagText(tagText), generator, rotation, category: category.trim() || undefined, favorite: entry?.favorite, email: email.trim() || undefined, application: application.trim() || undefined, accountStatus, icon: icon.trim() || undefined }
+      const input = { title, username, url, password, notes, tags: parseTagText(tagText), generator, rotation, category: category.trim() || undefined, favorite: entry?.favorite, email: email.trim() || undefined, application: application.trim() || undefined, accountStatus, icon: entry?.icon }
       onSaved(entry ? await vault.update(entry.id, input) : await vault.create(input))
     } catch (e) {
       setError(e instanceof EntryError ? e.message : 'Couldn’t save. Please try again.')
@@ -113,7 +114,6 @@ export function EntryForm({ vault, entry, onCancel, onSaved }: Props) {
                 <option value="active">Active</option><option value="inactive">Inactive</option>
               </select>
             </label>
-            <Field label="Icon (emoji)" value={icon} onChange={(e) => setIcon(e.target.value)} autoComplete="off" />
           </div>
         </details>
 

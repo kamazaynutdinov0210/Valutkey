@@ -4,73 +4,98 @@
 
 @layer base {
   :root {
-    --vk-bg: 248 250 249;
+    --vk-bg: 244 244 245;
     --vk-surface: 255 255 255;
-    --vk-surface-2: 240 253 244;
-    --vk-border: 209 213 219;
-    --vk-text: 5 9 7;
-    --vk-text-muted: 71 85 79;
+    --vk-surface-2: 228 228 231;
+    --vk-border: 203 203 209;
+    --vk-text: 9 9 11;
+    --vk-text-muted: 82 82 91;
     --vk-accent: 4 120 87;
     --vk-accent-strong: 4 120 87;
-    --vk-accent-stronger: 4 95 70;
-    --vk-accent-soft: 209 250 229;
+    --vk-accent-stronger: 6 78 59;
+    --vk-accent-soft: 204 251 241;
     --vk-success: 22 163 74;
     --vk-warning: 217 119 6;
     --vk-danger: 220 38 38;
     --vk-danger-hover: 185 28 28;
-    --vk-radius: 1rem;
-    --vk-shadow: 0 1px 2px 0 rgb(5 9 7 / 0.05);
+    --vk-danger-text: 153 27 27;
+    --vk-warning-text: 146 64 14;
+    --vk-warning-surface: 255 251 235;
+    --vk-warning-border: 252 211 77;
+    --vk-radius: 1.25rem;
+    --vk-shadow: 0 1px 3px 0 rgb(9 9 11 / 0.08), 0 16px 36px -16px rgb(9 9 11 / 0.2);
+    /* Always-dark brand surfaces (auth panel, mobile header): deep forest in both themes,
+       so the identity reads the same whichever theme the device is in. */
+    --vk-brand-bg: 7 26 19;
+    --vk-brand-surface: 13 38 28;
+    --vk-brand-border: 35 68 52;
+    --vk-brand-text: 244 244 245;
+    --vk-brand-muted: 178 205 193;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --vk-bg: 5 9 7;
-      --vk-surface: 11 21 16;
-      --vk-surface-2: 16 28 21;
-      --vk-border: 26 53 39;
-      --vk-text: 240 247 242;
-      --vk-text-muted: 161 181 168;
+      --vk-bg: 9 9 11;
+      --vk-surface: 24 24 27;
+      --vk-surface-2: 12 31 23;
+      --vk-border: 45 60 52;
+      --vk-text: 244 244 245;
+      --vk-text-muted: 168 168 178;
       --vk-accent: 52 211 153;
       --vk-accent-strong: 4 120 87;
-      --vk-accent-stronger: 4 95 70;
-      --vk-accent-soft: 6 78 59;
+      --vk-accent-stronger: 6 78 59;
+      --vk-accent-soft: 4 47 46;
       --vk-success: 74 222 128;
       --vk-warning: 251 191 36;
       --vk-danger: 220 38 38;
       --vk-danger-hover: 185 28 28;
+      --vk-danger-text: 252 165 165;
+      --vk-warning-text: 252 211 77;
+      --vk-warning-surface: 24 24 27;
+      --vk-warning-border: 120 84 22;
+      --vk-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 16px 36px -16px rgb(0 0 0 / 0.55);
     }
   }
   /* Manual theme override support */
   [data-theme='light'] {
-    --vk-bg: 248 250 249;
+    --vk-bg: 244 244 245;
     --vk-surface: 255 255 255;
-    --vk-surface-2: 240 253 244;
-    --vk-border: 209 213 219;
-    --vk-text: 5 9 7;
-    --vk-text-muted: 71 85 79;
+    --vk-surface-2: 228 228 231;
+    --vk-border: 203 203 209;
+    --vk-text: 9 9 11;
+    --vk-text-muted: 82 82 91;
     --vk-accent: 4 120 87;
     --vk-accent-strong: 4 120 87;
-    --vk-accent-stronger: 4 95 70;
-    --vk-accent-soft: 209 250 229;
+    --vk-accent-stronger: 6 78 59;
+    --vk-accent-soft: 204 251 241;
     --vk-success: 22 163 74;
     --vk-warning: 217 119 6;
     --vk-danger: 220 38 38;
     --vk-danger-hover: 185 28 28;
+    --vk-danger-text: 153 27 27;
+    --vk-warning-text: 146 64 14;
+    --vk-warning-surface: 255 251 235;
+    --vk-warning-border: 252 211 77;
   }
   [data-theme='dark'] {
-    --vk-bg: 5 9 7;
-    --vk-surface: 11 21 16;
-    --vk-surface-2: 16 28 21;
-    --vk-border: 26 53 39;
-    --vk-text: 240 247 242;
-    --vk-text-muted: 161 181 168;
+    --vk-bg: 9 9 11;
+    --vk-surface: 24 24 27;
+    --vk-surface-2: 12 31 23;
+    --vk-border: 45 60 52;
+    --vk-text: 244 244 245;
+    --vk-text-muted: 168 168 178;
     --vk-accent: 52 211 153;
     --vk-accent-strong: 4 120 87;
-    --vk-accent-stronger: 4 95 70;
-    --vk-accent-soft: 6 78 59;
+    --vk-accent-stronger: 6 78 59;
+    --vk-accent-soft: 4 47 46;
     --vk-success: 74 222 128;
     --vk-warning: 251 191 36;
     --vk-danger: 220 38 38;
     --vk-danger-hover: 185 28 28;
+    --vk-danger-text: 252 165 165;
+    --vk-warning-text: 252 211 77;
+    --vk-warning-surface: 24 24 27;
+    --vk-warning-border: 120 84 22;
+    --vk-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 16px 36px -16px rgb(0 0 0 / 0.55);
   }
   body {
     background-color: rgb(var(--vk-bg));

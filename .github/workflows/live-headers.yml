@@ -1,0 +1,38 @@
+name: Live security headers
+
+# Run after a deployment (or at any time) to prove the live site serves the
+# same headers the build writes to dist/_headers. Manual trigger only: the
+# production URL is an owner decision and is not committed yet.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Production HTTPS URL to verify (for example https://vaultkey.example)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  headers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Check live headers
+        env:
+          # Passed through the environment, never interpolated into the script,
+          # so a crafted input cannot inject shell commands.
+          VAULTKEY_URL: ${{ inputs.url }}
+        run: npm run check:headers

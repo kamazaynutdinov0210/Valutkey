@@ -6,7 +6,7 @@ import { DEFAULT_KDF } from '../../src/crypto/kdf'
 import type { EncryptedRecord, VaultHeader } from '../../src/crypto/types'
 import { changeMasterPassword, createVault, unlockWithPassword } from '../../src/crypto/wrap'
 import { defaultSettings } from '../../src/generator'
-import { openManifest, parseVaultFile, SyncError } from '../../src/sync/file'
+import { openManifest, parseVaultFile, buildVaultFile, SyncError, MAX_RECORDS } from '../../src/sync/file'
 import { previewBackup, restoreFromText } from '../../src/sync/restore'
 import { createSyncService } from '../../src/sync/service'
 import { createVaultService } from '../../src/vault/entries'
@@ -427,5 +427,108 @@ describe('restoring a backup onto a device with nothing', () => {
     await restoreFromText({ text: target.text ?? text, secret: { password: PASSWORD }, argon2: argon2idRaw, records, state, session })
     const restored = createSyncService({ vaultKey: seen.key as CryptoKey, getHeader: () => seen.header as VaultHeader, adoptHeader: async () => undefined, records, state, now: tick })
     expect(merged(await restored.syncWith(target)).stats.unchanged).toBe(1)
+  })
+})
+
+describe('write limits (DATA-001): never write a file we could never read back', () => {
+  const overLimit = async (d: Awaited<ReturnType<typeof device>>) => {
+    for (let i = 0; i <= MAX_RECORDS; i++) d.records.map.set(`over-${i}`, { id: `over-${i}`, v: 1, iv: 'a', ct: 'b' })
+  }
+
+  it('exportFile refuses when the vault is over the record limit and writes nothing', async () => {
+    const a = await device('a')
+    await overLimit(a)
+    const target = memoryTarget()
+    expect(await codeOf(a.sync.exportFile())).toBe('too-many-records')
+    expect(target.writes).toBe(0)
+  })
+
+  it('syncWith refuses to write when the vault is over the record limit', async () => {
+    const a = await device('a')
+    await overLimit(a)
+    const target = memoryTarget('') // empty: mergeText is skipped, writeFile runs
+    expect(await codeOf(a.sync.syncWith(target))).toBe('too-many-records')
+    expect(target.writes).toBe(0)
+  })
+})
+
+describe('atomic merge (SYNC-002): a rejected header writes nothing', () => {
+  it('R5: a rejected weak header leaves storage untouched', async () => {
+    const strong = await createVault(argon2idRaw, PASSWORD, DEFAULT_KDF)
+    const key = await unlockWithPassword(argon2idRaw, PASSWORD, strong.header)
+    const newPassword = 'a completely new long passphrase'
+    const weakHeader = await changeMasterPassword(argon2idRaw, strong.header, PASSWORD, newPassword, TEST_COSTS)
+
+    // Remote file: weak header + one sealed record ('remote-1').
+    const remoteRecords = memoryRecords()
+    const remoteVault = createVaultService({
+      vaultKey: key,
+      vaultId: strong.header.vaultId,
+      storage: remoteRecords,
+      now: tick,
+      newId: () => 'rem-1',
+    })
+    await remoteVault.create(input({ title: 'Remote one' }))
+    const remoteFile = await buildVaultFile({
+      vaultKey: key,
+      header: weakHeader,
+      records: await remoteRecords.all(),
+      revision: 1,
+      deviceId: 'rem',
+      now: tick(),
+    })
+    expect(parseVaultFile(JSON.stringify(remoteFile)).records).toHaveLength(1)
+
+    // Reader: holds one local record; the weak-header merge must fail and
+    // leave local storage unchanged.
+    const readerRecords = memoryRecords()
+    const readerVault = createVaultService({
+      vaultKey: key,
+      vaultId: strong.header.vaultId,
+      storage: readerRecords,
+      now: tick,
+      newId: () => 'rdr-1',
+    })
+    await readerVault.create(input({ title: 'Local one' }))
+    const reader = createSyncService({
+      vaultKey: key,
+      getHeader: () => strong.header,
+      adoptHeader: async () => { throw new Error('must not adopt') },
+      records: readerRecords,
+      state: memoryState(),
+      now: tick,
+      newId: () => 'rdr-2',
+    })
+
+    expect(await codeOf(reader.mergeText(JSON.stringify(remoteFile)))).toBe('weak-header')
+    expect(readerRecords.map.size).toBe(1) // only the local record; 'remote-1' was not written
+  })
+})
+
+describe('clock skew (SYNC-001): a future header timestamp is flagged, not adopted', () => {
+  it('merge outcome reports clockSkew and keeps the local verifier', async () => {
+    const a = await device('a')
+    await a.vault.create(input({ title: 'Local one' }))
+    const records = await a.records.all()
+    const futureHeader = {
+      ...a.header(),
+      passwordChangedAt: Date.now() + 10 * 365 * 24 * 60 * 60 * 1000,
+      verifier: 'future-verifier',
+    }
+    const file = await buildVaultFile({
+      vaultKey: a.vaultKey,
+      header: futureHeader,
+      records,
+      revision: 2,
+      deviceId: 'remote',
+      now: Date.now(),
+    })
+
+    const result = await a.sync.mergeText(JSON.stringify(file))
+    expect(result.status).toBe('merged')
+    if (result.status !== 'merged') throw new Error('expected merged')
+    expect(result.clockSkew).toBe(true)
+    expect(result.passwordAdopted).toBe(false)
+    expect(a.header().verifier).not.toBe('future-verifier') // local verifier preserved
   })
 })

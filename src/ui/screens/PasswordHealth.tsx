@@ -8,7 +8,7 @@ export function PasswordHealth({ entries, onOpen, onBack }: { entries: Entry[]; 
     <Screen title="Password Health">
       {pending > 0 && <p className="text-sm text-[rgb(var(--vk-text-muted))]">Calculating… {pending} remaining</p>}
       <Button variant="secondary" onClick={onBack} className="self-start">Back to vault</Button>
-      <Card className="bg-gradient-to-br from-emerald-50 to-[rgb(var(--vk-surface))] dark:from-[rgb(var(--vk-surface))] dark:to-[rgb(var(--vk-surface))]">
+      <Card className="bg-[rgb(var(--vk-surface-2))]">
         <p className="text-sm font-medium text-[rgb(var(--vk-text-muted))]">Overall score</p>
         <p className="text-4xl font-bold tracking-tight">{report.score}<span className="text-xl text-[rgb(var(--vk-text-muted))]">/100</span></p>
         <p className="text-sm text-[rgb(var(--vk-text-muted))]">{report.formula}</p>

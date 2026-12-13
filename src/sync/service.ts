@@ -4,10 +4,10 @@ import { assertHeader } from '../crypto/wrap'
 import { assertAdoptsKdfParams } from '../crypto/kdf'
 import { parseEntry } from '../vault/entry'
 import type { RecordStorage } from '../vault/storage'
-import { buildVaultFile, openManifest, parseVaultFile, SyncError } from './file'
+import { buildVaultFile, openManifest, parseVaultFile, assertWritableVaultFile, SyncError } from './file'
+import { canonicalJson } from './canonical'
 import { emptyStats, mergeEntries, type MergeStats, type Versioned } from './merge'
 import { mergeHeaders } from './headerMerge'
-import { canonicalJson } from './canonical'
 
 /** Kept on this device only. */
 export interface SyncStateData {
@@ -29,7 +29,8 @@ export interface SyncTarget {
 export interface SyncDeps {
   vaultKey: CryptoKey
   getHeader: () => VaultHeader
-  adoptHeader: (header: VaultHeader, expectedBase?: VaultHeader) => Promise<void>
+  /** Adopts a merged header, only if this device's header is still the base it was merged from. */
+  adoptHeader: (header: VaultHeader, expectedBase: VaultHeader) => Promise<void>
   records: RecordStorage
   /** When available, writes records only if this device still sees the expected vault. */
   putManyGuarded?: (expectedVaultId: string, records: EncryptedRecord[]) => Promise<void>
@@ -40,7 +41,7 @@ export interface SyncDeps {
 
 export type MergeOutcome =
   | { status: 'older'; fileRevision: number; knownRevision: number }
-  | { status: 'merged'; stats: MergeStats; damaged: number; headerAdopted: boolean; passwordAdopted: boolean; recoveryAdopted: boolean; changedHere: boolean }
+  | { status: 'merged'; stats: MergeStats; damaged: number; headerAdopted: boolean; passwordAdopted: boolean; recoveryAdopted: boolean; changedHere: boolean; clockSkew: boolean }
 
 export function createSyncService(deps: SyncDeps) {
   const now = deps.now ?? Date.now
@@ -82,7 +83,9 @@ export function createSyncService(deps: SyncDeps) {
       deviceId: state.deviceId,
       now: time,
     })
-    await target.write(JSON.stringify(file))
+    const text = JSON.stringify(file)
+    assertWritableVaultFile(text) // refuse to write a file we could never read back
+    await target.write(text)
     await deps.state.save({ ...state, revision, lastSyncedAt: time }) // only after the write succeeded
   }
 
@@ -100,16 +103,25 @@ export function createSyncService(deps: SyncDeps) {
     const local = await decryptAll(await deps.records.all())
     const { items, stats } = mergeEntries(local.items, remote.items, state.lastSyncedAt, now())
 
-    // SYNC-002: validate header merge + KDF policy + freshness BEFORE writing any record.
-    const mergeResult = mergeHeaders(header, file.header)
-    let passwordAdopted = mergeResult.passwordFromRemote
-    let recoveryAdopted = mergeResult.recoveryFromRemote
-    const willAdoptHeader = canonicalJson(mergeResult.header) !== canonicalJson(header)
-    if (willAdoptHeader && passwordAdopted) {
-      assertHeader(file.header)
-      assertAdoptsKdfParams(file.header.kdf, header.kdf)
+    // Decide the merged header and validate any adoption BEFORE writing
+    // records, so a rejected header (weak-header, future timestamp, …) leaves
+    // storage untouched (SYNC-002; SYNC-001 adds the future-timestamp check).
+    // Header timestamps are stamped with the wall clock (Date.now), not the
+    // service clock, so compare them against Date.now for the future-tolerance
+    // check. Entry updatedAt still uses the service clock (now()).
+    const mergeResult = mergeHeaders(header, file.header, Date.now())
+    const headerWouldChange = canonicalJson(mergeResult.header) !== canonicalJson(header)
+    const clockSkew = mergeResult.clockSkew
+    let passwordAdopted = false
+    let recoveryAdopted = false
+    if (headerWouldChange) {
+      passwordAdopted = mergeResult.passwordFromRemote
+      recoveryAdopted = mergeResult.recoveryFromRemote
+      if (passwordAdopted) {
+        assertHeader(file.header)
+        assertAdoptsKdfParams(file.header.kdf, header.kdf)
+      }
     }
-    if (!willAdoptHeader) { passwordAdopted = false; recoveryAdopted = false }
 
     const toWrite: EncryptedRecord[] = []
     for (const item of items) {
@@ -129,12 +141,12 @@ export function createSyncService(deps: SyncDeps) {
     }
 
     let headerAdopted = false
-    if (willAdoptHeader) {
+    if (headerWouldChange) {
       await deps.adoptHeader(mergeResult.header, header) // HDR-001: pass original base
       headerAdopted = true
     }
     await deps.state.save({ ...state, revision: Math.max(state.revision, manifest.revision) })
-    return { status: 'merged', stats, damaged: remote.unreadable.length, headerAdopted, passwordAdopted, recoveryAdopted, changedHere: toWrite.length > 0 || headerAdopted }
+    return { status: 'merged', stats, damaged: remote.unreadable.length, headerAdopted, passwordAdopted, recoveryAdopted, changedHere: toWrite.length > 0 || headerAdopted, clockSkew }
   }
 
   return {
@@ -149,7 +161,9 @@ export function createSyncService(deps: SyncDeps) {
         deviceId: state.deviceId,
         now: now(),
       })
-      return JSON.stringify(file)
+      const text = JSON.stringify(file)
+      assertWritableVaultFile(text) // refuse to export a file we could never read back
+      return text
     },
 
     mergeText,
@@ -160,7 +174,7 @@ export function createSyncService(deps: SyncDeps) {
      */
     async syncWith(target: SyncTarget, options: { acceptOlder?: boolean } = {}): Promise<MergeOutcome> {
       const text = await target.read()
-      let outcome: MergeOutcome = { status: 'merged', stats: emptyStats(), damaged: 0, headerAdopted: false, passwordAdopted: false, recoveryAdopted: false, changedHere: false }
+      let outcome: MergeOutcome = { status: 'merged', stats: emptyStats(), damaged: 0, headerAdopted: false, passwordAdopted: false, recoveryAdopted: false, changedHere: false, clockSkew: false }
       if (text !== null && text.trim() !== '') {
         const merged = await mergeText(text, options)
         if (merged.status === 'older') return merged // nothing is written until the person confirms

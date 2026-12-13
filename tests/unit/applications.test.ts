@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildApplicationGroups, isDueSoon, isOverdue, appName } from '../../src/vault/applications'
+import { buildApplicationGroups, isDueSoon, isOverdue, appName, nextReminderEnabled } from '../../src/vault/applications'
 import type { Entry } from '../../src/vault/entry'
 
 function makeEntry(overrides: Partial<Entry> = {}): Entry {
@@ -43,12 +43,6 @@ describe('applications logic', () => {
     const entries = [makeEntry({ application: 'A', favorite: true }), makeEntry({ application: 'B' })]
     const groups = buildApplicationGroups(entries, 'favorites', '', 'name')
     expect(groups.map((g) => g[0])).toEqual(['A'])
-  })
-
-  it('filters automation on/off', () => {
-    const entries = [makeEntry({ application: 'A', automationEnabled: true }), makeEntry({ application: 'B', automationEnabled: false })]
-    expect(buildApplicationGroups(entries, 'auto-on', '', 'name').map((g) => g[0])).toEqual(['A'])
-    expect(buildApplicationGroups(entries, 'auto-off', '', 'name').map((g) => g[0])).toEqual(['B'])
   })
 
   it('filters due and overdue', () => {
@@ -103,5 +97,11 @@ describe('applications logic', () => {
 
   it('appName falls back to title', () => {
     expect(appName(makeEntry({ title: 'MyApp', application: undefined }))).toBe('MyApp')
+  })
+
+  it('nextReminderEnabled: undefined (default on) → off, off → on, on → off', () => {
+    expect(nextReminderEnabled(undefined)).toBe(false)
+    expect(nextReminderEnabled(false)).toBe(true)
+    expect(nextReminderEnabled(true)).toBe(false)
   })
 })

@@ -72,3 +72,17 @@ desktop.ini
 /.vault/
 *.local
 .vite/
+
+# Personal information files — hidden from git, never committed
+*.info
+*info*.txt
+*information*.txt
+*information*.md
+/info/
+/information/
+/personal-info/
+/private-info/
+*.kdbx
+*.keepass
+/screenshots/
+*-screenshot*.png

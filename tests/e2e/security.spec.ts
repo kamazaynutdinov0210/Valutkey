@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
-import { createVault, lockNow, MASTER, tab, unlock } from './helpers'
+import { createVault, lockNow, MASTER, proveSavedRecoveryKey, tab, unlock } from './helpers'
 
 const NEW = 'granite lantern pepper walnut orbit kettle meadow'
 
@@ -11,7 +11,7 @@ const openPanel = async (page: Page, name: string) => {
 
 async function addEntry(page: Page, title: string, password: string) {
   await page.getByRole('button', { name: 'Add password' }).click()
-  await page.getByLabel('Title').fill(title)
+  await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
@@ -65,7 +65,7 @@ test('a new recovery key replaces the old one', async ({ page }) => {
   await expect(page.getByTestId('recovery-key')).toBeVisible({ timeout: 30_000 })
   const newKey = ((await page.getByTestId('recovery-key').textContent()) ?? '').trim()
   expect(newKey).not.toBe(oldKey)
-  await page.getByLabel('I saved my recovery key').check()
+  await proveSavedRecoveryKey(page, newKey)
   await page.getByRole('button', { name: 'Use this recovery key' }).click()
   await expect(page.getByText('New recovery key saved.')).toBeVisible()
 
@@ -89,7 +89,8 @@ test('a new vault key keeps the passwords and retires the old recovery key', asy
   await page.getByLabel('I understand my other devices and old backups will stop working with this vault').check()
   await create.click()
   await expect(page.getByTestId('recovery-key')).toBeVisible({ timeout: 60_000 })
-  await page.getByLabel('I saved my recovery key').check()
+  const newVaultKey = ((await page.getByTestId('recovery-key').textContent()) ?? '').trim()
+  await proveSavedRecoveryKey(page, newVaultKey)
   await page.getByRole('button', { name: 'Finish' }).click()
   await expect(page.getByText('New vault key made.')).toBeVisible({ timeout: 30_000 })
 
@@ -134,7 +135,8 @@ test('another device can be brought up to date after a new vault key', async ({ 
   await page.getByLabel('I understand my other devices and old backups will stop working with this vault').check()
   await page.getByRole('button', { name: 'Create new vault key' }).click()
   await expect(page.getByTestId('recovery-key')).toBeVisible({ timeout: 60_000 })
-  await page.getByLabel('I saved my recovery key').check()
+  const newVaultKey = ((await page.getByTestId('recovery-key').textContent()) ?? '').trim()
+  await proveSavedRecoveryKey(page, newVaultKey)
   await page.getByRole('button', { name: 'Finish' }).click()
   await expect(page.getByText('New vault key made.')).toBeVisible({ timeout: 30_000 })
   const second = await saveBackup(page, testInfo, 'second.vaultkey')

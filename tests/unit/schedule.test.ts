@@ -11,6 +11,7 @@ import {
   dueCount,
   dueDate,
   dueEntries,
+  effectiveRotationStatus,
   rotationStatus,
   toYMD,
   type YMD,
@@ -171,5 +172,36 @@ describe('plain-language text', () => {
     expect(at(1, 'soon')).toBe('Due tomorrow')
     expect(at(4, 'soon')).toBe('Due in 4 days')
     expect(at(40, 'later').startsWith('Due on ')).toBe(true)
+  })
+})
+
+describe('effective reminder status (LOGIC-001): one source of truth', () => {
+  const now = local(2026, 6, 15)
+  const monthly = { every: 1, unit: 'month' as const, lastRotatedAt: local(2026, 5, 15, 9) } // due Jun 15 = today
+
+  it('effectiveRotationStatus is null when rotation is missing', () => {
+    expect(effectiveRotationStatus({ id: 'x', title: 'x', username: '', url: '', password: 'p', notes: '', tags: [], createdAt: 1, updatedAt: 1, generator: defaultSettings('password'), history: [] }, now)).toBe(null)
+  })
+
+  it('effectiveRotationStatus is null when reminders are disabled (reminderEnabled === false)', () => {
+    const entry = { id: 'x', title: 'x', username: '', url: '', password: 'p', notes: '', tags: [], createdAt: 1, updatedAt: 1, generator: defaultSettings('password'), history: [], rotation: monthly, reminderEnabled: false }
+    expect(effectiveRotationStatus(entry, now)).toBe(null)
+    expect(dueEntries([entry], now).overdue).toHaveLength(0)
+    expect(dueCount([entry], now)).toBe(0)
+  })
+
+  it('effectiveRotationStatus respects snooze: snoozed entries are not overdue', () => {
+    const entry = { id: 'x', title: 'x', username: '', url: '', password: 'p', notes: '', tags: [], createdAt: 1, updatedAt: 1, generator: defaultSettings('password'), history: [], rotation: monthly, snoozedUntil: local(2026, 6, 20) }
+    expect(effectiveRotationStatus(entry, now)?.state).toBe('later')
+    expect(dueEntries([entry], now).overdue).toHaveLength(0)
+  })
+
+  it('R3 inverted: dueEntries, dueCount and a disabled+snoozed entry all agree (0 overdue)', () => {
+    const disabled = { id: 'd', title: 'D', username: '', url: '', password: 'p', notes: '', tags: [], createdAt: 1, updatedAt: 1, generator: defaultSettings('password'), history: [], rotation: monthly, reminderEnabled: false }
+    const snoozed = { id: 's', title: 'S', username: '', url: '', password: 'p', notes: '', tags: [], createdAt: 1, updatedAt: 1, generator: defaultSettings('password'), history: [], rotation: monthly, snoozedUntil: local(2026, 6, 20) }
+    const { overdue, soon } = dueEntries([disabled, snoozed], now)
+    expect(overdue).toHaveLength(0)
+    expect(soon).toHaveLength(0)
+    expect(dueCount([disabled, snoozed], now)).toBe(0)
   })
 })

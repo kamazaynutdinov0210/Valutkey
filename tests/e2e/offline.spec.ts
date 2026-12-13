@@ -18,7 +18,7 @@ test('works with no internet: reload, unlock, save and read a password', async (
   await unlock(page, MASTER) // needs the Argon2 worker and WebAssembly, served from the cache
 
   await page.getByRole('button', { name: 'Add password' }).click()
-  await page.getByLabel('Title').fill('Offline entry')
+  await page.getByLabel('Title', { exact: true }).fill('Offline entry')
   await page.getByLabel('Password', { exact: true }).fill('typed-while-offline-1')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Offline entry' })).toBeVisible()
@@ -39,7 +39,7 @@ test('Settings explains how to install and how to keep data safe', async ({ page
   await expect(page.getByRole('heading', { name: 'Install on this device' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Keep my data safe' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Reminders' })).toBeVisible()
-  await expect(page.getByText(/VaultKey 1\.0\.0-rc\.2 \(release candidate\)/)).toBeVisible()
+  await expect(page.getByText(/VaultKey 1\.0\.0-beta\.1 — Beta, not independently audited\. Everything stays/)).toBeVisible()
   // the closed-app option is off and cannot be switched on without notification permission
   await expect(page.getByLabel('Also remind me when VaultKey is closed')).toBeDisabled()
 })

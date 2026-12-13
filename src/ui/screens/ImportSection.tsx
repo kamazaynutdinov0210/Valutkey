@@ -34,11 +34,11 @@ export function ImportSection({ vault, vaultKey, vaultId }: { vault: VaultApi; v
         title: r.title || 'Imported',
         username: r.username,
         email: r.email ?? '',
-        favorite: r.favorite ?? false,
         url: r.url,
         password: r.password,
         notes: r.notes,
         tags: r.tags,
+        favorite: r.favorite ?? false,
         generator: { mode: 'password', length: 20, upper: true, lower: true, digits: true, symbols: true, excludeLookalikes: true },
       }))
       const created = await vault.createMany(inputs)
@@ -52,11 +52,16 @@ export function ImportSection({ vault, vaultKey, vaultId }: { vault: VaultApi; v
 
   return (
     <Card title="Import passwords" className="gap-3">
-      <p className="text-sm text-[rgb(var(--vk-text-muted))]">Import a CSV file (including Bitwarden-compatible exports). Data stays local, you’ll see a preview, duplicates are skipped by default, and unsafe URL schemes are removed. If the CSV contains unencrypted passwords, handle the file carefully and delete it after import.</p>
+      <p className="text-sm text-[rgb(var(--vk-text-muted))]">Import a CSV file (including Bitwarden-compatible exports). Data stays local, nothing is saved until you press “Import selected”, you’ll see a preview, duplicates are skipped by default, and unsafe URL schemes are removed. If the CSV contains unencrypted passwords, handle the file carefully and delete it after import.</p>
       <Field label="Choose CSV file" type="file" accept=".csv,text/csv" onChange={(e) => void choose(e.target.files?.[0])} />
       {preview && (
         <div className="rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-3 text-sm">
           <p><strong>Detected:</strong> {preview.detectedFormat}. <strong>Rows:</strong> {preview.records.length}. Select items to import.</p>
+          {preview.ignored.length > 0 && (
+            <p className="text-amber-800 dark:text-amber-300 text-sm" role="status">
+              Columns not imported: {preview.ignored.join(', ')} (for example TOTP or other unsupported fields are not stored.)
+            </p>
+          )}
           {preview.errors.map((e) => <p key={e} className="text-amber-800 dark:text-amber-300" role="status">{e}</p>)}
           <ul className="mt-2 max-h-56 space-y-1 overflow-auto" aria-label="Import preview">
             {preview.records.slice(0, visibleCount).map((r, i) => (

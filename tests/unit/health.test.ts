@@ -51,4 +51,15 @@ describe('password health', () => {
     expect(report.total).toBe(1)
     expect(report.weakEntries.map((x) => x.entryId)).toEqual([])
   })
+
+  it('R3 inverted: no rotation-overdue issue for disabled or snoozed reminders', () => {
+    const now = Date.now()
+    const overdueRot = { every: 1, unit: 'day' as const, lastRotatedAt: now - 40 * 86_400_000 }
+    const report = analyzeVaultHealth([
+      e({ id: 'd', title: 'Disabled', rotation: overdueRot, reminderEnabled: false }),
+      e({ id: 's', title: 'Snoozed', rotation: overdueRot, snoozedUntil: now + 7 * 86_400_000 }),
+      e({ id: 'a', title: 'Active', rotation: overdueRot }),
+    ], now)
+    expect(report.weakEntries.filter((w) => w.issues.some((i) => i.id === 'rotation-overdue')).map((w) => w.entryId)).toEqual(['a'])
+  })
 })

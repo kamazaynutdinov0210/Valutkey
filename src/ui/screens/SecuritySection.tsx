@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { argon2Worker } from '../../crypto/argon2Client'
 import { CryptoError } from '../../crypto/errors'
+import { markRecentlyUnlocked } from '../../erase/recentUnlock'
 import { wipe } from '../../crypto/ct'
-import { rotateVaultKey } from '../../crypto/rotate'
+import { importAesKey } from '../../crypto/aead'
+import { rotateVaultKey, reencryptRecords } from '../../crypto/rotate'
 import type { VaultHeader } from '../../crypto/types'
 import { changeMasterPassword, rotateRecoveryKey, unwrapVaultKeyBytes } from '../../crypto/wrap'
 import { previewBackup, replaceFromText } from '../../sync/restore'
@@ -10,7 +12,7 @@ import { forgetSyncFile, idbSyncState } from '../../sync/target'
 import { clearDeviceUnlock, DeviceUnlockError, enrollDeviceUnlock } from '../../unlock/device'
 import { idbDeviceUnlock, webauthnProvider } from '../../unlock/webauthn'
 import { session } from '../../vault/instance'
-import { idbRecordStorage, writeMeta } from '../../vault/storage'
+import { idbRecordStorage, readMeta, writeMeta } from '../../vault/storage'
 import { recordActivity } from '../../security/activityStore'
 import { Button, Field, Toggle } from '../components'
 import { useSessionState } from '../hooks'
@@ -71,10 +73,12 @@ export function SecuritySection() {
   const [pending, setPending] = useState<Pending | null>(null)
   const [deviceOn, setDeviceOn] = useState(false)
   const [deviceAvailable, setDeviceAvailable] = useState(false)
+  const [recoveryKeyUsed, setRecoveryKeyUsed] = useState(false)
 
   useEffect(() => {
     void idbDeviceUnlock.load().then((r) => setDeviceOn(r !== null), () => undefined)
     void webauthnProvider.isAvailable().then(setDeviceAvailable)
+    void readMeta<string>('recovery-key-used').then((v) => setRecoveryKeyUsed(v === '1'))
   }, [])
 
   if (state.status !== 'unlocked') return null
@@ -101,11 +105,17 @@ export function SecuritySection() {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-lg font-semibold">Security</h2>
+      {recoveryKeyUsed && (
+        <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
+          A recovery key was used to unlock this vault. If you still have the key, keep it somewhere safe. If you suspect it was exposed,
+          create a new recovery key (below) and store the new one somewhere safe.
+        </p>
+      )}
       <Panel title="Change master password" open={open === 'password'} onToggle={toggle('password')}>
         <ChangePassword header={header} onDone={done} />
       </Panel>
       <Panel title="Make a new recovery key" open={open === 'recovery'} onToggle={toggle('recovery')}>
-        <NewRecoveryKey header={header} onPending={setPending} onDone={done} />
+        <NewRecoveryKey header={header} onPending={setPending} onDone={done} onRecovered={() => setRecoveryKeyUsed(false)} />
       </Panel>
       <Panel title="Unlock with fingerprint, face or device PIN" open={open === 'device'} onToggle={toggle('device')}>
         <DeviceUnlock header={header} available={deviceAvailable} on={deviceOn} onChange={setDeviceOn} />
@@ -127,12 +137,13 @@ function ChangePassword({ header, onDone }: { header: VaultHeader; onDone: (text
   const [current, setCurrent] = useState('')
   const choice = usePasswordChoice()
   const { busy, error, run } = useAction()
+  const state = useSessionState()
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!choice.valid || !current || busy) return
     void run(async () => {
       await session.replaceHeader(await changeMasterPassword(argon2Worker, header, current, choice.password), header)
-      void recordActivity('password-changed')
+      if (state.status === 'unlocked') void recordActivity('password-changed', undefined, state.vaultKey, state.header.vaultId)
       choice.reset()
       onDone('Master password changed. If you sync, your other devices will ask for the new password after their next sync.')
     })
@@ -149,9 +160,10 @@ function ChangePassword({ header, onDone }: { header: VaultHeader; onDone: (text
   )
 }
 
-function NewRecoveryKey({ header, onPending, onDone }: { header: VaultHeader; onPending: (p: Pending) => void; onDone: (text: string) => void }) {
+function NewRecoveryKey({ header, onPending, onDone, onRecovered }: { header: VaultHeader; onPending: (p: Pending) => void; onDone: (text: string) => void; onRecovered?: () => void }) {
   const [current, setCurrent] = useState('')
   const { busy, error, run } = useAction()
+  const state = useSessionState()
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!current || busy) return
@@ -165,7 +177,9 @@ function NewRecoveryKey({ header, onPending, onDone }: { header: VaultHeader; on
         confirmLabel: 'Use this recovery key',
         commit: async () => {
           await session.replaceHeader(next.header, header) // only saved after the person confirmed they stored it; HDR-001 base
-          void recordActivity('recovery-rotated')
+          if (state.status === 'unlocked') void recordActivity('recovery-rotated', undefined, state.vaultKey, state.header.vaultId)
+          await writeMeta('recovery-key-used', '0').catch(() => undefined) // a new recovery key was just made and saved
+          onRecovered?.()
           onDone('New recovery key saved. The old one no longer works.')
         },
       })
@@ -195,23 +209,33 @@ function NewVaultKey({ header, onPending, onDone }: { header: VaultHeader; onPen
     event.preventDefault()
     if (!current || !understood || busy) return
     void run(async () => {
-      const snapshot = await idbRecordStorage.all() // KEY-001: snapshot taken now
+      // KEY-001: snapshot taken now. The old key is also unwrapped here (kept for the
+      // Finish step) so records changed while the person confirms can be re-encrypted
+      // under the new key instead of being lost.
+      const snapshot = await idbRecordStorage.all()
+      const oldBytes = await unwrapVaultKeyBytes(argon2Worker, header, current)
+      let oldKey: CryptoKey
+      try {
+        oldKey = await importAesKey(oldBytes, ['encrypt', 'decrypt'])
+      } finally {
+        wipe(oldBytes)
+      }
       const next = await rotateVaultKey(argon2Worker, header, current, snapshot)
       setCurrent('')
-      const fingerprint = (recs: typeof snapshot) => recs.map((r) => `${r.id}:${r.iv}`).sort().join('\n')
-      const snapshotFingerprint = fingerprint(snapshot)
       onPending({
         title: 'Save your new recovery key',
         recoveryKey: next.recoveryKey,
         intro: 'Your passwords are now locked with a brand-new vault key, and this is its recovery key. The old recovery key stops working. It is shown just once.',
         confirmLabel: 'Finish',
         commit: async () => {
-          // KEY-001 (a): re-read current records; abort if anything changed since snapshot.
-          const currentRecs = await idbRecordStorage.all()
-          if (fingerprint(currentRecs) !== snapshotFingerprint) {
-            throw new Error('Your vault changed while you were saving the key. Nothing was changed; please start again.')
-          }
-          await session.replaceVault({ header: next.header, vaultKey: next.vaultKey, records: next.records })
+          // KEY-001: re-read the records right before storing: anything added or
+          // changed while the person was confirming is re-encrypted under the NEW
+          // key, so nothing is lost. The displayed recovery key wraps
+          // next.vaultKey, so it stays valid even though the record set is
+          // fresher than the snapshot.
+          const fresh = await idbRecordStorage.all()
+          const records = await reencryptRecords(oldKey, header.vaultId, fresh, next.vaultKey, next.header.vaultId)
+          await session.replaceVault({ header: next.header, vaultKey: next.vaultKey, records })
           void recordActivity('vault-key-rotated', undefined, next.vaultKey, next.header.vaultId)
           await clearDeviceUnlock(idbDeviceUnlock) // it was tied to the old key
           await forgetSyncFile().catch(() => undefined)
@@ -243,6 +267,7 @@ function NewVaultKey({ header, onPending, onDone }: { header: VaultHeader; onPen
 
 function DeviceUnlock({ header, available, on, onChange }: { header: VaultHeader; available: boolean; on: boolean; onChange: (on: boolean) => void }) {
   const [current, setCurrent] = useState('')
+  const state = useSessionState()
   const { busy, error, run } = useAction((e) => {
     if (e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'AbortError')) return 'Cancelled. Nothing was changed.'
     if (e instanceof DeviceUnlockError && e.code === 'unsupported') return 'This device or browser can’t do this. It needs passkey support.'
@@ -261,7 +286,7 @@ function DeviceUnlock({ header, available, on, onChange }: { header: VaultHeader
           onClick={() =>
             void run(async () => {
               await clearDeviceUnlock(idbDeviceUnlock)
-              void recordActivity('device-unlock-disabled')
+              if (state.status === 'unlocked') void recordActivity('device-unlock-disabled', undefined, state.vaultKey, state.header.vaultId)
               onChange(false)
             })
           }
@@ -292,7 +317,7 @@ function DeviceUnlock({ header, available, on, onChange }: { header: VaultHeader
         wipe(keyBytes)
       }
       setCurrent('')
-      void recordActivity('device-unlock-enabled')
+      if (state.status === 'unlocked') void recordActivity('device-unlock-enabled', undefined, state.vaultKey, state.header.vaultId)
       onChange(true)
     })
   }
@@ -334,6 +359,7 @@ function ReplaceVault({ onDone }: { onDone: (text: string) => void }) {
         session,
         afterReplace: () => clearDeviceUnlock(idbDeviceUnlock),
       })
+      markRecentlyUnlocked()
       onDone('This device now has the vault from the file.')
     })
   }
@@ -367,7 +393,7 @@ function ReplaceVault({ onDone }: { onDone: (text: string) => void }) {
         }}
       />
       {preview && (
-        <dl className="rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-700">
+        <dl className="rounded-lg border border-[rgb(var(--vk-border))] p-3 text-sm">
           <div>
             <dt className="font-medium">Backup vault ID</dt>
             <dd className="break-all" data-testid="backup-preview-vault-id">{preview.vaultId}</dd>
@@ -378,7 +404,7 @@ function ReplaceVault({ onDone }: { onDone: (text: string) => void }) {
           </div>
         </dl>
       )}
-      {previewError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{previewError}</p>}
+      {previewError && <p role="alert" className="text-sm text-[rgb(var(--vk-danger-text))]">{previewError}</p>}
       {useRecovery ? (
         <Field label="Recovery key of that file" value={recoveryKey} onChange={(e) => setRecoveryKey(e.target.value)} {...PRIVATE} />
       ) : (
