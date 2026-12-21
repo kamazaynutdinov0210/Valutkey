@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { CLIPBOARD_CLEAR_MS, createClipboardCleaner } from '../../src/ui/clipboard'
 
 function setup(failWrites = false) {
+  let refuseClear = failWrites
+  const returns: Array<() => void> = []
+  let listening = 0
   const writes: string[] = []
   const timers = new Map<number, { ms: number; fn: () => void }>()
   let id = 0
@@ -9,7 +12,7 @@ function setup(failWrites = false) {
   const cleaner = createClipboardCleaner({
     clipboard: {
       writeText: async (t) => {
-        if (failWrites && t === '') throw new Error('not focused')
+        if (refuseClear && t === '') throw new Error('not focused')
         writes.push(t)
       },
     },
@@ -19,6 +22,13 @@ function setup(failWrites = false) {
       return id
     },
     clearTimer: (i) => void timers.delete(i as number),
+    onReturn: (retry) => {
+      listening++
+      returns.push(retry)
+      return () => {
+        listening--
+      }
+    },
   })
   const fire = async () => {
     for (const [key, t] of [...timers]) {
@@ -29,7 +39,13 @@ function setup(failWrites = false) {
     await Promise.resolve()
   }
   const advance = (ms: number) => { clock += ms }
-  return { cleaner, writes, timers, fire, advance }
+  const focus = async (refuse = false) => {
+    refuseClear = refuse
+    for (const retry of returns.splice(0)) retry()
+    await Promise.resolve()
+    await Promise.resolve()
+  }
+  return { cleaner, writes, timers, fire, advance, focus, listening: () => listening }
 }
 
 describe('clipboard auto-clear', () => {
@@ -89,5 +105,52 @@ describe('clipboard auto-clear', () => {
     unsubscribe()
     await cleaner.copy('y')
     expect(seen).toHaveLength(2)
+  })
+
+  it('retries a refused clear when the person comes back to the app', async () => {
+    const { cleaner, writes, fire, focus, listening } = setup(true)
+    await cleaner.copy('s3cret')
+    await fire()
+    expect(writes).toEqual(['s3cret']) // the browser refused: the secret is still there
+    expect(cleaner.isRetryPending()).toBe(true)
+    expect(listening()).toBe(1)
+    await focus()
+    expect(writes).toEqual(['s3cret', ''])
+    expect(cleaner.isRetryPending()).toBe(false)
+    expect(listening()).toBe(0)
+  })
+
+  it('keeps waiting if the clear is refused again, without stacking listeners', async () => {
+    const { cleaner, writes, fire, focus, listening } = setup(true)
+    await cleaner.copy('s3cret')
+    await fire()
+    await focus(true)
+    expect(writes).toEqual(['s3cret'])
+    expect(listening()).toBe(1)
+    await focus()
+    expect(writes).toEqual(['s3cret', ''])
+    expect(listening()).toBe(0)
+  })
+
+  it('a successful clear does not listen for the page coming back', async () => {
+    const { cleaner, fire, listening } = setup()
+    await cleaner.copy('x')
+    await fire()
+    expect(listening()).toBe(0)
+    expect(cleaner.isRetryPending()).toBe(false)
+  })
+
+  it('a new copy replaces a pending retry, and clearNow on lock still wipes it', async () => {
+    const { cleaner, writes, fire, listening } = setup(true)
+    await cleaner.copy('one')
+    await fire()
+    expect(listening()).toBe(1)
+    await cleaner.copy('two')
+    expect(listening()).toBe(0)
+    await fire()
+    expect(listening()).toBe(1)
+    await cleaner.clearNow() // still refused, so it keeps waiting
+    expect(listening()).toBe(1)
+    expect(writes).toEqual(['one', 'two'])
   })
 })

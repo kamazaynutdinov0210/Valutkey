@@ -10,6 +10,23 @@ export interface CleanerDeps {
   setTimer?: (fn: () => void, ms: number) => unknown
   clearTimer?: (id: unknown) => void
   now?: () => number
+  /** Calls `retry` once the page is focused or visible again; returns a function that stops listening. */
+  onReturn?: (retry: () => void) => () => void
+}
+
+/** Browsers refuse clipboard writes while the page is not focused, so a failed wipe waits for the person to come back. */
+function onPageReturn(retry: () => void): () => void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return () => undefined
+  const onFocus = () => retry()
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') retry()
+  }
+  window.addEventListener('focus', onFocus)
+  document.addEventListener('visibilitychange', onVisible)
+  return () => {
+    window.removeEventListener('focus', onFocus)
+    document.removeEventListener('visibilitychange', onVisible)
+  }
 }
 
 /**
@@ -27,10 +44,17 @@ export function createClipboardCleaner(deps: CleanerDeps) {
   const setTimer = deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms))
   const clearTimer = deps.clearTimer ?? ((id) => clearTimeout(id as ReturnType<typeof setTimeout>))
   const now = deps.now ?? (() => Date.now())
+  const onReturn = deps.onReturn ?? onPageReturn
   const listeners = new Set<(state: ClipboardState) => void>()
   let timer: unknown
   let pending = false
   let expiresAt: number | null = null
+  let stopRetry: (() => void) | null = null
+
+  const cancelRetry = () => {
+    stopRetry?.()
+    stopRetry = null
+  }
 
   const emit = () => {
     const state: ClipboardState = { expiresAt }
@@ -41,16 +65,20 @@ export function createClipboardCleaner(deps: CleanerDeps) {
     pending = false
     expiresAt = null
     emit()
+    cancelRetry()
     try {
       await deps.clipboard.writeText('')
     } catch {
-      /* the browser refused (page not focused); nothing more we can do */
+      // The browser refused, usually because the person switched to another app to paste.
+      // The secret is still on the clipboard: wipe it as soon as they come back.
+      if (!pending && !stopRetry) stopRetry = onReturn(() => void wipe())
     }
   }
 
   return {
     async copy(text: string): Promise<void> {
       await deps.clipboard.writeText(text)
+      cancelRetry() // the old secret was just overwritten
       if (pending) clearTimer(timer)
       pending = true
       expiresAt = now() + delayMs
@@ -59,11 +87,13 @@ export function createClipboardCleaner(deps: CleanerDeps) {
     },
     /** Called when the vault locks. */
     async clearNow(): Promise<void> {
-      if (!pending) return
+      if (!pending && !stopRetry) return
       clearTimer(timer)
       await wipe()
     },
     isPending: (): boolean => pending,
+    /** True while a refused wipe is waiting for the page to be focused again. */
+    isRetryPending: (): boolean => stopRetry !== null,
     expiresAt: (): number | null => expiresAt,
     /** Listen for copies and wipes. Returns an unsubscribe function. */
     subscribe(listener: (state: ClipboardState) => void): () => void {
