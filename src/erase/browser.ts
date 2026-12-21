@@ -69,7 +69,15 @@ export function browserEraseDeps(): EraseDeps {
     clearCaches: clearAppCaches,
     unregisterServiceWorkers,
     resetSession: () => session.init(),
-    verify: async () => verifyEraseEvidence(await evidence()),
+    verify: async () => {
+      let found = await evidence()
+      // Another tab may have re-created an empty database after the cleanup step. Delete it once more.
+      if (found.databaseExists === true && !found.headerPresent && found.recordCount === 0 && found.metaKeys.length === 0) {
+        await eraseVaultStorage().catch(() => undefined)
+        found = await evidence()
+      }
+      return verifyEraseEvidence(found)
+    },
     markCompleted: () => markEraseCompleted(),
     cleanUrl,
     fault: e2eFault,
