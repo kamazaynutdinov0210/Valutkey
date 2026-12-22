@@ -27,6 +27,10 @@ test('save, find, reveal, copy, edit and delete a password', async ({ page, cont
   expect(password).toHaveLength(20)
   await page.getByRole('button', { name: 'Copy password' }).click()
   await expect(page.getByText(/Copied\. The clipboard is cleared in \d+s\./)).toBeVisible()
+  // The countdown starts at the real 30 seconds, never above it.
+  const seconds = Number((await page.getByText(/Copied\. The clipboard is cleared in \d+s\./).textContent())?.match(/(\d+)s/)?.[1])
+  expect(seconds).toBeGreaterThanOrEqual(28)
+  expect(seconds).toBeLessThanOrEqual(30)
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(password)
   await page.getByRole('button', { name: 'Hide password' }).click()
   await expect(value).toHaveText(/^•+$/)
