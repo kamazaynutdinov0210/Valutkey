@@ -11,8 +11,14 @@ export function ClipboardToast() {
 
   useEffect(() => {
     const clipboard = secretClipboard()
+    // Take a fresh "now" with every change, so a new copy starts at 30s instead of
+    // counting from a stale time until the next tick.
+    setNow(Date.now())
     setExpiresAt(clipboard.expiresAt())
-    return clipboard.subscribe((state) => setExpiresAt(state.expiresAt))
+    return clipboard.subscribe((state) => {
+      setNow(Date.now())
+      setExpiresAt(state.expiresAt)
+    })
   }, [])
 
   useEffect(() => {
