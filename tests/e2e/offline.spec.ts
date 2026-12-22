@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 import { createVault, lockNow, MASTER, tab, unlock } from './helpers'
+
+// The footer shows the real version; read it so a version bump doesn't break this test.
+const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 async function waitForServiceWorkerControl(page: Page): Promise<void> {
   await page.goto('/')
@@ -39,7 +44,7 @@ test('Settings explains how to install and how to keep data safe', async ({ page
   await expect(page.getByRole('heading', { name: 'Install on this device' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Keep my data safe' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Reminders' })).toBeVisible()
-  await expect(page.getByText(/VaultKey 1\.0\.0-beta\.1 — Beta, not independently audited\. Everything stays/)).toBeVisible()
+  await expect(page.getByText(new RegExp(`VaultKey ${escapeRegExp(version)} — Beta, not independently audited\\. Everything stays`))).toBeVisible()
   // the closed-app option is off and cannot be switched on without notification permission
   await expect(page.getByLabel('Also remind me when VaultKey is closed')).toBeDisabled()
 })

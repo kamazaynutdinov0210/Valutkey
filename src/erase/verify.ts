@@ -35,12 +35,19 @@ const list = (items: string[]): string | undefined => (items.length === 0 ? unde
 export function verifyEraseEvidence(evidence: EraseEvidence, markerKey: string = ERASE_MARKER_KEY): EraseVerification {
   const checks: EraseCheck[] = []
 
+  const empty = !evidence.headerPresent && evidence.recordCount === 0 && evidence.metaKeys.length === 0
   if (evidence.databaseExists === true) {
-    checks.push({ name: 'Vault database', ok: false, detail: 'The vault database still exists.' })
+    // Another open tab can re-create an empty database just by reading from it after the
+    // delete. An empty database holds no vault data, so it does not count as a leftover.
+    checks.push(
+      empty
+        ? { name: 'Vault database', ok: true, detail: 'An empty database was re-created by another open tab. It holds no data.' }
+        : { name: 'Vault database', ok: false, detail: 'The vault database still exists.' },
+    )
   } else if (evidence.databaseExists === false) {
     checks.push({ name: 'Vault database', ok: true })
   } else {
-    const ok = !evidence.headerPresent && evidence.recordCount === 0 && evidence.metaKeys.length === 0
+    const ok = empty
     checks.push({
       name: 'Vault database',
       ok,

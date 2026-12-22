@@ -6,7 +6,7 @@ label = **"Beta, not independently audited"**.
 
 ## 1. Versioning
 
-- The version of record is `version` in `package.json` (`1.0.0-beta.1` today) and
+- The version of record is `version` in `package.json` (`1.0.0-beta.2` today) and
   it is shown in the app footer.
 - Git tags are annotated and named `v<version>` (for example `v1.0.0-beta.1`).
 - Pre-release suffixes: `-beta.N` for public betas, `-rc.N` for release
@@ -44,7 +44,7 @@ Expected at this revision:
 
 | Gate | Expected |
 |---|---|
-| `npm test` | 416 passing, 47 files |
+| `npm test` | 431 passing, 48 files |
 | `npx playwright test` | 128 passing (desktop + 360 px phone) |
 | `npm audit` / `audit:prod` | 0 vulnerabilities |
 | `check:headers:file` | all checks pass |
@@ -69,8 +69,8 @@ tagging:
 ```powershell
 git switch main
 git pull --ff-only
-git tag -a v1.0.0-beta.1 -m "VaultKey 1.0.0-beta.1 (beta)"
-git push origin v1.0.0-beta.1
+git tag -a v1.0.0-beta.2 -m "VaultKey 1.0.0-beta.2 (beta)"
+git push origin v1.0.0-beta.2
 ```
 
 Create a GitHub Release from the tag with notes in this shape:
