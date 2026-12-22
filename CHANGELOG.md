@@ -3,7 +3,14 @@
 All notable changes to VaultKey are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] — erase and storage persistence
+## [1.0.0-beta.2] — 2026-12-21 — erase, storage persistence and fixes
+
+### Fixed
+- **Erase with a second tab open could report failure.** While the erase ran, the other tab locked and its lock screen read from IndexedDB, which re-created an empty `vaultkey` database after it had been deleted. Verification then said "The vault database still exists", the erasing tab showed "The erase did not finish", and the other tab never showed the erased-elsewhere notice (about 1 run in 3 in the two-tab E2E test). Verification now deletes such an empty database once more and accepts an empty database as holding no data; a database that still holds a header, records or device settings still fails.
+- **A copied secret could stay on the clipboard.** Browsers refuse clipboard writes while the page is not focused, which is the usual case after switching apps to paste. The 30-second wipe failed silently and the countdown ended anyway. A refused wipe is now retried as soon as VaultKey is focused or visible again.
+- **`npm run preview` (and so `npm run test:e2e`) crashed on machines without IPv6** with `EAFNOSUPPORT :::4173`. The new `scripts/preview.mjs` uses the dual-stack `::` when available and falls back to `0.0.0.0`.
+- **CSV import:** a row that failed validation could be ticked again, which made the whole import fail. Such rows are now disabled and say why. LastPass `grouping` (folder) is imported as a tag and `fav` as a favorite instead of being dropped.
+
 
 ### Added
 - **Erase all data on this device** in Settings, and **Forgot everything? Erase this device and start over** on the lock screen. Both use an in-page dialog (no `alert`/`confirm`/`prompt`), explain what is and is not removed, offer **Save a backup first** where possible, warn about a stale backup, and require typing `ERASE`. The lock-screen path also requires a no-backup checkbox; the unlocked path asks for the master password again after a two-minute recent-unlock window.

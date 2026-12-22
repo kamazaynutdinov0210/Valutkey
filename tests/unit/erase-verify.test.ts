@@ -18,10 +18,22 @@ describe('erase verification', () => {
     expect(verifyEraseEvidence(clean())).toEqual({ ok: true, checks: expect.any(Array) })
   })
 
-  it('fails when the database still exists', () => {
+  it('fails when the database still exists with data in it', () => {
+    for (const evidence of [
+      { ...clean(), databaseExists: true, headerPresent: true },
+      { ...clean(), databaseExists: true, recordCount: 1 },
+      { ...clean(), databaseExists: true, metaKeys: ['syncState'] },
+    ]) {
+      const result = verifyEraseEvidence(evidence)
+      expect(result.ok).toBe(false)
+      expect(result.checks.find((check) => check.name === 'Vault database')?.ok).toBe(false)
+    }
+  })
+
+  it('accepts an empty database that another tab re-created, and says so', () => {
     const result = verifyEraseEvidence({ ...clean(), databaseExists: true })
-    expect(result.ok).toBe(false)
-    expect(result.checks.find((check) => check.name === 'Vault database')?.ok).toBe(false)
+    expect(result.ok).toBe(true)
+    expect(result.checks.find((check) => check.name === 'Vault database')?.detail).toMatch(/empty database/i)
   })
 
   it('fails when a header, records or device settings remain', () => {

@@ -1,3 +1,7 @@
+import { normalizeInput, safeHttpUrl } from '../vault/entry'
+import { defaultSettings } from '../generator'
+import { MAX_RECORDS } from './file'
+
 export interface ImportRecord {
   title: string
   username: string
@@ -11,7 +15,7 @@ export interface ImportRecord {
 }
 
 export interface ImportPreview {
-  records: (ImportRecord & { selected: boolean; duplicateOf?: string; errors: string[] })[]
+  records: (ImportRecord & { selected: boolean; duplicateOf?: string; errors: string[]; /** Fails validation, so it cannot be imported. */ invalid?: boolean })[]
   detectedFormat: string
   mapping: Record<string, string>
   /** Header columns that were recognised but have no mapped VaultKey field. */
@@ -54,8 +58,8 @@ const FIELD_ALIASES: Record<string, keyof ImportRecord> = {
   password: 'password', 'login_password': 'password', 'login password': 'password',
   notes: 'notes', note: 'notes', 'extra': 'notes', comments: 'notes',
   tags: 'tags',
-  folder: 'tags',
-  favorite: 'favorite',
+  folder: 'tags', grouping: 'tags', // LastPass calls folders "grouping"
+  favorite: 'favorite', fav: 'favorite',
 }
 
 export function detectMapping(headers: string[]): Record<string, string> {
@@ -68,10 +72,6 @@ export function detectMapping(headers: string[]): Record<string, string> {
   }
   return map
 }
-
-import { normalizeInput, safeHttpUrl } from '../vault/entry'
-import { defaultSettings } from '../generator'
-import { MAX_RECORDS } from './file'
 
 export function importCsv(text: string, existing: { title: string; username: string; url: string }[] = []): ImportPreview {
   const errors: string[] = []
@@ -92,19 +92,19 @@ export function importCsv(text: string, existing: { title: string; username: str
     : headers.some((h) => /^Title$/i.test(h) && headers.some((x) => /^Url$/i.test(x))) ? 'Generic/1Password-like CSV'
     : 'Generic CSV'
   // IMP-001: warn about recognised-but-unmapped columns so data is not silently lost.
-  const KNOWN_EXTRA = new Set(['login_totp', 'totp', 'otp', 'type', 'favorite', 'fields', 'note', 'folder', 'grouping', 'url'])
+  const KNOWN_EXTRA = new Set(['login_totp', 'totp', 'otp', 'type', 'favorite', 'fields', 'note', 'folder', 'url'])
   const unmapped = headers.filter((h) => !mapping[h] && h.trim() !== '' && !KNOWN_EXTRA.has(h.trim().toLowerCase()))
   if (unmapped.length) errors.push('Recognized columns not imported are ignored; check data is not silently lost: ' + unmapped.slice(0, 8).join(', '))
   if (!Object.values(mapping).includes('title') && !Object.values(mapping).includes('password')) errors.push('Could not confidently map required columns. Review the preview before importing.')
   const existingKeys = new Set(existing.map((e) => `${e.title}\u0000${e.username}\u0000${safeHttpUrl(e.url) ?? e.url}`.toLowerCase()))
   const records = rows.slice(1).map((row, i) => {
-    const rec: ImportRecord & { selected: boolean; duplicateOf?: string; errors: string[] } = { title: '', username: '', email: '', url: '', password: '', notes: '', tags: [], sourceLine: i + 2, selected: true, errors: [] }
+    const rec: ImportPreview['records'][number] = { title: '', username: '', email: '', url: '', password: '', notes: '', tags: [], sourceLine: i + 2, selected: true, errors: [] }
     headers.forEach((h, idx) => {
       const field = mapping[h]
       const val = row[idx] ?? ''
       if (!field) return
       const k = h.trim().toLowerCase()
-      if (field === 'tags' && k === 'folder') {
+      if (field === 'tags' && (k === 'folder' || k === 'grouping')) {
         if (val.trim()) rec.tags = [val.trim()]
       } else if (field === 'tags') {
         rec.tags = val.split(/[;,]/).map((s) => s.trim()).filter(Boolean)
@@ -125,6 +125,7 @@ export function importCsv(text: string, existing: { title: string; username: str
     } catch (e) {
       rec.errors.push(e instanceof Error ? e.message : 'Invalid row.')
       rec.selected = false
+      rec.invalid = true
     }
     // dedup within file
     const normUrl = safeHttpUrl(rec.url) ?? rec.url

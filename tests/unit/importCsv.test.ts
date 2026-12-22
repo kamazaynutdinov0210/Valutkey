@@ -62,4 +62,22 @@ describe('CSV import', () => {
     expect(p.errors.join(' ')).toMatch(/Too many rows/i)
     expect(p.records).toHaveLength(0)
   })
+
+  it('keeps LastPass folders (grouping) as a tag and the fav flag as a favorite', () => {
+    const csv = `url,username,password,totp,extra,name,grouping,fav\nhttps://example.com,bob,pw1,,a note,Example,Work,1\nhttps://other.example,amy,pw2,,,Other,,0\n`
+    const p = importCsv(csv)
+    expect(p.mapping).toMatchObject({ grouping: 'tags', fav: 'favorite', extra: 'notes', name: 'title' })
+    expect(p.records[0]).toMatchObject({ title: 'Example', tags: ['Work'], favorite: true, notes: 'a note' })
+    expect(p.records[1]).toMatchObject({ title: 'Other', tags: [], favorite: false })
+    expect(p.ignored).not.toContain('grouping')
+    expect(p.ignored).not.toContain('fav')
+  })
+
+  it('marks rows that fail validation as invalid so they cannot be selected', () => {
+    const long = 'x'.repeat(100_000)
+    const csv = `title,password\nOk,pw\nBad,${long}\n`
+    const p = importCsv(csv)
+    expect(p.records[0]?.invalid).toBeUndefined()
+    expect(p.records[1]).toMatchObject({ invalid: true, selected: false })
+  })
 })
