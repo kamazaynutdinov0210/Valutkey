@@ -31,12 +31,12 @@ export function EraseSection({ sync, vaultKey, vaultId, lastBackupAt, onBackupRe
 
   return (
     <Card title="Erase all data on this device" className="gap-2">
-      <p className="text-sm text-[rgb(var(--vk-text-muted))]">
+      <p className="text-sm text-muted-foreground">
         Removes the vault, settings, app cache and offline worker from this browser. This cannot be undone. Backup files and passkeys stored by your device are not
         removed.
       </p>
       <Button variant="danger" className="self-start" onClick={() => setOpen(true)}>
-        Erase all data on this device
+        Erase all data
       </Button>
       <EraseDialog
         open={open}

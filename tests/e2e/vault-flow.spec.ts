@@ -33,7 +33,7 @@ test('a forgotten password can be reset with the recovery key', async ({ page })
   const fresh = 'granite lantern pepper walnut orbit kettle meadow'
   await page.getByLabel('New master password').fill(fresh)
   await page.getByLabel('Type it again').fill(fresh)
-  const submit = page.getByRole('button', { name: 'Set new password and unlock' })
+  const submit = page.getByRole('button', { name: 'Set new password' })
   await expect(submit).toBeEnabled({ timeout: 20_000 })
   await submit.click()
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible({ timeout: 30_000 })

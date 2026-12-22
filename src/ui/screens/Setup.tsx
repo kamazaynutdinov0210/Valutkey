@@ -6,7 +6,7 @@ import { session } from '../../vault/instance'
 import type { PendingVault } from '../../vault/session'
 import { ensurePersistenceRequested } from '../../pwa/persist'
 import { recordActivity } from '../../security/activityStore'
-import { Button } from '../components'
+import { Alert, Button } from '../components'
 import { describeError } from '../messages'
 import { PasswordChoice, usePasswordChoice } from '../PasswordChoice'
 import { RecoveryKeyPanel } from '../RecoveryKeyPanel'
@@ -35,33 +35,33 @@ export function Setup() {
 
   return (
     <AuthLayout title="Welcome to VaultKey" subtitle="Create your local, encrypted vault. No account or server is required.">
-      <form onSubmit={create} className="flex flex-col gap-4 transition-opacity duration-200 motion-reduce:transition-none">
+      <form onSubmit={create} className="flex flex-col gap-4">
         <EraseBanner />
-        <div className="rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-3">
-          <p className="text-sm font-medium text-[rgb(var(--vk-text))]">Beta, not independently audited</p>
-          <p className="mt-1 text-sm text-[rgb(var(--vk-text-muted))]">Don’t store anything you can’t afford to lose yet. If you lose both your master password and your recovery key, this vault cannot be recovered.</p>
-          {isTemporaryAddress && <p className="mt-2 text-sm font-medium text-amber-800 dark:text-amber-300">This address may change. Use fake data only, and keep an up-to-date backup of anything you would miss.</p>}
-        </div>
-        <details className="rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-3">
-          <summary className="min-h-11 cursor-pointer py-1 text-sm font-semibold">New to password managers? Read this first</summary>
-          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-[rgb(var(--vk-text-muted))]">
-            <li><strong className="text-[rgb(var(--vk-text))]">Master password:</strong> the one password you remember. A few random words is best, and never reuse it.</li>
-            <li><strong className="text-[rgb(var(--vk-text))]">Recovery key:</strong> shown once, after this step. Keep it somewhere safe that is not this device; it is the only way back in if you forget the password.</li>
-            <li><strong className="text-[rgb(var(--vk-text))]">Backups:</strong> your vault lives in this browser. Save an encrypted backup now and then so you can recover it.</li>
+        <Alert role="note">
+          <p className="font-bold">Beta, not independently audited</p>
+          <p>Don’t store anything you can’t afford to lose yet. If you lose both your master password and your recovery key, this vault cannot be recovered.</p>
+          {isTemporaryAddress && <p>This address may change. Use fake data only, and keep an up-to-date backup of anything you would miss.</p>}
+        </Alert>
+        <details className="rounded-2xl bg-surface-2 px-4 py-1">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">How VaultKey works</summary>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+            <li><strong className="text-foreground">Master password:</strong> the one password you remember. A few random words is best, and never reuse it.</li>
+            <li><strong className="text-foreground">Recovery key:</strong> shown once, after this step. Keep it somewhere safe that is not this device; it is the only way back in if you forget the password.</li>
+            <li><strong className="text-foreground">Backups:</strong> your vault lives in this browser. Save an encrypted backup now and then so you can recover it.</li>
           </ol>
-          <p className="mt-2 text-sm text-[rgb(var(--vk-text-muted))]">
+          <p className="mb-3 mt-2 text-sm text-muted-foreground">
             On iPhone and iPad, add VaultKey to your Home Screen, open it regularly, and keep an encrypted backup. Safari may clear data for web apps you do not
             use, so do not rely on this browser as your only copy. If you install VaultKey, erasing its data leaves the Home Screen icon in place; remove the icon
             there separately.
           </p>
         </details>
-        <p className="text-sm text-[rgb(var(--vk-text-muted))]">Choose one master password. It unlocks everything, so make it strong and don’t reuse it. Your passwords are locked on this device.</p>
+        <p className="text-sm text-muted-foreground">Choose one master password. It unlocks everything, so make it strong and don’t reuse it. Your passwords are locked on this device.</p>
         <PasswordChoice choice={choice} />
-        {error && <p role="alert" className="font-medium text-red-800 dark:text-red-300">{error}</p>}
-        <Button type="submit" disabled={!choice.valid || busy} className="w-full">{busy ? 'Creating your vault… this takes a moment' : 'Create my vault'}</Button>
-        <hr className="border-[rgb(var(--vk-border))]" />
-        <p className="text-sm text-[rgb(var(--vk-text-muted))]">Already use VaultKey on another device, or have a backup file?</p>
-        <Button variant="secondary" onClick={() => setRestoring(true)} disabled={busy} className="w-full">I already have a backup file</Button>
+        {error && <p role="alert" className="font-medium text-dangertext">{error}</p>}
+        <Button type="submit" disabled={!choice.valid || busy} className="w-full">{busy ? 'Creating your vault…' : 'Create my vault'}</Button>
+        {busy && <p role="status" className="text-sm">This takes a moment.</p>}
+        <p className="mt-4 text-sm text-muted-foreground">Already use VaultKey on another device, or have a backup file?</p>
+        <Button variant="secondary" onClick={() => setRestoring(true)} disabled={busy} className="w-full">Restore from a backup</Button>
       </form>
     </AuthLayout>
   )

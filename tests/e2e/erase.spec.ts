@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { MASTER, createVault, lockNow, tab } from './helpers'
 
-const ERASE_BUTTON = 'Erase everything on this device'
+const ERASE_BUTTON = 'Erase everything'
 
 async function addEntry(page: Page, title = 'Erase test entry'): Promise<void> {
   await page.getByRole('button', { name: 'Add password' }).click()
@@ -14,14 +14,14 @@ async function addEntry(page: Page, title = 'Erase test entry'): Promise<void> {
 
 async function openSettingsErase(page: Page) {
   await tab(page, 'Settings').click()
-  await page.getByRole('button', { name: 'Erase all data on this device' }).click()
+  await page.getByRole('button', { name: 'Erase all data' }).click()
   const dialog = page.getByRole('dialog', { name: 'Erase all data on this device' })
   await expect(dialog).toBeVisible()
   return dialog
 }
 
 async function openLockScreenErase(page: Page) {
-  await page.getByRole('button', { name: 'Forgot everything? Erase this device and start over' }).click()
+  await page.getByRole('button', { name: 'Erase this device' }).click()
   const dialog = page.getByRole('dialog', { name: 'Erase all data on this device' })
   await expect(dialog).toBeVisible()
   return dialog
@@ -69,7 +69,7 @@ test('unlocked: save a backup first, erase everything, and leave no app data beh
   expect(leftovers.serviceWorkers).toBe(0)
 
   // The old export was outside the origin, so it must still restore the vault.
-  await page.getByRole('button', { name: 'I already have a backup file' }).click()
+  await page.getByRole('button', { name: 'Restore from a backup' }).click()
   await page.getByLabel('Backup file').setInputFiles(backupPath)
   await page.getByLabel('Master password').fill(MASTER)
   await page.getByRole('button', { name: 'Restore my vault' }).click()
@@ -224,7 +224,7 @@ test('unlocked erase asks for the master password again after the recent-unlock 
 
   await page.evaluate(() => (window as unknown as { __restoreNow: () => void }).__restoreNow())
   await dialog.getByLabel('Master password').fill(MASTER)
-  await dialog.getByRole('button', { name: 'Confirm master password' }).click()
+  await dialog.getByRole('button', { name: 'Confirm password' }).click()
   await expect(dialog.getByText('Confirmed.')).toBeVisible({ timeout: 30_000 })
 
   await dialog.getByLabel('Type ERASE to confirm').fill('ERASE')

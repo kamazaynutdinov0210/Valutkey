@@ -8,7 +8,7 @@ export function UpdateBanner() {
   const { updateReady } = useStore(updateStore)
   if (!updateReady) return null
   return (
-    <div role="status" className="flex flex-wrap items-center gap-3 border-b border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-accent-soft))] px-4 py-3 text-[rgb(var(--vk-text))]">
+    <div role="status" className="flex flex-wrap items-center gap-3 bg-accent-soft px-4 py-3 text-foreground">
       <p className="flex-1 font-medium">A new version of VaultKey is ready. Restarting locks your vault.</p>
       <Button onClick={() => { const s = session.getState(); const vaultId = s.status === 'unlocked' ? s.header.vaultId : s.status === 'locked' ? s.header.vaultId : ''; applyUpdate(vaultId || undefined, tabSync.publish) }}>Restart to update</Button>
     </div>

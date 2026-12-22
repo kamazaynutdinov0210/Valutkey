@@ -33,7 +33,7 @@ export function ClipboardToast() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-4 top-4 z-50 mx-auto max-w-md rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] p-3 text-center text-sm font-medium shadow-lg"
+      className="pointer-events-none fixed inset-x-4 top-4 z-50 mx-auto max-w-md rounded-xl bg-surface p-3 text-center text-sm font-medium shadow-lg"
     >
       Copied. The clipboard is cleared in {seconds}s.
     </div>

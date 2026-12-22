@@ -30,9 +30,11 @@ test('works with no internet: reload, unlock, save and read a password', async (
 
   // the lazily loaded strength dictionaries also come from the cache
   await tab(page, 'Generator').click()
-  await page.getByText('Check a password you already use').click()
+  await page.getByText('Check a password').click()
   await page.getByLabel('Your password').fill('password')
   await expect(page.getByText('Very weak')).toBeVisible({ timeout: 15_000 })
+  // and so does the code font that tells 0 from O
+  await expect.poll(() => page.evaluate(() => [...document.fonts].map((f) => `${f.family.replaceAll('"', '')} ${f.status}`))).toEqual(['VaultKey Mono loaded'])
 
   await lockNow(page)
   await context.setOffline(false)
@@ -44,7 +46,7 @@ test('Settings explains how to install and how to keep data safe', async ({ page
   await expect(page.getByRole('heading', { name: 'Install on this device' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Keep my data safe' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Reminders' })).toBeVisible()
-  await expect(page.getByText(new RegExp(`VaultKey ${escapeRegExp(version)} — Beta, not independently audited\\. Everything stays`))).toBeVisible()
+  await expect(page.getByText(new RegExp(`VaultKey ${escapeRegExp(version)}\\. Beta, not independently audited\\. Everything stays`))).toBeVisible()
   // the closed-app option is off and cannot be switched on without notification permission
   await expect(page.getByLabel('Also remind me when VaultKey is closed')).toBeDisabled()
 })

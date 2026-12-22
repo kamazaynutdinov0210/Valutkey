@@ -1,15 +1,15 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { disableBackground, enableBackground, backgroundSupported } from '../../pwa/background'
 import { promptInstall } from '../../pwa/install'
 import { phoneStorageNote, readPlatform } from '../../pwa/platform'
 import { persistenceState, requestPersistence, storageEstimate } from '../../pwa/persist'
 import { describePersistence, estimateWarning, formatBytes, readPersistenceRecord, type PersistenceRecord, type StorageEstimate } from '../../pwa/persistence'
 import { notificationPermission, requestNotificationPermission } from '../../reminders/notify'
-import { Button, Card, Toggle } from '../components'
+import { Alert, Button, Card, Toggle } from '../components'
 import { useInstallKind } from '../hooks'
 import { getNotifyEnabled, setBackgroundEnabled, setNotifyEnabled } from '../prefs'
 
-const SMALL = 'text-sm text-[rgb(var(--vk-text-muted))]'
+const SMALL = 'text-sm text-muted-foreground'
 
 export function ReminderSection({ background, onBackgroundChange }: { background: boolean; onBackgroundChange: (on: boolean) => void }) {
   const [permission, setPermission] = useState(notificationPermission)
@@ -85,24 +85,27 @@ export function DataSection({ lastBackupAt }: { lastBackupAt: number | null }) {
   return (
     <Card title="Keep my data safe" className="gap-2">
       <p>{advice.summary}</p>
-      {phoneNote && <p className="text-sm text-[rgb(var(--vk-text-muted))]">{phoneNote}</p>}
+      {phoneNote && <p className="text-sm text-muted-foreground">{phoneNote}</p>}
       {advice.strongBackupWarning && (
-        <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
-          No recent backup is recorded on this device. Save one now, before the browser has a chance to clear anything.
-        </p>
+        <Alert role="alert">
+          <p className="font-semibold">No recent backup is recorded on this device. Save one now, before the browser has a chance to clear anything.</p>
+        </Alert>
       )}
       {estimate && (estimate.usage !== null || estimate.quota !== null) && (
-        <p className="text-sm text-[rgb(var(--vk-text-muted))]">
+        <p className="text-sm text-muted-foreground">
           VaultKey is using {formatBytes(estimate.usage)} of the {formatBytes(estimate.quota)} this browser allows.
         </p>
       )}
       {quotaWarning && (
-        <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
-          {quotaWarning}
-        </p>
+        <Alert role="alert">
+          <p>{quotaWarning}</p>
+        </Alert>
       )}
       {persisted !== true && (
-        <Button variant="secondary" onClick={() => void protect()} className="self-start">Ask my browser to protect this data</Button>
+        <>
+          <p className={SMALL}>You can ask this browser to keep VaultKey’s data even when space runs low.</p>
+          <Button variant="secondary" onClick={() => void protect()} className="self-start">Protect my data</Button>
+        </>
       )}
       <p role="status" aria-live="polite" className="text-sm">{note}</p>
     </Card>

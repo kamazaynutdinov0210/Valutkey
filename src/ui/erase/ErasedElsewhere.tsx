@@ -26,12 +26,12 @@ export function ErasedElsewhere() {
     <AuthLayout
       title="This device’s vault was erased in another tab"
       subtitle="VaultKey locked this tab and removed the vault from this device."
-      aside={<div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">No vault data is shown here. Start again when you are ready.</div>}
+      aside={<p className="text-base text-brand-muted">No vault data is shown here. Start again when you are ready.</p>}
     >
       <div className="flex flex-col gap-4">
         <p>If you did this, you can set up a new vault or restore one of your encrypted backup files. Backup files and passkeys stored by your device are not affected.</p>
-        <p className="text-sm text-[rgb(var(--vk-text-muted))]">If you did not do this, someone with access to this browser may have erased the device. Change your master password and recovery key on another device, and check your backups.</p>
-        {error && <p role="alert" className="text-sm font-medium text-red-800 dark:text-red-300">{error}</p>}
+        <p className="text-sm text-muted-foreground">If you did not do this, someone with access to this browser may have erased the device. Change your master password and recovery key on another device, and check your backups.</p>
+        {error && <p role="alert" className="text-sm font-medium text-dangertext">{error}</p>}
         <Button onClick={() => void startFresh()} disabled={busy} className="w-full">
           {busy ? 'Starting…' : 'Set up VaultKey again'}
         </Button>

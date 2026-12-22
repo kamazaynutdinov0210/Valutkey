@@ -33,7 +33,7 @@ const recoverWithKey = async (page: Page, key: string, newPassword: string) => {
   await page.getByLabel('Recovery key').fill(key)
   await page.getByLabel('New master password').fill(newPassword)
   await page.getByLabel('Type it again').fill(newPassword)
-  const submit = page.getByRole('button', { name: 'Set new password and unlock' })
+  const submit = page.getByRole('button', { name: 'Set new password' })
   await expect(submit).toBeEnabled({ timeout: 20_000 })
   await submit.click()
 }

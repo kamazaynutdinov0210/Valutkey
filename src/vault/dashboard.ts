@@ -50,8 +50,8 @@ export function buildDashboard(entries: Entry[], now: number = Date.now(), lastB
   upcoming.sort((a, b) => a.status.daysUntilDue - b.status.daysUntilDue || a.entry.title.localeCompare(b.entry.title))
 
   const recommendations: string[] = []
-  if (health.weak > 0) recommendations.push(`${health.weak} weak password${health.weak === 1 ? '' : 's'} — generate stronger ones.`)
-  if (health.reused > 0) recommendations.push(`${health.reused} reused password${health.reused === 1 ? '' : 's'} — give each account a unique password.`)
+  if (health.weak > 0) recommendations.push(`${health.weak} weak password${health.weak === 1 ? '' : 's'}. Generate stronger ones.`)
+  if (health.reused > 0) recommendations.push(`${health.reused} reused password${health.reused === 1 ? '' : 's'}. Give each account a unique password.`)
   if (health.old > 0) recommendations.push(`${health.old} password${health.old === 1 ? '' : 's'} not changed in over 180 days.`)
   if (health.missingUsername > 0) recommendations.push(`${health.missingUsername} entr${health.missingUsername === 1 ? 'y is' : 'ies are'} missing a username.`)
   if (health.insecureUrls > 0) recommendations.push(`${health.insecureUrls} saved website${health.insecureUrls === 1 ? '' : 's'} use insecure HTTP.`)
