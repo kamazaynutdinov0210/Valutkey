@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { absoluteLinkPreview, linkPreviewSites } from './link-preview'
 import { SECURITY_HEADERS, toHeadersFile } from './security-headers'
 
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
@@ -12,6 +13,12 @@ const headersFile = (): Plugin => ({
   generateBundle() {
     this.emitFile({ type: 'asset', fileName: '_headers', source: toHeadersFile() })
   },
+})
+
+// Link previews need full addresses, which are only known when the site is built. See docs/DEPLOYMENT.md.
+const linkPreview = (): Plugin => ({
+  name: 'vaultkey-link-preview',
+  transformIndexHtml: (html) => absoluteLinkPreview(html, linkPreviewSites(process.env)),
 })
 
 export default defineConfig(({ mode }) => ({
@@ -33,8 +40,8 @@ export default defineConfig(({ mode }) => ({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#071a13',
-        theme_color: '#047857',
+        background_color: '#081a12',
+        theme_color: '#081a12',
         categories: ['security', 'utilities'],
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
@@ -43,17 +50,21 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       injectManifest: {
-        globPatterns: ['**/*.{js,css,html,svg,png,wasm,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,wasm,webmanifest,woff2}'],
+        globIgnores: ['preview.png'], // only link previews use it, never the app
         // the typed-password dictionaries are one big chunk; cache it so the meter works offline
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
     }),
     headersFile(),
+    linkPreview(),
   ],
   preview: { headers: SECURITY_HEADERS },
   worker: { format: 'es' }, // the Argon2 worker is a module worker
   build: {
     target: 'es2022',
+    // The CSP has no data: in font-src, so a small font must stay a file.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
     sourcemap: false,
     // The one large chunk is the typed-password dictionary. It loads only when a password is first checked, and is cached for offline use.
     chunkSizeWarningLimit: 1300,
