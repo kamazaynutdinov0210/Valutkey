@@ -61,7 +61,7 @@ VaultKey needs at least 12 characters and a strength rating of "Okay" or better.
 
 ### The Generator tab
 Make a password or a passphrase of any length, choose which kinds of characters to use, avoid look-alike characters, and tap **Generate** then **Copy**.
-Under it, **Check a password you already use** rates one you type (it is not saved), and **Hash some text (advanced)** is a tool for developers.
+Under it, **Check a password** rates one you type (it is not saved), and **Hash some text (advanced)** is a tool for developers.
 
 ### Reminders
 - The **Reminders** tab lists what is **Overdue** and **Due soon**. A number on the tab and a notice at the top of the Vault tell you when something is due.
@@ -75,7 +75,7 @@ VaultKey locks by itself after a few minutes of no use (change this in Settings)
 If you want to remove VaultKey from this browser completely:
 
 - **Unlocked:** Settings → **Erase all data on this device**.
-- **Locked:** **Forgot everything? Erase this device and start over**.
+- **Locked:** **Erase this device**.
 
 Both are permanent and ask you to type **ERASE**. The lock-screen path also asks you to confirm you have no backup you still need. If the tab has been unlocked for more than two minutes, the unlocked path asks for your master password again. A backup offer appears first.
 
@@ -100,12 +100,12 @@ The **?** button is on every screen, including setup and the lock screen. It exp
 Tap **Save a backup file**. Put the file somewhere you trust, such as your cloud drive. It is locked with your master password and recovery key. Anyone who gets it could try to guess your master password, so keep it private.
 
 ### Use a new phone or computer, or recover after your browser cleared its data
-1. Install and open VaultKey. On the first screen tap **I already have a backup file**.
+1. Install and open VaultKey. On the first screen tap **Restore from a backup**.
 2. Choose the file and enter the master password you used when it was made. If you have changed it since, tick **Use my recovery key instead**.
 
 ### Keep two devices in step
 - **On Chrome or Edge on a computer:** tap **Choose sync file** and pick a file inside your cloud folder (Dropbox, OneDrive, iCloud Drive, Google Drive). Tap **Sync now** whenever you want. Sync one device at a time, and let your cloud finish uploading before you sync another.
-- **Anywhere else:** save a backup into your cloud folder, and on the other device use **Choose a backup file to merge**. Newer changes win, deletions carry over, and if the same password was changed on both devices, the older one is kept in that entry's history.
+- **Anywhere else:** save a backup into your cloud folder, and on the other device use **Merge a backup file**. Newer changes win, deletions carry over, and if the same password was changed on both devices, the older one is kept in that entry's history.
 
 ### Automatic backups
 - After choosing a sync file, turn on **Automatically back up to this file** and pick 6, 12, 24, or 72 hours.
@@ -124,8 +124,8 @@ VaultKey lives in this browser's storage. The browser may clear it when the devi
 ## Security (Settings → Security)
 - **Change master password.** Your passwords are not re-encrypted. Your other devices ask for the new one after they next sync.
 - **Make a new recovery key.** Use it if the old one was lost or seen by someone. The old key stops working.
-- **Unlock with fingerprint, face or device PIN.** Faster than typing. It works on this device only, and the master password always still works.
-- **Make a new vault key (advanced).** Use it only if you think your master password was seen **and** someone may have a copy of your data (for example a backup file). It locks everything again with a brand-new key. Your other devices and old backup files will stop working with this vault: delete them, then use **Replace this vault with a backup file** on each device.
+- **Unlock with this device (fingerprint, face or device PIN).** Faster than typing. It works on this device only, and the master password always still works.
+- **Make a new vault key.** Use it only if you think your master password was seen **and** someone may have a copy of your data (for example a backup file). It locks everything again with a brand-new key. Your other devices and old backup files will stop working with this vault: delete them, then use **Replace vault from a backup** on each device.
 
 ## Moving to a new address (beta)
 
@@ -133,7 +133,7 @@ The beta may run on an address that later changes. Your data and passkeys belong
 
 1. At the **old** address, save a fresh backup file and keep it.
 2. Open the **new** address from the project README or a bookmark, never from a link in a message.
-3. Choose **I already have a backup file** and restore it. Your master password and recovery key still work.
+3. Choose **Restore from a backup** and restore it. Your master password and recovery key still work.
 4. Turn on device unlock (passkey) again at the new address. Passkeys do not move.
 5. Only then clear the old address's site data, and delete the backup once you are sure.
 
@@ -149,8 +149,8 @@ There are no accounts, no analytics and no third-party requests. Your vault stay
 | I forgot my master password | On the lock screen tap **I forgot my password**, enter your recovery key, and choose a new master password. |
 | I lost the recovery key but I am still signed in | Settings → Security → **Make a new recovery key**. |
 | I forgot the master password **and** lost the recovery key | Your passwords cannot be recovered. That is the price of nobody else being able to read them. Restore an older backup only works with the password it had. |
-| My data disappeared | Browsers can clear site data, and VaultKey cannot detect that it happened. Restore from your latest backup (first screen: **I already have a backup file**). |
-| I want to remove VaultKey from this device | Settings → **Erase all data on this device**, or the lock screen → **Forgot everything? Erase this device and start over**. Backups and device passkeys are not removed. |
+| My data disappeared | Browsers can clear site data, and VaultKey cannot detect that it happened. Restore from your latest backup (first screen: **Restore from a backup**). |
+| I want to remove VaultKey from this device | Settings → **Erase all data on this device**, or the lock screen → **Erase this device**. Backups and device passkeys are not removed. |
 | I erased, but the VaultKey icon is still there | Erasing data does not uninstall the app. Remove the icon or app from your Home Screen or app list. |
 | The installed app shows an error right after erasing | The offline copy was removed on purpose. Open VaultKey once with an internet connection; it registers the offline worker again and stays installable. |
 | A file is "damaged or has been changed" | VaultKey refuses it on purpose. Use another copy. |

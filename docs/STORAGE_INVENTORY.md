@@ -123,7 +123,7 @@ entry with `/` and does not add a new one.
 Entry points:
 
 - Unlocked: **Settings → Erase all data on this device**.
-- Locked: **Forgot everything? Erase this device and start over**.
+- Locked: **Erase this device**.
 
 Both open an in-page dialog (no `alert`/`confirm`/`prompt`) that explains consequences,
 offers **Save a backup first** where possible, shows a stale-backup warning when applicable,

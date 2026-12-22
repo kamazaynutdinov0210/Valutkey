@@ -3,6 +3,27 @@
 All notable changes to VaultKey are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **One consistent look.** Every screen now uses the design system's own colours, with all greens and greys on one hue, warnings on amber and errors on red. Cards stand apart by colour and a tinted shadow instead of outlines, dividers and stripes, and the capital-letter labels are gone. The rules are in `docs/DESIGN_SYSTEM.md`, and new tests keep them.
+- **Shorter button labels, always on one line.** *I already have a backup file* is now **Restore from a backup**; *Forgot everything? Erase this device and start over* is **Erase this device**, with the explanation beside it; *Unlock with fingerprint, face or device PIN* is **Unlock with this device**; *Make a new vault key (advanced)* is **Make a new vault key**; *Replace this vault with a backup file* is **Replace vault from a backup**; *Choose a backup file to merge* is **Merge a backup file**; *Check a password you already use* is **Check a password**.
+- Reminder badges say "2 due" instead of showing a red number, and overdue items are bold as well as red.
+- Colours change at once instead of fading. Only movement and opacity are animated, because the browser can draw those smoothly while the next screen is being built.
+- The favicon and app icons show the same green shield as the app. They were a blue keyhole.
+
+### Added
+- A preview image, a clearer title and description, and a large card for links shared in chat apps. Set `SITE_URL` when building so other sites can load the image; see `docs/DEPLOYMENT.md`.
+- A small bundled font (5 kB, JetBrains Mono, OFL) for passwords, keys and hashes, with a slashed zero so `0` and `O` cannot be mixed up. It works offline and nothing is downloaded from another site.
+
+### Fixed
+- **Text fields had no visible focus ring**, so keyboard users could lose their place.
+- **A long username could hide the title of a password on phones.** The username and tags now sit under the title.
+- A very long title made Overview, Password health and Apps scroll sideways.
+- Phone tab names and some Overview labels were cut off ("Remin…", "Saved…").
+- Choosing the Light theme on a device set to dark kept the dark theme's shadows.
+- The Help button could cover the last button on a page.
+
 ## [1.0.0-beta.2] — 2026-12-21 — erase, storage persistence and fixes
 
 ### Fixed
