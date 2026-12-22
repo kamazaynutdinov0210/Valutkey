@@ -4,7 +4,7 @@ import { suggestPassword } from '../../reminders/suggest'
 import { recordActivity } from '../../security/activityStore'
 import { EntryError, safeHttpUrl, type Entry } from '../../vault/entry'
 import { secretClipboard } from '../clipboard'
-import { Button, Card, Screen, StrengthMeter } from '../components'
+import { Alert, Button, Card, Screen, StrengthMeter } from '../components'
 import type { VaultApi } from '../useVault'
 import { useSessionState } from '../hooks'
 
@@ -33,12 +33,12 @@ export function RotateView({ vault, entry, onDone, onCancel }: { vault: VaultApi
 
   return (
     <Screen title={`Change password: ${entry.title}`}>
-      <Card className="gap-4 border-amber-200 bg-amber-50/50 dark:border-amber-900/40 dark:bg-amber-950/10">
-        <p>Here is a new password for this account. <strong>Change it on the website first</strong>, then tap “Save new password” so VaultKey keeps the right one. Until you save, your current password stays as it is.</p>
-        {link && <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center rounded-lg bg-[rgb(var(--vk-surface))] px-3 py-2 text-sm font-medium text-[rgb(var(--vk-accent))] underline underline-offset-2 shadow-sm">Open {entry.url}</a>}
-      </Card>
+      <Alert role="note">
+        <p className="text-base">Here is a new password for this account. <strong>Change it on the website first</strong>, then tap “Save new password” so VaultKey keeps the right one. Until you save, your current password stays as it is.</p>
+        {link && <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center rounded-lg bg-surface px-3 py-2 text-sm font-medium text-accent underline underline-offset-2">Open the website</a>}
+      </Alert>
       <Card className="gap-3">
-        <p data-testid="suggested-password" className="break-all rounded-2xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-4 font-mono text-xl leading-relaxed">{suggestion.value}</p>
+        <p data-testid="suggested-password" className="break-all rounded-2xl bg-surface-2 p-4 font-mono text-xl leading-relaxed">{suggestion.value}</p>
         <StrengthMeter strength={strengthFromBits(suggestion.entropyBits)} />
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" className="flex-1" onClick={() => void copy(suggestion.value)}>Copy new password</Button>
@@ -47,7 +47,7 @@ export function RotateView({ vault, entry, onDone, onCancel }: { vault: VaultApi
         <Button variant="secondary" onClick={() => void copy(entry.password)} className="self-start">Copy current password</Button>
       </Card>
       <p role="status" aria-live="polite" className="min-h-6 text-sm">{note}</p>
-      {error && <p role="alert" className="font-medium text-red-800 dark:text-red-300">{error}</p>}
+      {error && <p role="alert" className="font-medium text-dangertext">{error}</p>}
       <div className="flex flex-wrap gap-2">
         <Button disabled={busy} onClick={() => void save()} className="flex-1">{busy ? 'Saving…' : 'Save new password'}</Button>
         <Button variant="secondary" disabled={busy} onClick={onCancel} className="flex-1">Cancel</Button>

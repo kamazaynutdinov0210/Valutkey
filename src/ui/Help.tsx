@@ -1,18 +1,19 @@
 import { useEffect, useRef } from 'react'
 import { feedbackUrl, isTemporaryAddress, sourceRepoUrl } from '../config'
 import { appleStorageSplitNote, erasePlatformNote, phoneStorageNote, readPlatform } from '../pwa/platform'
-import { Button } from './components'
+import { Alert, Button } from './components'
 
 const docs = (path: string) => `${sourceRepoUrl}/blob/main/${path}`
 
-/** A small, always-available entry point to Help, shown on every screen including setup and unlock. */
-export function HelpButton({ onClick }: { onClick: () => void }) {
+/** A small, always-available entry point to Help, shown on every screen including setup and unlock.
+    On phones it moves up while the tab bar is there, which is only once the vault is open. */
+export function HelpButton({ onClick, aboveTabs = false }: { onClick: () => void; aboveTabs?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label="Help and about VaultKey"
-      className="fixed bottom-24 right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] text-lg font-bold text-[rgb(var(--vk-text))] shadow-lg hover:bg-[rgb(var(--vk-surface-2))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--vk-accent))] md:bottom-6 md:right-6"
+      className={`fixed right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-surface text-lg font-bold text-foreground shadow-lg hover:bg-surface-2 md:bottom-6 md:right-6 ${aboveTabs ? 'bottom-24' : 'bottom-5'}`}
     >
       <span aria-hidden="true">?</span>
     </button>
@@ -21,7 +22,7 @@ export function HelpButton({ onClick }: { onClick: () => void }) {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-2 rounded-2xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] p-4">
+    <section className="flex flex-col gap-2 rounded-[var(--vk-radius)] bg-surface p-5 shadow-card">
       <h2 className="text-lg font-semibold">{title}</h2>
       {children}
     </section>
@@ -55,27 +56,27 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
       ref={ref}
       aria-labelledby="help-title"
       onCancel={(e) => { e.preventDefault(); onClose() }}
-      className="m-0 h-dvh max-h-none w-full max-w-none bg-[rgb(var(--vk-bg))] p-0 text-[rgb(var(--vk-text))] backdrop:bg-black/60"
+      className="m-0 h-svh max-h-none w-full max-w-none bg-background p-0 text-foreground backdrop:bg-background"
     >
-      <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-4 px-4 py-6 sm:px-6">
+      <div className="mx-auto flex min-h-svh w-full max-w-3xl flex-col gap-4 px-4 py-6 sm:px-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 id="help-title" ref={heading} tabIndex={-1} className="text-2xl font-bold tracking-tight focus:outline-none">Help and about VaultKey</h1>
-            <p className="mt-1 text-sm text-[rgb(var(--vk-text-muted))]">VaultKey {__VAULTKEY_VERSION__} — Beta, not independently audited.</p>
+            <h1 id="help-title" ref={heading} tabIndex={-1} className="text-2xl font-bold tracking-tight">Help and about VaultKey</h1>
+            <p className="mt-1 text-sm text-muted-foreground">VaultKey {__VAULTKEY_VERSION__}. Beta, not independently audited.</p>
           </div>
           <Button variant="secondary" onClick={onClose}>Close</Button>
         </div>
 
         {isTemporaryAddress && (
-          <div role="note" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+          <Alert role="note">
             <p className="font-semibold">This is a temporary beta address.</p>
-            <p className="mt-1">The address may change when the final domain is ready. Use fake data only, and keep an up-to-date backup of anything you would miss. Before a move, read “Moving to a new address” below.</p>
-          </div>
+            <p>The address may change when the final domain is ready. Use fake data only, and keep an up-to-date backup of anything you would miss. Before a move, read “Moving to a new address” below.</p>
+          </Alert>
         )}
 
         <Section title="The address you are using">
           <p className="text-sm">You are on <strong className="break-all">{address}</strong>.</p>
-          <p className="text-sm text-[rgb(var(--vk-text-muted))]">
+          <p className="text-sm text-muted-foreground">
             Bookmark this address from a trusted source (the project README on GitHub), never from a link in a message or email. VaultKey will never ask for your master password anywhere other than this exact address.
             Your data and passkeys belong to this address; a clone at a different address cannot read them, but it can try to trick you into typing your password.
           </p>
@@ -91,7 +92,7 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
 
         <Section title="What is encrypted, and where your data lives">
           <p className="text-sm">Everything you type into the vault is encrypted on this device with AES-256-GCM before it is stored. The browser only ever holds ciphertext on disk. The unlocked key stays in memory and is dropped when VaultKey locks.</p>
-          <p className="text-sm text-[rgb(var(--vk-text-muted))]">There is no account and no server that receives your data. Backup and sync files are encrypted before they leave this device. Your cloud folder only stores ciphertext.</p>
+          <p className="text-sm text-muted-foreground">There is no account and no server that receives your data. Backup and sync files are encrypted before they leave this device. Your cloud folder only stores ciphertext.</p>
         </Section>
 
         <Section title="If you forget your master password">
@@ -102,10 +103,10 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
           <ol className="list-decimal space-y-1 pl-5 text-sm">
             <li>Open <strong>Settings → Backup and sync</strong> and choose <strong>Save a backup file</strong>.</li>
             <li>Keep the encrypted file somewhere you trust, such as a cloud drive, and keep at least one offline copy.</li>
-            <li>On a new device, open VaultKey and choose <strong>I already have a backup file</strong>, then enter the master password (or recovery key) used when the file was made.</li>
+            <li>On a new device, open VaultKey and choose <strong>Restore from a backup</strong>, then enter the master password (or recovery key) used when the file was made.</li>
             <li>Passkeys do not move between devices or addresses. Turn on device unlock again on the new device.</li>
           </ol>
-          <p className="text-sm text-[rgb(var(--vk-text-muted))]">Full guide: <a className="underline underline-offset-2" href={docs('docs/USER_GUIDE.md')} target="_blank" rel="noopener noreferrer">User guide</a>.</p>
+          <p className="text-sm text-muted-foreground">Full guide: <a className="underline underline-offset-2" href={docs('docs/USER_GUIDE.md')} target="_blank" rel="noopener noreferrer">User guide</a>.</p>
         </Section>
 
         <Section title="Using VaultKey on a phone">
@@ -117,12 +118,12 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
             Erasing data does not uninstall the app. The VaultKey icon stays on your Home Screen or app list until you remove it there.
           </p>
           {phoneNote && <p className="text-sm">{phoneNote}</p>}
-          {splitNote && <p className="text-sm text-[rgb(var(--vk-text-muted))]">{splitNote}</p>}
+          {splitNote && <p className="text-sm text-muted-foreground">{splitNote}</p>}
         </Section>
 
         <Section title="Erase this device">
           <p className="text-sm">
-            Unlocked: <strong>Settings → Erase all data on this device</strong>. Locked: <strong>Forgot everything? Erase this device and start over</strong>.
+            Unlocked: <strong>Settings → Erase all data on this device</strong>. Locked: <strong>Erase this device</strong>.
             Both ask you to type <strong>ERASE</strong>; the unlocked path asks for your master password again if the tab has been unlocked for a while.
           </p>
           <p className="text-sm">It removes the encrypted vault, its settings, backup dates, the app cache and the offline worker from this browser. It cannot be undone.</p>
@@ -131,11 +132,11 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
             first if you may want the vault back.
           </p>
           {platformNote.installedNote && <p className="text-sm">{platformNote.installedNote}</p>}
-          <p className="text-sm text-[rgb(var(--vk-text-muted))]">
+          <p className="text-sm text-muted-foreground">
             Passkeys live outside the browser. Delete them yourself if you want them gone: iPhone/iPad <strong>Settings → Passwords</strong>; Android <strong>Google Password Manager</strong> or Chrome; Windows <strong>Settings
             → Accounts → Passkeys</strong>; macOS <strong>System Settings → Passwords</strong>. Labels vary by version.
           </p>
-          <p className="text-sm text-[rgb(var(--vk-text-muted))]">{platformNote.firstReloadNote}</p>
+          <p className="text-sm text-muted-foreground">{platformNote.firstReloadNote}</p>
         </Section>
 
         <Section title="If your data disappears">
@@ -146,8 +147,8 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
           <p className="text-sm">
             VaultKey <strong>cannot detect</strong> a silent eviction: if the vault is gone when the app opens, it looks the same as a first run. An encrypted backup is the only way back.
           </p>
-          {phoneNote && <p className="text-sm text-[rgb(var(--vk-text-muted))]">{phoneNote}</p>}
-          {splitNote && <p className="text-sm text-[rgb(var(--vk-text-muted))]">{splitNote}</p>}
+          {phoneNote && <p className="text-sm text-muted-foreground">{phoneNote}</p>}
+          {splitNote && <p className="text-sm text-muted-foreground">{splitNote}</p>}
         </Section>
 
         {isTemporaryAddress && (
@@ -155,12 +156,12 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
             <p className="text-sm">Browser storage and passkeys are tied to the exact address. When VaultKey moves to its final domain, do this on every device:</p>
             <ol className="list-decimal space-y-1 pl-5 text-sm">
               <li>On the old address, save a fresh encrypted backup and keep it until the move is verified.</li>
-              <li>Open the new address and choose <strong>I already have a backup file</strong>; import the backup.</li>
+              <li>Open the new address and choose <strong>Restore from a backup</strong>; import the backup.</li>
               <li>Unlock and check that your items are there.</li>
               <li>Turn device unlock (passkey) back on at the new address.</li>
               <li>Only then clear the old address’s site data, and delete the backup file once you are sure.</li>
             </ol>
-            <p className="text-sm text-[rgb(var(--vk-text-muted))]">The old address stays online for at least 60 days after a move and shows a banner pointing to the new one. Details: <a className="underline underline-offset-2" href={docs('docs/DOMAIN_MIGRATION.md')} target="_blank" rel="noopener noreferrer">Domain migration guide</a>.</p>
+            <p className="text-sm text-muted-foreground">The old address stays online for at least 60 days after a move and shows a banner pointing to the new one. Details: <a className="underline underline-offset-2" href={docs('docs/DOMAIN_MIGRATION.md')} target="_blank" rel="noopener noreferrer">Domain migration guide</a>.</p>
           </Section>
         )}
 

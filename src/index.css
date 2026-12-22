@@ -3,106 +3,106 @@
 @tailwind utilities;
 
 @layer base {
+  /* The only bundled font, for passwords, keys and hashes. JetBrains Mono (OFL, see
+     src/assets/fonts/OFL.txt) cut down to ASCII plus the masking bullet, with one OpenType
+     feature kept: the slashed zero. Ligatures are left out on purpose, because they would
+     draw two characters of a password as one. */
+  @font-face {
+    font-family: 'VaultKey Mono';
+    src: url('./assets/fonts/jetbrains-mono-500-ascii.woff2') format('woff2');
+    font-weight: 400 600;
+    font-display: swap;
+  }
+
+  /* Every neutral and every green sits on one OKLCH hue (165). Amber sits on 70, red on 27.
+     tests/unit/design-rules.test.ts checks this, and that both dark blocks are the same. */
   :root {
-    --vk-bg: 244 244 245;
+    --vk-bg: 240 246 243;
     --vk-surface: 255 255 255;
-    --vk-surface-2: 228 228 231;
-    --vk-border: 203 203 209;
-    --vk-text: 9 9 11;
-    --vk-text-muted: 82 82 91;
-    --vk-accent: 4 120 87;
-    --vk-accent-strong: 4 120 87;
-    --vk-accent-stronger: 6 78 59;
-    --vk-accent-soft: 204 251 241;
-    --vk-success: 22 163 74;
-    --vk-warning: 217 119 6;
-    --vk-danger: 220 38 38;
-    --vk-danger-hover: 185 28 28;
+    --vk-surface-2: 224 235 229;
+    --vk-border: 187 204 196;
+    --vk-text: 8 18 13;
+    --vk-text-muted: 67 84 76;
+    --vk-accent: 0 118 84;
+    --vk-accent-strong: 0 118 84;
+    --vk-accent-stronger: 0 79 55;
+    --vk-accent-soft: 202 245 225;
+    --vk-danger: 212 35 37;
+    --vk-danger-hover: 172 26 28;
     --vk-danger-text: 153 27 27;
-    --vk-warning-text: 146 64 14;
-    --vk-warning-surface: 255 251 235;
-    --vk-warning-border: 252 211 77;
+    --vk-danger-surface: 254 238 235;
+    --vk-warning-text: 115 71 1;
+    --vk-warning-surface: 255 242 228;
     --vk-radius: 1.25rem;
-    --vk-shadow: 0 1px 3px 0 rgb(9 9 11 / 0.08), 0 16px 36px -16px rgb(9 9 11 / 0.2);
     /* Always-dark brand surfaces (auth panel, mobile header): deep forest in both themes,
        so the identity reads the same whichever theme the device is in. */
-    --vk-brand-bg: 7 26 19;
+    --vk-brand-bg: 8 26 18;
     --vk-brand-surface: 13 38 28;
-    --vk-brand-border: 35 68 52;
-    --vk-brand-text: 244 244 245;
-    --vk-brand-muted: 178 205 193;
+    --vk-brand-border: 34 68 54;
+    --vk-brand-text: 240 246 243;
+    --vk-brand-muted: 179 205 192;
+    --vk-brand-accent: 120 229 185;
+    /* A shadow takes the colour of what casts it or what it falls on. None is neutral grey. */
+    --vk-shadow: 0 1px 2px rgb(var(--vk-accent-stronger) / 0.1), 0 14px 32px -20px rgb(var(--vk-accent-stronger) / 0.35);
+    --vk-shadow-sm: 0 1px 2px rgb(var(--vk-accent-stronger) / 0.12);
+    --vk-shadow-lg: 0 2px 4px rgb(var(--vk-accent-stronger) / 0.12), 0 12px 28px -8px rgb(var(--vk-accent-stronger) / 0.35);
+    --vk-shadow-accent: 0 1px 2px rgb(0 79 55 / 0.4), 0 6px 14px -8px rgb(0 79 55 / 0.6);
+    --vk-shadow-danger: 0 1px 2px rgb(110 15 18 / 0.4), 0 6px 14px -8px rgb(110 15 18 / 0.6);
+    --vk-shadow-warning: 0 1px 2px rgb(115 71 1 / 0.16), 0 10px 22px -16px rgb(115 71 1 / 0.4);
+    --vk-shadow-brand: 0 1px 2px rgb(1 10 6 / 0.6), 0 8px 18px -6px rgb(1 10 6 / 0.7);
   }
   @media (prefers-color-scheme: dark) {
-    :root {
-      --vk-bg: 9 9 11;
-      --vk-surface: 24 24 27;
-      --vk-surface-2: 12 31 23;
-      --vk-border: 45 60 52;
-      --vk-text: 244 244 245;
-      --vk-text-muted: 168 168 178;
-      --vk-accent: 52 211 153;
-      --vk-accent-strong: 4 120 87;
-      --vk-accent-stronger: 6 78 59;
-      --vk-accent-soft: 4 47 46;
-      --vk-success: 74 222 128;
-      --vk-warning: 251 191 36;
-      --vk-danger: 220 38 38;
-      --vk-danger-hover: 185 28 28;
-      --vk-danger-text: 252 165 165;
-      --vk-warning-text: 252 211 77;
-      --vk-warning-surface: 24 24 27;
-      --vk-warning-border: 120 84 22;
-      --vk-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 16px 36px -16px rgb(0 0 0 / 0.55);
+    :root:not([data-theme='light']) {
+      --vk-bg: 7 13 10;
+      --vk-surface: 16 26 21;
+      --vk-surface-2: 22 37 31;
+      --vk-border: 46 66 57;
+      --vk-text: 239 245 242;
+      --vk-text-muted: 160 179 170;
+      --vk-accent: 52 211 157;
+      --vk-accent-soft: 11 54 39;
+      --vk-danger-text: 252 166 156;
+      --vk-danger-surface: 52 25 22;
+      --vk-warning-text: 255 205 148;
+      --vk-warning-surface: 46 32 15;
+      --vk-shadow: 0 1px 2px rgb(1 6 4 / 0.5), 0 14px 32px -20px rgb(1 6 4 / 0.8);
+      --vk-shadow-sm: 0 1px 2px rgb(1 6 4 / 0.5);
+      --vk-shadow-lg: 0 2px 4px rgb(1 6 4 / 0.5), 0 12px 28px -8px rgb(1 6 4 / 0.8);
+      --vk-shadow-warning: 0 1px 2px rgb(20 12 2 / 0.6);
     }
   }
-  /* Manual theme override support */
-  [data-theme='light'] {
-    --vk-bg: 244 244 245;
-    --vk-surface: 255 255 255;
-    --vk-surface-2: 228 228 231;
-    --vk-border: 203 203 209;
-    --vk-text: 9 9 11;
-    --vk-text-muted: 82 82 91;
-    --vk-accent: 4 120 87;
-    --vk-accent-strong: 4 120 87;
-    --vk-accent-stronger: 6 78 59;
-    --vk-accent-soft: 204 251 241;
-    --vk-success: 22 163 74;
-    --vk-warning: 217 119 6;
-    --vk-danger: 220 38 38;
-    --vk-danger-hover: 185 28 28;
-    --vk-danger-text: 153 27 27;
-    --vk-warning-text: 146 64 14;
-    --vk-warning-surface: 255 251 235;
-    --vk-warning-border: 252 211 77;
+  :root[data-theme='dark'] {
+    --vk-bg: 7 13 10;
+    --vk-surface: 16 26 21;
+    --vk-surface-2: 22 37 31;
+    --vk-border: 46 66 57;
+    --vk-text: 239 245 242;
+    --vk-text-muted: 160 179 170;
+    --vk-accent: 52 211 157;
+    --vk-accent-soft: 11 54 39;
+    --vk-danger-text: 252 166 156;
+    --vk-danger-surface: 52 25 22;
+    --vk-warning-text: 255 205 148;
+    --vk-warning-surface: 46 32 15;
+    --vk-shadow: 0 1px 2px rgb(1 6 4 / 0.5), 0 14px 32px -20px rgb(1 6 4 / 0.8);
+    --vk-shadow-sm: 0 1px 2px rgb(1 6 4 / 0.5);
+    --vk-shadow-lg: 0 2px 4px rgb(1 6 4 / 0.5), 0 12px 28px -8px rgb(1 6 4 / 0.8);
+    --vk-shadow-warning: 0 1px 2px rgb(20 12 2 / 0.6);
   }
-  [data-theme='dark'] {
-    --vk-bg: 9 9 11;
-    --vk-surface: 24 24 27;
-    --vk-surface-2: 12 31 23;
-    --vk-border: 45 60 52;
-    --vk-text: 244 244 245;
-    --vk-text-muted: 168 168 178;
-    --vk-accent: 52 211 153;
-    --vk-accent-strong: 4 120 87;
-    --vk-accent-stronger: 6 78 59;
-    --vk-accent-soft: 4 47 46;
-    --vk-success: 74 222 128;
-    --vk-warning: 251 191 36;
-    --vk-danger: 220 38 38;
-    --vk-danger-hover: 185 28 28;
-    --vk-danger-text: 252 165 165;
-    --vk-warning-text: 252 211 77;
-    --vk-warning-surface: 24 24 27;
-    --vk-warning-border: 120 84 22;
-    --vk-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 16px 36px -16px rgb(0 0 0 / 0.55);
+  html {
+    /* Same colour as the page, so nothing flashes behind it when a phone's address bar moves. */
+    background-color: rgb(var(--vk-bg));
   }
   body {
     background-color: rgb(var(--vk-bg));
     color: rgb(var(--vk-text));
     font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
+    /* Safari hangs an opening quote mark outside the text by itself; see .hang-quote for the rest. */
+    hanging-punctuation: first last;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  button {
+    white-space: nowrap;
   }
   :focus-visible {
     outline: 2px solid rgb(var(--vk-accent));
@@ -114,6 +114,46 @@
     color: rgb(var(--vk-text));
   }
 }
+
+@layer components {
+  /* The one gradient in the app: a glow in the corner of the brand panel. The stops follow an
+     ease-out curve, so it fades away without the hard edge a two-stop gradient leaves. */
+  .brand-panel {
+    background-color: rgb(var(--vk-brand-bg));
+    background-image: radial-gradient(
+      36rem circle at 100% 0%,
+      rgb(var(--vk-accent-strong) / 0.42) 0%,
+      rgb(var(--vk-accent-strong) / 0.34) 12%,
+      rgb(var(--vk-accent-strong) / 0.25) 26%,
+      rgb(var(--vk-accent-strong) / 0.16) 41%,
+      rgb(var(--vk-accent-strong) / 0.08) 58%,
+      rgb(var(--vk-accent-strong) / 0.03) 77%,
+      rgb(var(--vk-accent-strong) / 0) 100%
+    );
+  }
+  /* On the dark brand surfaces the ring needs the light green in both themes. */
+  .on-brand :focus-visible {
+    outline-color: rgb(var(--vk-brand-accent));
+  }
+  /* A pressable row whose highlight reaches past its text. The text stays on the column's edge. */
+  .row-link {
+    @apply -mx-3 flex min-h-14 items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-surface-2;
+    width: calc(100% + 1.5rem);
+  }
+  .select {
+    @apply min-h-11 min-w-0 max-w-full rounded-xl border border-line bg-surface px-3 text-base text-foreground;
+  }
+  /* Hangs an opening quote mark in the margin where hanging-punctuation is not supported. */
+  .hang-quote {
+    text-indent: -0.45em;
+  }
+  @supports (hanging-punctuation: first) {
+    .hang-quote {
+      text-indent: 0;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

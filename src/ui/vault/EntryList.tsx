@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { allCategories, allTags, searchEntries, type SortKey } from '../../vault/search'
 import { Alert, Button, EmptyState, Field, Screen, Toggle } from '../components'
 import type { VaultApi } from '../useVault'
@@ -22,8 +22,6 @@ interface Props {
   onCategory: (c: string | undefined) => void
 }
 
-const SELECT = 'min-h-11 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] px-3 text-base text-[rgb(var(--vk-text))]'
-
 // Rendering a very large vault all at once makes the list slow. Show batches; every item stays
 // reachable by pressing the button, so keyboard access and E2E selectors are unchanged.
 const PAGE_SIZE = 200
@@ -43,16 +41,16 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
         </Alert>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button onClick={onAdd} className="flex-1">Add password</Button>
-        {onHealth && <Button variant="secondary" onClick={onHealth}>Password Health</Button>}
+        <Button onClick={onAdd} className="flex-auto sm:flex-none">Add password</Button>
+        {onHealth && <Button variant="secondary" onClick={onHealth} className="flex-auto sm:flex-none">Password health</Button>}
       </div>
 
       {vault.entries.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-3">
+        <div className="flex flex-col gap-3 rounded-[var(--vk-radius)] bg-surface-2 p-5">
           <Field label="Search" type="search" value={query} onChange={(e) => onQuery(e.target.value)} autoComplete="off" spellCheck={false} />
           <div className="flex flex-wrap gap-2">
             <label className="flex flex-col gap-1 text-sm font-medium">Sort
-              <select className={SELECT} value={sort} onChange={(e) => onSort(e.target.value as SortKey)}>
+              <select className="select" value={sort} onChange={(e) => onSort(e.target.value as SortKey)}>
                 <option value="title">Title (A–Z)</option>
                 <option value="updated">Recently updated</option>
                 <option value="recent">Recently used</option>
@@ -61,7 +59,7 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
             </label>
             {categories.length > 0 && (
               <label className="flex flex-col gap-1 text-sm font-medium">Category
-                <select className={SELECT} value={category ?? ''} onChange={(e) => onCategory(e.target.value || undefined)}>
+                <select className="select" value={category ?? ''} onChange={(e) => onCategory(e.target.value || undefined)}>
                   <option value="">All categories</option>
                   {categories.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
@@ -73,7 +71,7 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
             <div role="group" aria-label="Filter by tag" className="flex flex-wrap gap-2">
               {tags.map((t) => (
                 <button key={t} type="button" aria-pressed={tag?.toLowerCase() === t.toLowerCase()} onClick={() => onTag(tag?.toLowerCase() === t.toLowerCase() ? undefined : t)}
-                  className="min-h-11 rounded-full border border-[rgb(var(--vk-border))] px-4 text-sm font-medium aria-pressed:border-[rgb(var(--vk-accent))] aria-pressed:bg-[rgb(var(--vk-accent-soft))] aria-pressed:text-[rgb(var(--vk-accent))]">{t}</button>
+                  className="min-h-11 max-w-full truncate rounded-full border border-line bg-surface px-4 text-sm font-semibold hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent">{t}</button>
               ))}
             </div>
           )}
@@ -85,18 +83,19 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
       ) : shown.length === 0 ? (
         <EmptyState><p role="status">Nothing matches your search.</p></EmptyState>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col rounded-[var(--vk-radius)] bg-surface px-5 py-2 shadow-card">
           {shown.slice(0, visibleCount).map((e) => (
             <li key={e.id}>
-              <button type="button" onClick={() => onOpen(e.id)} className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] px-4 py-3 text-left shadow-sm transition-colors hover:bg-[rgb(var(--vk-surface-2))]">
+              <button type="button" onClick={() => onOpen(e.id)} className="row-link">
                 <span className="flex min-w-0 flex-1 items-center gap-3">
-                  <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[rgb(var(--vk-accent-soft))] text-sm font-bold text-[rgb(var(--vk-accent))]">{(e.title.trim().charAt(0) || '?').toUpperCase()}</span>
+                  <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-sm font-bold text-accent">{(e.title.trim().charAt(0) || '?').toUpperCase()}</span>
                   <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2 font-semibold">{e.favorite && <><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable={false} className="shrink-0 text-[rgb(var(--vk-accent))]"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8L12 3z" /></svg><span className="sr-only">Favorite:</span></>}<span className="truncate">{e.title}</span></span></span>
-                  {e.username && <span className="block truncate text-sm text-[rgb(var(--vk-text-muted))]">{e.username}</span>}
-                  {(e.category || e.tags.length > 0) && <span className="mt-1 flex flex-wrap gap-1 text-xs text-[rgb(var(--vk-text-muted))]">{e.category && <span className="rounded bg-[rgb(var(--vk-surface-2))] px-2 py-0.5">{e.category}</span>}{e.tags.slice(0,2).map((t)=><span key={t} className="rounded bg-[rgb(var(--vk-surface-2))] px-2 py-0.5">{t}</span>)}</span>}
+                    <span className="flex items-center gap-2 font-semibold">{e.favorite && <><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable={false} className="shrink-0 text-accent"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8L12 3z" /></svg><span className="sr-only">Favorite:</span></>}<span className="truncate">{e.title}</span></span>
+                    {e.username && <span className="block truncate text-sm text-muted-foreground">{e.username}</span>}
+                    {(e.category || e.tags.length > 0) && <span className="mt-1 flex flex-wrap gap-1 text-xs text-muted-foreground">{e.category && <span className="max-w-full truncate rounded-full bg-surface-2 px-2 py-0.5">{e.category}</span>}{e.tags.slice(0,2).map((t)=><span key={t} className="max-w-full truncate rounded-full bg-surface-2 px-2 py-0.5">{t}</span>)}</span>}
+                  </span>
                 </span>
-                <span className="text-[rgb(var(--vk-text-muted))]">›</span>
+                <span aria-hidden="true" className="text-muted-foreground">›</span>
               </button>
             </li>
           ))}
@@ -105,13 +104,13 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
 
       {shown.length > visibleCount && (
         <div className="flex flex-wrap items-center gap-2">
-          <p role="status" className="text-sm text-[rgb(var(--vk-text-muted))]">Showing first {visibleCount} of {shown.length} passwords.</p>
+          <p role="status" className="text-sm text-muted-foreground">Showing first {visibleCount} of {shown.length} passwords.</p>
           <Button variant="secondary" onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}>Show next {PAGE_SIZE} passwords</Button>
         </div>
       )}
 
       {vault.damaged > 0 && (
-        <p role="alert" className="font-medium text-red-800 dark:text-red-300">
+        <p role="alert" className="font-medium text-dangertext">
           {vault.damaged} saved {vault.damaged === 1 ? 'item' : 'items'} couldn’t be read and {vault.damaged === 1 ? 'was' : 'were'} skipped. If you have a backup, you can restore it.
         </p>
       )}

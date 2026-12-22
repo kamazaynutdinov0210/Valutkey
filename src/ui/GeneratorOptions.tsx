@@ -1,8 +1,6 @@
 import { defaultSettings, type GeneratorSettings } from '../generator'
 import { Button, Toggle } from './components'
 
-const SELECT_STYLE =
-  'min-h-11 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] px-3 text-base text-[rgb(var(--vk-text))]' 
 const SEPARATORS = [
   { value: '-', label: 'Dash ( - )' },
   { value: ' ', label: 'Space' },
@@ -19,7 +17,7 @@ interface Props<S> {
 
 export function ModeSwitch({ settings, onChange }: Props<GeneratorSettings>) {
   return (
-    <div className="flex gap-2" role="group" aria-label="Type of secret">
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Type of secret">
       {(['password', 'passphrase'] as const).map((mode) => (
         <Button
           key={mode}
@@ -57,7 +55,7 @@ function PasswordOptions({ settings, onChange }: Props<PasswordSettings>) {
           max={128}
           value={settings.length}
           onChange={(e) => onChange({ ...settings, length: Number(e.target.value) })}
-          className="h-11 w-full accent-emerald-700 dark:accent-emerald-300"
+          className="h-11 w-full accent-accent"
         />
       </label>
       {kinds.map((k) => (
@@ -89,12 +87,12 @@ function PassphraseOptions({ settings, onChange }: Props<PassphraseSettings>) {
           max={12}
           value={settings.words}
           onChange={(e) => onChange({ ...settings, words: Number(e.target.value) })}
-          className="h-11 w-full accent-emerald-700 dark:accent-emerald-300"
+          className="h-11 w-full accent-accent"
         />
       </label>
       <label className="flex flex-col gap-1 pb-2">
         <span className="font-medium">Between words</span>
-        <select className={SELECT_STYLE} value={settings.separator} onChange={(e) => onChange({ ...settings, separator: e.target.value })}>
+        <select className="select" value={settings.separator} onChange={(e) => onChange({ ...settings, separator: e.target.value })}>
           {SEPARATORS.map((s) => (
             <option key={s.label} value={s.value}>
               {s.label}

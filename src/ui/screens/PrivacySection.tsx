@@ -39,18 +39,18 @@ const items = [
 export function PrivacySection() {
   return (
     <Card title="Privacy center">
-      <p className="text-sm text-[rgb(var(--vk-text-muted))]">
+      <p className="text-sm text-muted-foreground">
         Where your information lives and how VaultKey keeps it private. There are no accounts, no analytics, no telemetry and no third-party requests: your data stays in this browser and in the encrypted files you choose.
       </p>
       <p className="text-sm">
         Read the full <a className="underline underline-offset-2" href={`${sourceRepoUrl}/blob/main/PRIVACY.md`} target="_blank" rel="noopener noreferrer">privacy note</a>.
         To report a problem, use <a className="underline underline-offset-2" href={feedbackUrl} target="_blank" rel="noopener noreferrer">GitHub Issues</a>.
       </p>
-      <dl className="grid gap-3">
+      <dl className="grid gap-x-8 gap-y-5 pt-2 sm:grid-cols-2">
         {items.map((item) => (
-          <div key={item.title} className="rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-3">
+          <div key={item.title}>
             <dt className="font-semibold">{item.title}</dt>
-            <dd className="mt-1 text-sm text-[rgb(var(--vk-text-muted))]">{item.body}</dd>
+            <dd className="mt-1 text-sm text-muted-foreground">{item.body}</dd>
           </div>
         ))}
       </dl>

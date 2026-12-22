@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { describeDue, describeRotation, dueEntries, type DueItem } from '../../reminders/schedule'
 import { Button, Card, EmptyState, Screen } from '../components'
 import { RotateView } from '../vault/RotateView'
@@ -6,16 +6,16 @@ import type { VaultApi } from '../useVault'
 
 function Group({ title, items, onChange, tone }: { title: string; items: DueItem[]; onChange?: (id: string) => void; tone?: 'warn' | 'neutral' }) {
   if (items.length === 0) return null
-  const box = tone === 'warn' ? 'border-amber-200 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-950/20' : 'border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))]'
+  const [box, detail] = tone === 'warn' ? ['bg-warning-surface shadow-warning', 'text-warningtext'] : ['bg-surface shadow-card', 'text-muted-foreground']
   return (
     <section className="flex flex-col gap-2" aria-label={title}>
       <h2 className="text-lg font-semibold">{title}</h2>
       <ul className="flex flex-col gap-2">
         {items.map(({ entry, status }) => (
-          <li key={entry.id} className={`flex flex-col gap-3 rounded-2xl border p-4 shadow-sm ${box}`}>
+          <li key={entry.id} className={`flex flex-col gap-3 rounded-[var(--vk-radius)] p-5 ${box}`}>
             <div>
-              <p className="font-semibold">{entry.title}</p>
-              <p className="text-sm text-[rgb(var(--vk-text-muted))]">{describeDue(status)}{entry.rotation ? ` · changes ${describeRotation(entry.rotation)}` : ''}</p>
+              <p className="font-semibold [overflow-wrap:anywhere]">{entry.title}</p>
+              <p className={`text-sm ${detail}`}><strong>{describeDue(status)}.</strong>{entry.rotation ? ` Changes ${describeRotation(entry.rotation)}.` : ''}</p>
             </div>
             {onChange && <Button variant="secondary" aria-label={`Change password for ${entry.title}`} onClick={() => onChange(entry.id)} className="self-start">Change password</Button>}
           </li>
