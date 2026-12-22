@@ -28,7 +28,7 @@
 
 | ID | Journey | Before | Now | Evidence |
 |---|---|---|---|---|
-| S1 | First run: understand what this is and create a vault | Pass with caveats | **Pass** | Setup beta notice, “New to password managers?” explainer, temporary-address notice; `ux-safety.spec.ts` |
+| S1 | First run: understand what this is and create a vault | Pass with caveats | **Pass** | Setup beta notice, “How VaultKey works” explainer, temporary-address notice; `ux-safety.spec.ts` |
 | S2 | Save the recovery key and prove it was saved | **Fail** — a checkbox could be clicked without saving anything | **Pass** | Last-four-characters proof, copy, download, loss explanation; `RecoveryKeyPanel.tsx`, `ux-safety.spec.ts` |
 | S3 | Unlock, including after forgetting the password | Pass | **Pass** | `vault-flow.spec.ts`, `security.spec.ts` |
 | S4 | Add, find, reveal, copy and edit a password | Pass | **Pass** | `entries.spec.ts`; clipboard countdown added |
