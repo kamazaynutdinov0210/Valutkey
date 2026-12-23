@@ -1,8 +1,8 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { argon2Worker } from '../../crypto/argon2Client'
 import { HASH_ALGORITHMS, HASH_TOOL_NOTICE, hashText, HashToolError, type HashAlgorithm } from '../../tools/hashTool'
 import { secretClipboard } from '../clipboard'
-import { Button, Card, Field } from '../components'
+import { Alert, Button, Field } from '../components'
 
 export function HashTool() {
   const [algorithm, setAlgorithm] = useState<HashAlgorithm>('sha256')
@@ -24,25 +24,25 @@ export function HashTool() {
   }
 
   return (
-    <details className="group rounded-2xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] shadow-sm">
-      <summary className="min-h-11 cursor-pointer list-none px-4 py-3 text-lg font-semibold marker:content-none">Hash some text <span className="text-sm font-normal text-[rgb(var(--vk-text-muted))]">(advanced)</span></summary>
-      <div className="flex flex-col gap-3 border-t border-[rgb(var(--vk-border))] px-4 py-4">
-        <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-100">{HASH_TOOL_NOTICE}</p>
+    <details className="rounded-[var(--vk-radius)] bg-surface shadow-card">
+      <summary className="min-h-11 cursor-pointer px-5 py-4 text-lg font-semibold">Hash some text <span className="text-sm text-muted-foreground">(advanced)</span></summary>
+      <div className="flex flex-col gap-3 px-5 pb-5">
+        <Alert role="note"><p>{HASH_TOOL_NOTICE}</p></Alert>
         <label className="flex flex-col gap-1">
           <span className="font-medium">Method</span>
-          <select className="min-h-11 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] px-3 text-base text-[rgb(var(--vk-text))] shadow-sm" value={algorithm}
+          <select className="select" value={algorithm}
             onChange={(e) => { setAlgorithm(e.target.value as HashAlgorithm); setResult(''); setMessage('') }}>
             {HASH_ALGORITHMS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
           </select>
         </label>
-        <p className="text-sm text-[rgb(var(--vk-text-muted))]">{note}</p>
+        <p className="text-sm text-muted-foreground">{note}</p>
         <Field label="Text to hash" type="password" value={text} onChange={(e) => { setText(e.target.value); setResult('') }} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
         <Button onClick={() => void run()} disabled={busy} className="self-start">{busy ? 'Working…' : 'Hash it'}</Button>
         {result && (
-          <Card className="gap-2 bg-[rgb(var(--vk-surface-2))]">
+          <div className="flex flex-col gap-2 rounded-2xl bg-surface-2 p-4">
             <p data-testid="hash-result" className="break-all font-mono text-sm">{result}</p>
             <Button variant="secondary" onClick={() => void copy()} className="self-start">Copy result</Button>
-          </Card>
+          </div>
         )}
         <p role="status" aria-live="polite" className="min-h-5 text-sm">{message}</p>
       </div>

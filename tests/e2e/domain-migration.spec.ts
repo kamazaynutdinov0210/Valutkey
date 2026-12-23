@@ -62,7 +62,7 @@ test('a vault moves between origins by backup, but the passkey stays behind', as
   const recoveryKey = await createVault(page)
   await addEntry(page, 'Cross-origin entry', 'cross-origin-pass-1')
   await tab(page, 'Settings').click()
-  await page.getByRole('button', { name: 'Unlock with fingerprint, face or device PIN' }).click()
+  await page.getByRole('button', { name: 'Unlock with this device' }).click()
   await page.getByLabel('Current master password').fill(MASTER)
   await page.getByRole('button', { name: 'Turn on' }).click()
   await expect(page.getByText('Unlocking with this device is on.')).toBeVisible({ timeout: 30_000 })
@@ -75,7 +75,7 @@ test('a vault moves between origins by backup, but the passkey stays behind', as
   await expect(page.getByText('Cross-origin entry')).toHaveCount(0)
 
   // Restore the encrypted backup at the new origin.
-  await page.getByRole('button', { name: 'I already have a backup file' }).click()
+  await page.getByRole('button', { name: 'Restore from a backup' }).click()
   await page.getByLabel('Backup file').setInputFiles(backup)
   await page.getByLabel('Master password').fill(MASTER)
   await page.getByRole('button', { name: 'Restore my vault' }).click()
@@ -91,13 +91,13 @@ test('a vault moves between origins by backup, but the passkey stays behind', as
   await page.getByLabel('Recovery key').fill(recoveryKey)
   await page.getByLabel('New master password').fill(NEW_MASTER)
   await page.getByLabel('Type it again').fill(NEW_MASTER)
-  await page.getByRole('button', { name: 'Set new password and unlock' }).click()
+  await page.getByRole('button', { name: 'Set new password' }).click()
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible({ timeout: 60_000 })
   await tab(page, 'Settings').click()
   await expect(page.getByText('A recovery key was used to unlock this vault.')).toBeVisible()
 
   // Device unlock is origin-bound: the new origin has no stored passkey secret.
-  await page.getByRole('button', { name: 'Unlock with fingerprint, face or device PIN' }).click()
+  await page.getByRole('button', { name: 'Unlock with this device' }).click()
   await expect(page.getByRole('button', { name: 'Turn on' })).toBeVisible()
   await expect(page.getByText('Unlocking with this device is on.')).toHaveCount(0)
 

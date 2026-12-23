@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { secretClipboard } from './clipboard'
-import { Button, Field } from './components'
+import { Alert, Button, Field } from './components'
 import { saveTextFile } from './download'
 import { describeError } from './messages'
 
@@ -59,7 +59,7 @@ export function RecoveryKeyPanel({ recoveryKey, intro, confirmLabel, onConfirm }
       <div>{intro}</div>
       <p
         data-testid="recovery-key"
-        className="select-all break-all rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-4 font-mono text-xl leading-relaxed text-[rgb(var(--vk-text))]"
+        className="select-all break-all rounded-2xl bg-surface-2 p-4 font-mono text-xl leading-relaxed text-foreground"
       >
         {recoveryKey}
       </p>
@@ -74,13 +74,13 @@ export function RecoveryKeyPanel({ recoveryKey, intro, confirmLabel, onConfirm }
       <p role="status" className="text-sm">
         {note}
       </p>
-      <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100" role="note">
-        <p className="font-medium">What happens if I lose it?</p>
-        <p className="mt-1">
+      <Alert role="note">
+        <p className="font-bold">What happens if I lose it?</p>
+        <p>
           If you forget your master password and also lose this key, the vault <strong>cannot be recovered</strong>. There is no account and no server-side reset.
           Keep a copy somewhere safe that is not this device.
         </p>
-      </div>
+      </Alert>
       <Field
         label="Type the last four characters to confirm you saved it"
         hint="This proves you have the key, not just that you clicked a box."

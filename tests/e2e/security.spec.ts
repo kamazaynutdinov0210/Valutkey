@@ -22,7 +22,7 @@ async function forgotWithKey(page: Page, key: string, newPassword: string) {
   await page.getByLabel('Recovery key').fill(key)
   await page.getByLabel('New master password').fill(newPassword)
   await page.getByLabel('Type it again').fill(newPassword)
-  const submit = page.getByRole('button', { name: 'Set new password and unlock' })
+  const submit = page.getByRole('button', { name: 'Set new password' })
   await expect(submit).toBeEnabled({ timeout: 20_000 })
   await submit.click()
 }
@@ -33,7 +33,7 @@ test('change the master password', async ({ page }) => {
   await page.getByLabel('Current master password').fill(MASTER)
   await page.getByLabel('New master password').fill(NEW)
   await page.getByLabel('Type it again').fill(NEW)
-  const save = page.getByRole('button', { name: 'Save new master password' })
+  const save = page.getByRole('button', { name: 'Save new password' })
   await expect(save).toBeEnabled({ timeout: 20_000 })
   await save.click()
   await expect(page.getByText('Master password changed.')).toBeVisible({ timeout: 30_000 })
@@ -51,7 +51,7 @@ test('a wrong current password changes nothing', async ({ page }) => {
   await page.getByLabel('Current master password').fill('not my password at all')
   await page.getByLabel('New master password').fill(NEW)
   await page.getByLabel('Type it again').fill(NEW)
-  const save = page.getByRole('button', { name: 'Save new master password' })
+  const save = page.getByRole('button', { name: 'Save new password' })
   await expect(save).toBeEnabled({ timeout: 20_000 })
   await save.click()
   await expect(page.getByRole('alert').first()).toContainText(/didn.t work/, { timeout: 30_000 })
@@ -73,7 +73,7 @@ test('a new recovery key replaces the old one', async ({ page }) => {
   await forgotWithKey(page, oldKey, NEW)
   await expect(page.getByRole('alert').first()).toContainText('doesn’t belong to this vault', { timeout: 30_000 })
   await page.getByLabel('Recovery key').fill(newKey)
-  await page.getByRole('button', { name: 'Set new password and unlock' }).click()
+  await page.getByRole('button', { name: 'Set new password' }).click()
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible({ timeout: 30_000 })
 })
 
@@ -82,7 +82,7 @@ test('a new vault key keeps the passwords and retires the old recovery key', asy
   await addEntry(page, 'Keep this', 'keep-this-pass-1')
   await page.getByRole('button', { name: 'Back to vault' }).click()
 
-  await openPanel(page, 'Make a new vault key (advanced)')
+  await openPanel(page, 'Make a new vault key')
   await page.getByLabel('Current master password').fill(MASTER)
   const create = page.getByRole('button', { name: 'Create new vault key' })
   await expect(create).toBeDisabled() // needs the "I understand" box
@@ -123,14 +123,14 @@ test('another device can be brought up to date after a new vault key', async ({ 
   const fresh = await browser.newContext({ baseURL })
   const other = await fresh.newPage()
   await other.goto('/')
-  await other.getByRole('button', { name: 'I already have a backup file' }).click()
+  await other.getByRole('button', { name: 'Restore from a backup' }).click()
   await other.getByLabel('Backup file').setInputFiles(first)
   await other.getByLabel('Master password').fill(MASTER)
   await other.getByRole('button', { name: 'Restore my vault' }).click()
   await expect(other.getByRole('navigation', { name: 'Main' })).toBeVisible({ timeout: 30_000 })
 
   // device A makes a new vault key and saves a new backup
-  await openPanel(page, 'Make a new vault key (advanced)')
+  await openPanel(page, 'Make a new vault key')
   await page.getByLabel('Current master password').fill(MASTER)
   await page.getByLabel('I understand my other devices and old backups will stop working with this vault').check()
   await page.getByRole('button', { name: 'Create new vault key' }).click()
@@ -144,7 +144,7 @@ test('another device can be brought up to date after a new vault key', async ({ 
 
   // device B replaces its vault from the new backup
   await tab(other, 'Settings').click()
-  await other.getByRole('button', { name: 'Replace this vault with a backup file', exact: true }).click()
+  await other.getByRole('button', { name: 'Replace from backup', exact: true }).click()
   await other.getByLabel('Backup file to use').setInputFiles(second)
   await expect(other.getByTestId('backup-preview-vault-id')).toBeVisible()
   await expect(other.getByTestId('backup-preview-count')).toHaveText('1')
@@ -178,7 +178,7 @@ test('unlock with this device (a virtual passkey)', async ({ page, context, brow
   }
 
   await createVault(page)
-  await openPanel(page, 'Unlock with fingerprint, face or device PIN')
+  await openPanel(page, 'Unlock with this device')
   await page.getByLabel('Current master password').fill(MASTER)
   await page.getByRole('button', { name: 'Turn on' }).click()
   await expect(page.getByText('Unlocking with this device is on.')).toBeVisible({ timeout: 30_000 })

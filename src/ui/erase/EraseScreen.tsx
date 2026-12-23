@@ -13,15 +13,15 @@ export function EraseScreen({ state }: { state: Extract<EraseUiState, { status: 
   }, [state.status])
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-5 px-5 py-10">
+    <main className="mx-auto flex min-h-svh max-w-xl flex-col justify-center gap-5 px-5 py-10">
       <div role={isRunning ? 'status' : 'alert'} aria-live={isRunning ? 'polite' : 'assertive'} aria-busy={isRunning} className="flex flex-col gap-3">
-        <h1 ref={heading} tabIndex={-1} className="text-2xl font-bold tracking-tight focus:outline-none">
+        <h1 ref={heading} tabIndex={-1} className="text-2xl font-bold tracking-tight">
           {isRunning ? 'Erasing this device…' : 'The erase did not finish'}
         </h1>
         {isRunning ? (
           <>
             <p>Keep this tab open. VaultKey is removing its saved data and checking that nothing is left.</p>
-            <p className="text-sm font-medium text-[rgb(var(--vk-text-muted))]" data-testid="erase-stage">
+            <p className="text-sm font-medium text-muted-foreground" data-testid="erase-stage">
               {eraseStageLabel(state.stage)}
             </p>
           </>
@@ -29,7 +29,7 @@ export function EraseScreen({ state }: { state: Extract<EraseUiState, { status: 
           <>
             <p>{state.message}</p>
             {failedChecks.length > 0 && (
-              <ul className="list-disc space-y-1 pl-5 text-sm text-[rgb(var(--vk-text-muted))]">
+              <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
                 {failedChecks.map((check) => (
                   <li key={check.name}>
                     {check.name}
@@ -41,9 +41,9 @@ export function EraseScreen({ state }: { state: Extract<EraseUiState, { status: 
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => void retryErase()}>Try again</Button>
             </div>
-            <details className="rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] p-3 text-sm">
-              <summary className="min-h-11 cursor-pointer py-1 font-semibold">Clear this site’s data manually</summary>
-              <ol className="mt-2 list-decimal space-y-1 pl-5 text-[rgb(var(--vk-text-muted))]">
+            <details className="rounded-2xl bg-surface-2 px-4 pb-3 pt-1 text-sm">
+              <summary className="min-h-11 cursor-pointer py-3 font-semibold">Clear this site’s data manually</summary>
+              <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
                 <li>Open your browser’s settings for this site (usually the icon next to the address).</li>
                 <li>Choose “Clear data”, “Delete site data” or “Forget this site”. Pick every category offered.</li>
                 <li>Close every VaultKey tab, then open VaultKey again.</li>

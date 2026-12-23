@@ -11,8 +11,14 @@ export function ClipboardToast() {
 
   useEffect(() => {
     const clipboard = secretClipboard()
+    // Take a fresh "now" with every change, so a new copy starts at 30s instead of
+    // counting from a stale time until the next tick.
+    setNow(Date.now())
     setExpiresAt(clipboard.expiresAt())
-    return clipboard.subscribe((state) => setExpiresAt(state.expiresAt))
+    return clipboard.subscribe((state) => {
+      setNow(Date.now())
+      setExpiresAt(state.expiresAt)
+    })
   }, [])
 
   useEffect(() => {
@@ -27,7 +33,7 @@ export function ClipboardToast() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-4 top-4 z-50 mx-auto max-w-md rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] p-3 text-center text-sm font-medium shadow-lg"
+      className="pointer-events-none fixed inset-x-4 top-4 z-50 mx-auto max-w-md rounded-xl bg-surface p-3 text-center text-sm font-medium shadow-lg"
     >
       Copied. The clipboard is cleared in {seconds}s.
     </div>

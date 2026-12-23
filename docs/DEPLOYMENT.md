@@ -49,7 +49,14 @@ There are **no environment variables or secrets** the app needs at runtime.
 8. Build environment variable: `NODE_VERSION=22`. The v3 build image defaults to
    Node 22.23.4, but pinning it keeps the build reproducible. Do not rely on
    `engines` detection — the v3 image does not read it.
-9. Deploy.
+9. Optional build variable for link previews: `SITE_URL`, the full address people
+   will use, for example `https://vault.example.com` (no path). Chat apps and social
+   sites need it to show the preview image, and it is also written as the page's
+   canonical address, so update it if the site moves. Without it the image falls back
+   to the address of that one deployment (`CF_PAGES_URL`, set by Cloudflare), and with
+   neither set it stays relative, which many sites will not load. It is public, not a
+   secret, and the app itself never reads it.
+10. Deploy.
 
 `wrangler.toml` in the repo is the source of truth for the project name, output
 directory and compatibility date. Once it is present, Cloudflare treats it as

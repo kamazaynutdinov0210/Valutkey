@@ -1,4 +1,4 @@
-﻿import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { argon2Worker } from '../../crypto/argon2Client'
 import { clearEraseCompleted } from '../../erase/completion'
 import { markRecentlyUnlocked } from '../../erase/recentUnlock'
@@ -46,13 +46,14 @@ export function Restore({ onBack }: { onBack: () => void }) {
 
   const ready = Boolean(text) && (useRecovery ? recoveryKey !== '' : password !== '')
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 transition-opacity duration-200 motion-reduce:transition-none">
+    <form onSubmit={submit} className="flex flex-col gap-4">
       <p>Choose the backup or sync file, then enter the master password you used when it was made. If you have changed your master password since, use your recovery key instead.</p>
       <Field label="Backup file" type="file" accept=".vaultkey,application/json" onChange={(e) => void choose(e.target.files?.[0])} />
       {useRecovery ? <Field label="Recovery key" value={recoveryKey} onChange={(e) => setRecoveryKey(e.target.value)} {...PRIVATE} /> : <Field label="Master password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} {...PRIVATE} />}
       <Toggle label="Use my recovery key instead" checked={useRecovery} onChange={(e) => setUseRecovery(e.target.checked)} />
-      {error && <p role="alert" className="font-medium text-red-800 dark:text-red-300">{error}</p>}
-      <Button type="submit" disabled={!ready || busy} className="w-full">{busy ? 'Restoring… this takes a moment' : 'Restore my vault'}</Button>
+      {error && <p role="alert" className="font-medium text-dangertext">{error}</p>}
+      <Button type="submit" disabled={!ready || busy} className="w-full">{busy ? 'Restoring…' : 'Restore my vault'}</Button>
+      {busy && <p role="status" className="text-sm">This takes a moment.</p>}
       <Button variant="secondary" onClick={onBack} disabled={busy} className="w-full">Back</Button>
     </form>
   )

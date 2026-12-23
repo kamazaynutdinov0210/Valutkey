@@ -27,13 +27,14 @@ export function Unlock() {
     <AuthLayout
       title={recovering ? 'Account recovery' : 'VaultKey is locked'}
       subtitle={recovering ? 'Use your recovery key to set a new master password.' : 'Sign in with your master password to access your secure vault.'}
-      aside={<><div className="rounded-2xl border border-brand-line bg-brand-card p-4 text-brand-foreground">Encrypted locally. No account or server required.</div><div className="rounded-2xl border border-brand-line bg-brand-card p-4 text-brand-foreground">If available, you can unlock with this device after enabling it in Settings.</div></>}
+      aside={<p className="text-base text-brand-muted">You can also unlock with your fingerprint, face or device PIN. Turn it on in Settings once you are in.</p>}
     >
       <div className="flex flex-col gap-5">
         {recovering ? <Recover onBack={() => setRecovering(false)} /> : <PasswordUnlock onForgot={() => setRecovering(true)} />}
-        <div className="border-t border-[rgb(var(--vk-border))] pt-4">
+        <div className="mt-3 flex flex-col gap-3">
+          <p className="text-sm text-muted-foreground">Forgot everything? You can erase this device and start over.</p>
           <Button variant="secondary" className="w-full" onClick={() => setEraseOpen(true)}>
-            Forgot everything? Erase this device and start over
+            Erase this device
           </Button>
         </div>
       </div>
@@ -87,7 +88,7 @@ function PasswordUnlock({ onForgot }: { onForgot: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 transition-opacity duration-200 motion-reduce:transition-none">
+    <form onSubmit={submit} className="flex flex-col gap-4">
       {hasDevice && <Button disabled={busy} onClick={() => void unlockWithThisDevice()} className="w-full">Unlock with this device</Button>}
       <Field label="Master password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} error={error} autoFocus {...NO_AUTOFILL} />
       <Button type="submit" disabled={!password || busy} className="w-full">{busy ? 'Unlocking…' : 'Unlock'}</Button>
@@ -118,12 +119,13 @@ function Recover({ onBack }: { onBack: () => void }) {
     catch (e) { setError(describeError(e)); setBusy(false) }
   }
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 transition-opacity duration-200 motion-reduce:transition-none">
-      <p className="text-sm text-[rgb(var(--vk-text-muted))]">Enter the recovery key you saved when you set up VaultKey, then choose a new master password.</p>
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <p className="text-sm text-muted-foreground">Enter the recovery key you saved when you set up VaultKey, then choose a new master password.</p>
       <Field label="Recovery key" value={recoveryKey} onChange={(e) => setRecoveryKey(e.target.value)} error={error} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
       <PasswordChoice choice={choice} label="New master password" />
       {recovered && <p role="status" className="text-sm font-medium">Recovery key used. Create a NEW recovery key in Settings → Security; treat your old one as compromised.</p>}
-      <Button type="submit" disabled={!choice.valid || !recoveryKey || busy} className="w-full">{busy ? 'Working… this takes a moment' : 'Set new password and unlock'}</Button>
+      <Button type="submit" disabled={!choice.valid || !recoveryKey || busy} className="w-full">{busy ? 'Working…' : 'Set new password'}</Button>
+      {busy && <p role="status" className="text-sm">This takes a moment.</p>}
       <Button variant="secondary" onClick={onBack} disabled={busy} className="w-full">Back</Button>
     </form>
   )

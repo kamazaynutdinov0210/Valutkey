@@ -45,7 +45,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.goto('/')
     await expect(page.getByRole('heading', { name: 'Welcome to VaultKey' })).toBeVisible()
     await scan(page, 'first screen', found)
-    await page.getByRole('button', { name: 'I already have a backup file' }).click()
+    await page.getByRole('button', { name: 'Restore from a backup' }).click()
     await scan(page, 'restore screen', found)
     await page.getByRole('button', { name: 'Back', exact: true }).click()
 
@@ -69,7 +69,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
     await lockNow(page)
     await scan(page, 'locked/unlock screen', found)
-    await page.getByRole('button', { name: 'Forgot everything? Erase this device and start over' }).click()
+    await page.getByRole('button', { name: 'Erase this device' }).click()
     await scan(page, 'locked: erase dialog', found)
     await page.keyboard.press('Escape')
     await unlock(page)
@@ -92,7 +92,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await scan(page, 'generator (password)', found)
     await page.getByRole('button', { name: 'Passphrase' }).click()
     await scan(page, 'generator (passphrase)', found)
-    await page.getByText('Check a password you already use').click()
+    await page.getByText('Check a password').click()
     await page.getByText('Hash some text (advanced)').click()
     await scan(page, 'generator with tools open', found)
 
@@ -104,15 +104,15 @@ for (const scheme of ['light', 'dark'] as const) {
     for (const panel of [
       'Change master password',
       'Make a new recovery key',
-      'Unlock with fingerprint, face or device PIN',
-      'Make a new vault key (advanced)',
-      'Replace this vault with a backup file',
+      'Unlock with this device',
+      'Make a new vault key',
+      'Replace from backup',
     ]) {
       await page.getByRole('button', { name: panel, exact: true }).click()
       await scan(page, `settings: ${panel}`, found)
       await page.getByRole('button', { name: panel, exact: true }).click()
     }
-    await page.getByRole('button', { name: 'Erase all data on this device' }).click()
+    await page.getByRole('button', { name: 'Erase all data' }).click()
     await scan(page, 'settings: erase dialog', found)
     await page.keyboard.press('Escape')
 
@@ -190,6 +190,6 @@ test('everything you tap or type into is at least 44 px tall', async ({ page }) 
     await tab(page, name).click()
     expect(await tooSmall(), name).toEqual([])
   }
-  await page.getByRole('button', { name: 'Erase all data on this device' }).click()
+  await page.getByRole('button', { name: 'Erase all data' }).click()
   expect(await tooSmall(), 'erase dialog').toEqual([])
 })

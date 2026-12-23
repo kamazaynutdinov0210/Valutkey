@@ -14,7 +14,7 @@ import { idbDeviceUnlock, webauthnProvider } from '../../unlock/webauthn'
 import { session } from '../../vault/instance'
 import { idbRecordStorage, readMeta, writeMeta } from '../../vault/storage'
 import { recordActivity } from '../../security/activityStore'
-import { Button, Field, Toggle } from '../components'
+import { Alert, Button, Field, Toggle } from '../components'
 import { useSessionState } from '../hooks'
 import { describeError } from '../messages'
 import { PasswordChoice, usePasswordChoice } from '../PasswordChoice'
@@ -49,19 +49,19 @@ function useAction(explain?: (e: unknown) => string | undefined) {
 
 function Panel({ title, open, onToggle, children }: { title: string; open: boolean; onToggle: () => void; children: ReactNode }) {
   return (
-    <div className="rounded-xl border border-[rgb(var(--vk-border))]">
-      <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-11 w-full items-center justify-between px-4 text-left font-semibold">
+    <div className="rounded-2xl bg-surface shadow-card">
+      <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl px-5 text-left font-semibold hover:bg-surface-2">
         {title}
-        <span aria-hidden="true">{open ? '−' : '+'}</span>
+        <span aria-hidden="true" className="text-xl text-accent">{open ? '−' : '+'}</span>
       </button>
-      {open && <div className="flex flex-col gap-3 px-4 pb-4">{children}</div>}
+      {open && <div className="flex flex-col gap-3 px-5 pb-5 pt-2">{children}</div>}
     </div>
   )
 }
 
 const Problem = ({ text }: { text: string }) =>
   text ? (
-    <p role="alert" className="text-sm font-medium text-red-800 dark:text-red-300">
+    <p role="alert" className="text-sm font-medium text-dangertext">
       {text}
     </p>
   ) : null
@@ -106,10 +106,10 @@ export function SecuritySection() {
     <section className="flex flex-col gap-3">
       <h2 className="text-lg font-semibold">Security</h2>
       {recoveryKeyUsed && (
-        <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
-          A recovery key was used to unlock this vault. If you still have the key, keep it somewhere safe. If you suspect it was exposed,
-          create a new recovery key (below) and store the new one somewhere safe.
-        </p>
+        <Alert role="alert">
+          <p>A recovery key was used to unlock this vault. If you still have the key, keep it somewhere safe. If you suspect it was exposed,
+          create a new recovery key (below) and store the new one somewhere safe.</p>
+        </Alert>
       )}
       <Panel title="Change master password" open={open === 'password'} onToggle={toggle('password')}>
         <ChangePassword header={header} onDone={done} />
@@ -117,13 +117,13 @@ export function SecuritySection() {
       <Panel title="Make a new recovery key" open={open === 'recovery'} onToggle={toggle('recovery')}>
         <NewRecoveryKey header={header} onPending={setPending} onDone={done} onRecovered={() => setRecoveryKeyUsed(false)} />
       </Panel>
-      <Panel title="Unlock with fingerprint, face or device PIN" open={open === 'device'} onToggle={toggle('device')}>
+      <Panel title="Unlock with this device" open={open === 'device'} onToggle={toggle('device')}>
         <DeviceUnlock header={header} available={deviceAvailable} on={deviceOn} onChange={setDeviceOn} />
       </Panel>
-      <Panel title="Make a new vault key (advanced)" open={open === 'vaultkey'} onToggle={toggle('vaultkey')}>
+      <Panel title="Make a new vault key" open={open === 'vaultkey'} onToggle={toggle('vaultkey')}>
         <NewVaultKey header={header} onPending={setPending} onDone={(t) => { setDeviceOn(false); done(t) }} />
       </Panel>
-      <Panel title="Replace this vault with a backup file" open={open === 'replace'} onToggle={toggle('replace')}>
+      <Panel title="Replace from backup" open={open === 'replace'} onToggle={toggle('replace')}>
         <ReplaceVault onDone={(t) => { setDeviceOn(false); done(t) }} />
       </Panel>
       <p role="status" className="text-sm">
@@ -154,7 +154,7 @@ function ChangePassword({ header, onDone }: { header: VaultHeader; onDone: (text
       <PasswordChoice choice={choice} label="New master password" />
       <Problem text={error} />
       <Button type="submit" disabled={!choice.valid || !current || busy}>
-        {busy ? 'Working… this takes a moment' : 'Save new master password'}
+        {busy ? 'Working…' : 'Save new password'}
       </Button>
     </form>
   )
@@ -191,7 +191,7 @@ function NewRecoveryKey({ header, onPending, onDone, onRecovered }: { header: Va
       <Field label="Current master password" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} {...PRIVATE} />
       <Problem text={error} />
       <Button type="submit" disabled={!current || busy}>
-        {busy ? 'Working… this takes a moment' : 'Create new recovery key'}
+        {busy ? 'Working…' : 'Create new recovery key'}
       </Button>
     </form>
   )
@@ -240,7 +240,7 @@ function NewVaultKey({ header, onPending, onDone }: { header: VaultHeader; onPen
           await clearDeviceUnlock(idbDeviceUnlock) // it was tied to the old key
           await forgetSyncFile().catch(() => undefined)
           await writeMeta('syncState', null).catch(() => undefined) // a new vault starts a new sync history
-          onDone('New vault key made. Delete your old backup and sync files, and use “Replace this vault with a backup file” on your other devices.')
+          onDone('New vault key made. Delete your old backup and sync files, and use “Replace from backup” on your other devices.')
         },
       })
     })
@@ -248,7 +248,7 @@ function NewVaultKey({ header, onPending, onDone }: { header: VaultHeader; onPen
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <p className="text-sm">
-        Do this if you think your old master password was seen by someone who also has a copy of your data (for example a backup file). Changing the master
+        Most people never need this. Do it if you think your old master password was seen by someone who also has a copy of your data (for example a backup file). Changing the master
         password alone does not protect against that, because it does not change the key that locks your passwords. This makes a new key and locks everything again
         with it.
       </p>
@@ -259,7 +259,7 @@ function NewVaultKey({ header, onPending, onDone }: { header: VaultHeader; onPen
       <Toggle label="I understand my other devices and old backups will stop working with this vault" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />
       <Problem text={error} />
       <Button type="submit" disabled={!current || !understood || busy}>
-        {busy ? 'Working… this takes a moment' : 'Create new vault key'}
+        {busy ? 'Working…' : 'Create new vault key'}
       </Button>
     </form>
   )
@@ -393,7 +393,7 @@ function ReplaceVault({ onDone }: { onDone: (text: string) => void }) {
         }}
       />
       {preview && (
-        <dl className="rounded-lg border border-[rgb(var(--vk-border))] p-3 text-sm">
+        <dl className="rounded-2xl bg-surface-2 p-4 text-sm">
           <div>
             <dt className="font-medium">Backup vault ID</dt>
             <dd className="break-all" data-testid="backup-preview-vault-id">{preview.vaultId}</dd>
@@ -404,7 +404,7 @@ function ReplaceVault({ onDone }: { onDone: (text: string) => void }) {
           </div>
         </dl>
       )}
-      {previewError && <p role="alert" className="text-sm text-[rgb(var(--vk-danger-text))]">{previewError}</p>}
+      {previewError && <p role="alert" className="text-sm text-dangertext">{previewError}</p>}
       {useRecovery ? (
         <Field label="Recovery key of that file" value={recoveryKey} onChange={(e) => setRecoveryKey(e.target.value)} {...PRIVATE} />
       ) : (
@@ -414,7 +414,7 @@ function ReplaceVault({ onDone }: { onDone: (text: string) => void }) {
       <Toggle label="I understand this replaces everything on this device" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />
       <Problem text={error} />
       <Button variant="danger" type="submit" disabled={!ready || busy}>
-        {busy ? 'Working… this takes a moment' : 'Replace this vault'}
+        {busy ? 'Working…' : 'Replace this vault'}
       </Button>
     </form>
   )

@@ -26,9 +26,6 @@ const SECTIONS = [
   { id: 'settings-erase', label: 'Erase vault' },
 ] as const
 
-const SELECT_STYLE =
-  'min-h-11 rounded-xl border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface))] px-3 text-base text-[rgb(var(--vk-text))]'
-
 interface Props {
   vault: VaultApi
   vaultKey?: CryptoKey
@@ -53,12 +50,12 @@ export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, b
 
   return (
     <Screen title="Settings">
-      <Button onClick={lockVault}>Lock now</Button>
+      <Button onClick={lockVault} className="sm:self-start">Lock now</Button>
 
       <Card title="Jump to a section" className="gap-2">
         <nav aria-label="Settings sections" className="flex flex-wrap gap-2">
           {SECTIONS.map((s) => (
-            <a key={s.id} href={`#${s.id}`} className="inline-flex min-h-11 items-center rounded-full border border-[rgb(var(--vk-border))] bg-[rgb(var(--vk-surface-2))] px-4 text-sm font-semibold text-[rgb(var(--vk-text))] transition-colors hover:border-[rgb(var(--vk-accent))]">
+            <a key={s.id} href={`#${s.id}`} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-surface-2 px-4 text-sm font-semibold text-foreground hover:bg-accent-soft">
               {s.label}
             </a>
           ))}
@@ -68,7 +65,7 @@ export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, b
       <label className="flex flex-col gap-1">
         <span className="font-medium">Lock automatically after</span>
         <select
-          className={SELECT_STYLE}
+          className="select"
           value={minutes}
           onChange={(e) => {
             const m = Number(e.target.value)
@@ -87,7 +84,7 @@ export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, b
       <label className="flex flex-col gap-1">
         <span className="font-medium">Appearance</span>
         <select
-          className={SELECT_STYLE}
+          className="select"
           value={theme}
           onChange={(e) => {
             const t = e.target.value as ThemePref
@@ -111,11 +108,11 @@ export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, b
       <div id="settings-data" className="scroll-mt-24"><DataSection lastBackupAt={lastBackupAt} /></div>
       <div id="settings-erase" className="scroll-mt-24"><EraseSection sync={sync} vaultKey={vaultKey} vaultId={vaultId} lastBackupAt={lastBackupAt} onBackupRecorded={onBackupRecorded} /></div>
 
-      <p className="text-sm text-[rgb(var(--vk-text-muted))]">
-        VaultKey {__VAULTKEY_VERSION__} — Beta, not independently audited. Everything stays on this device and is locked with your master password. VaultKey also locks when you close it. If you lose both your master password and your recovery key, the vault cannot be recovered.
+      <p className="text-sm text-muted-foreground">
+        VaultKey {__VAULTKEY_VERSION__}. Beta, not independently audited. Everything stays on this device and is locked with your master password. VaultKey also locks when you close it. If you lose both your master password and your recovery key, the vault cannot be recovered.
       </p>
       {isTemporaryAddress && (
-        <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
+        <p className="text-sm font-medium text-warningtext">
           This is a temporary beta address. It may change; use fake data only, and keep an up-to-date backup of anything you would miss. Help explains how to move safely.
         </p>
       )}

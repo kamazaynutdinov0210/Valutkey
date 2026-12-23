@@ -56,7 +56,7 @@ Do this on every device, **before** clearing anything at the old address:
    file**. Keep the `.vaultkey` file somewhere safe.
 2. Open the **new** address from a trusted source (the project README on GitHub,
    not a link in a message or email).
-3. Choose **I already have a backup file** and restore the file. Enter the master
+3. Choose **Restore from a backup** and restore the file. Enter the master
    password (or recovery key) used when the backup was made.
 4. Unlock and check that your items are there. If they are, the move worked.
 5. Turn **device unlock** (passkey) on again at the new address, if you use it.

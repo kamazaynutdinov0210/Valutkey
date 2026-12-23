@@ -44,7 +44,7 @@ export function App() {
   if (failed) {
     return (
       <>
-        <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 px-5 py-10">
+        <main className="mx-auto flex min-h-svh max-w-xl flex-col gap-4 px-5 py-10">
           <h1 className="text-3xl font-bold">VaultKey can’t save data here</h1>
           <p>
             Your browser is blocking local storage, which is often the case in private or incognito windows. Open VaultKey
@@ -69,7 +69,7 @@ export function App() {
         <Screens status={state.status} />
       )}
       <ClipboardToast />
-      <HelpButton onClick={() => setHelpOpen(true)} />
+      <HelpButton onClick={() => setHelpOpen(true)} aboveTabs={state.status === 'unlocked'} />
       <HelpPanel open={helpOpen} onClose={() => setHelpOpen(false)} />
     </>
   )
@@ -79,7 +79,7 @@ function Screens({ status }: { status: ReturnType<typeof useSessionState>['statu
   switch (status) {
     case 'loading':
       return (
-        <main aria-busy="true" className="grid min-h-dvh place-items-center">
+        <main aria-busy="true" className="grid min-h-svh place-items-center">
           <p>Loading…</p>
         </main>
       )

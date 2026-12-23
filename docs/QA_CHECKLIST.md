@@ -30,7 +30,7 @@ Repeat sections 1–8 on each row, or at least on one desktop and one mobile dev
 - [ ] Correct password unlocks.
 
 ## 2. Recovery key
-- [ ] "I forgot my password" → "Recovery key" + new master password → "Set new password and unlock" succeeds.
+- [ ] "I forgot my password" → "Recovery key" + new master password → "Set new password" succeeds.
 - [ ] After a recovery use, the warning "A recovery key was used to unlock this vault…" is visible in the Security section.
 - [ ] Creating a new recovery key (Settings → "Make a new recovery key") clears the warning.
 - [ ] Using the new recovery key shows the warning again.
@@ -106,7 +106,7 @@ Run this on a **real iPhone** and a **real Android phone**, plus one desktop. Us
 - [ ] **Save a backup first** downloads an encrypted file; the stale-backup warning appears when no recent backup is recorded.
 - [ ] Cancel or a wrong word (e.g. `erase`) leaves the vault and its entries intact; reload still shows them.
 - [ ] After the recent-unlock window (or a long-idle tab), the unlocked path asks for the master password again before erasing.
-- [ ] Locked: **Forgot everything? Erase this device and start over** requires the no-backup checkbox **and** `ERASE`.
+- [ ] Locked: **Erase this device** requires the no-backup checkbox **and** `ERASE`.
 - [ ] Confirm erase: the screen reports progress, then shows the first-run setup with the honest "what was/was not erased" banner.
 - [ ] In devtools → Application: `indexedDB.databases()` no longer lists `vaultkey`; `localStorage` has no vault/preferences (only the completion marker); `sessionStorage` is empty; Cache Storage is empty; no service-worker registration remains.
 - [ ] Reload after the erase (needs network the first time): the app loads normally, re-registers the worker and can be installed again.
