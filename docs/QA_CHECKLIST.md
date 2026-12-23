@@ -86,7 +86,7 @@ For each provider: Dropbox [ ], OneDrive [ ], iCloud Drive [ ], Google Drive [ ]
 - [ ] No secrets in `localStorage`, `sessionStorage` or IndexedDB in plaintext (devtools → Application).
 - [ ] No sensitive values in the console or network panel.
 - [ ] No outgoing requests other than same-origin (devtools → Network).
-- [ ] Clipboard: copied secrets clear after 30 s.
+- [ ] Clipboard: copied secrets clear after the time chosen in Settings (30 s by default).
 - [ ] Erase in another tab on the same origin: this tab locks immediately and shows the erased message.
 - [ ] Screenshots / app switcher on mobile: note whether contents are exposed.
 

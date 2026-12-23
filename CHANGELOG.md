@@ -5,6 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 
 ## [Unreleased]
 
+The next version, 1.0.0-beta.3. The owner sets its date when it is released.
+
 **Update VaultKey on every device before you sync.** The vault format is unchanged and older vaults and backups open as before. But 1.0.0-beta.2 and earlier do not know item types and extra fields, and drop them when they save such an item.
 
 ### Security

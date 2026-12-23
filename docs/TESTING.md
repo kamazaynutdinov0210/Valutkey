@@ -22,6 +22,7 @@
 ## Status
 
 - Implemented: unit, integration (storage/sync), E2E, a11y, responsive.
-- Partially implemented: performance benchmarks, real-device QA.
+- Measured by hand with `node scripts/measure.mjs`: unlock, search, import and memory with large vaults.
+- Partially implemented: real-device QA.
 - Requires manual verification: real Android/iOS/Safari/Edge/passkey hardware.
 - Requires independent security audit.

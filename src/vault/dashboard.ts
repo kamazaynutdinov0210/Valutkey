@@ -49,7 +49,7 @@ export function buildDashboard(entries: Entry[], now: number = Date.now(), lastB
   upcoming.sort((a, b) => a.status.daysUntilDue - b.status.daysUntilDue || a.entry.title.localeCompare(b.entry.title))
 
   const findings: string[] = []
-  if (health.weak > 0) findings.push(`${count(health.weak, 'weak password')}. Make a stronger one for each.`)
+  if (health.weak > 0) findings.push(`${count(health.weak, 'weak password')}. ${health.weak === 1 ? 'Make a stronger one.' : 'Make a stronger one for each.'}`)
   if (health.reused > 0) findings.push(`${count(health.reused, 'item')} ${health.reused === 1 ? 'shares' : 'share'} a password with another account. Give each its own.`)
   if (health.missingPassword > 0) findings.push(`${count(health.missingPassword, 'item')} ${health.missingPassword === 1 ? 'has' : 'have'} no password saved.`)
   if (health.insecureUrls > 0) findings.push(`${count(health.insecureUrls, 'saved website')} ${health.insecureUrls === 1 ? 'uses' : 'use'} an address without encryption (HTTP).`)
