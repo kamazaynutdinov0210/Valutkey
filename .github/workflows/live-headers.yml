@@ -27,7 +27,7 @@ jobs:
           node-version: 22
           cache: npm
       - name: Install
-        run: npm ci
+        run: npm ci --ignore-scripts # SEC-004
       - name: Build
         run: npm run build
       - name: Check live headers

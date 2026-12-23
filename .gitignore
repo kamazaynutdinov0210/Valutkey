@@ -6,6 +6,8 @@ dist/
 *.tsbuildinfo
 
 # Test artifacts
+*.har
+*.heapsnapshot
 coverage/
 playwright-report/
 test-results/
@@ -25,6 +27,19 @@ auth.json
 *.env
 *.pem
 *.key
+*.ppk
+*.jks
+*.keystore
+*.mobileprovision
+id_rsa*
+id_dsa*
+id_ecdsa*
+id_ed25519*
+.netrc
+.pypirc
+.aws/
+.dev.vars*
+.wrangler/
 *.p12
 *.pfx
 *.crt
@@ -37,7 +52,13 @@ auth.json
 *.token
 credentials*.json
 secrets*.json
+secrets*.y*ml
 token*.json
+service-account*.json
+serviceAccount*.json
+*firebase-adminsdk*.json
+*api*key*.txt
+.claude/settings.local.json
 
 # Editor / IDE
 .vscode/
@@ -82,6 +103,12 @@ desktop.ini
 /information/
 /personal-info/
 /private-info/
+*password*.txt
+*recovery*.txt
+*recovery*.png
+*bitwarden*.json
+*lastpass*.json
+*.1pux
 *.kdbx
 *.keepass
 /screenshots/

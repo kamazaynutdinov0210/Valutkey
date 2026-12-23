@@ -14,6 +14,7 @@ The next version, 1.0.0-beta.3. The owner sets its date when it is released.
 - **Setting up a vault in two tabs could overwrite the first one.** Storage now refuses to replace a vault that this tab did not know about.
 - New: the vault locks after 12 hours however much it is used. Choose 1, 4 or 12 hours, or no limit, in Settings.
 - New: choose when a copied value is cleared, from 10 to 90 seconds. Wording no longer promises that clearing always works.
+- **The last password you typed could stay in the page's memory after locking.** The library behind the strength meter kept it. It is now cleared after every check.
 - The encrypted activity list could lose events that arrived together, and a failed read could empty it.
 
 ### Added

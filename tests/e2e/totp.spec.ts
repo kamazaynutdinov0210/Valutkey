@@ -56,6 +56,7 @@ test('a device that slept never shows the old code', async ({ page }) => {
   await page.clock.install({ time: (AT - 120) * 1000 })
   await createVault(page)
   await addLogin(page, SECRET)
+  await expect(page.getByTestId('totp-code')).toBeVisible() // a clock stopped before this would never refresh it
   await page.clock.pauseAt(AT * 1000)
   await expect(page.getByTestId('totp-code')).toHaveText('279 037')
   await page.clock.setSystemTime((AT + 60) * 1000) // the clock moves on, but no timer has run

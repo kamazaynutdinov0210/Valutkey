@@ -91,6 +91,7 @@ export async function ratePassword(password: string, userInputs: string[] = []):
   if (password.length === 0) return strengthFromBits(0)
   const zxcvbn = await loadEstimator()
   const result = zxcvbn(password.slice(0, MAX_ZXCVBN_INPUT), userInputs)
+  zxcvbn('', []) // the library keeps its last password and userInputs in memory, even after the vault locks
   const bits = result.guessesLog10 * Math.log2(10)
   const hint = [result.feedback.warning || result.feedback.suggestions[0], password.length > MAX_ZXCVBN_INPUT ? LONG_PASSWORD_NOTE : '']
     .filter(Boolean)
