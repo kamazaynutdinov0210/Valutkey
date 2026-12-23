@@ -148,12 +148,69 @@ describe('one-time code secrets survive a conflict', () => {
   })
 })
 
+describe('the older version of a conflict is kept as its own item', () => {
+  const copies = (r: ReturnType<typeof merge>) => r.items.filter((i) => i.entry.title.endsWith('(other version)'))
+  const older = (over: Partial<Entry> = {}) => v('a', { title: 'Bank', updatedAt: 150, ...over })
+  const newer = (over: Partial<Entry> = {}) => v('a', { title: 'Bank', updatedAt: 200, ...over })
+
+  it('when its notes, names, address or extra fields would be lost', () => {
+    const lost: Partial<Entry>[] = [{ notes: 'n' }, { username: 'u' }, { email: 'e@example.com' }, { url: 'https://a.example' }, { title: 'Old bank' }, { fields: [{ label: 'PIN', value: '1', secret: true }] }]
+    for (const over of lost) {
+      const result = merge([older(over)], [newer()])
+      expect(result.stats.keptBoth).toBe(1)
+      expect(copies(result)).toHaveLength(1)
+      expect(copies(result)[0]).toMatchObject({ origin: 'merged', record: null, entry: { ...over, title: `${over.title ?? 'Bank'} (other version)`, password: 'pw' } })
+      expect(byId(result.items, 'a')?.entry.title).toBe('Bank')
+    }
+  })
+  it('is the same item on both devices, with an id a file may hold', () => {
+    const a = older({ notes: 'mine' })
+    const b = newer({ notes: 'theirs' })
+    const here = copies(merge([a], [b]))[0]?.entry
+    expect(copies(merge([b], [a]))[0]?.entry).toEqual(here)
+    const long = 'x'.repeat(100)
+    const id = copies(merge([v(long, { notes: 'mine', updatedAt: 150 })], [v(long, { updatedAt: 200 })]))[0]?.entry.id
+    expect(id?.length).toBeLessThanOrEqual(100)
+    expect(id).not.toBe(long)
+  })
+  it('keeps the title within its limit', () => {
+    const copy = copies(merge([older({ title: 'T'.repeat(200), notes: 'n' })], [newer()]))[0]
+    expect(copy?.entry.title).toHaveLength(200)
+  })
+  it('is not made when nothing would be lost', () => {
+    const totp = { label: 'One-time code secret', value: 'AAA', secret: true }
+    const pairs: [Partial<Entry>, Partial<Entry>][] = [
+      [{ password: 'x' }, {}], // kept in the history
+      [{ fields: [totp] }, {}], // kept as a field
+      [{}, { notes: 'only the newer one has notes' }],
+      [{ favorite: true, lastAccessedAt: 5 }, {}],
+    ]
+    for (const [o, n] of pairs) expect(copies(merge([older(o)], [newer(n)]))).toHaveLength(0)
+  })
+  it('is not made for a plain update, a deleted item, or a device that has shared nothing yet', () => {
+    expect(copies(merge([older({ notes: 'n' })], [newer()], 160))).toHaveLength(0)
+    expect(copies(merge([older({ notes: 'n' })], [gone('a', 200)]))).toHaveLength(0)
+    expect(copies(merge([older({ notes: 'n' })], [newer()], null))).toHaveLength(0)
+  })
+  it('does not come back once it exists, even if it was deleted', () => {
+    const a = older({ notes: 'mine' })
+    const b = newer()
+    const id = copies(merge([a], [b]))[0]!.entry.id
+    for (const known of [v(id, { title: 'Renamed' }), gone(id, 300)]) {
+      const again = merge([a, known], [b])
+      expect(again.stats.keptBoth).toBe(0)
+      expect(again.items.filter((i) => i.entry.id === id)).toHaveLength(1)
+    }
+  })
+})
+
 describe('describeMerge', () => {
   it('speaks plainly', () => {
     expect(describeMerge(emptyStats())).toBe('Everything was already up to date.')
-    expect(describeMerge({ ...emptyStats(), added: 2, updated: 1 })).toBe('From the file: added 2 passwords, updated 1 password.')
+    expect(describeMerge({ ...emptyStats(), added: 2, updated: 1 })).toBe('From the file: added 2 items, updated 1 item.')
     expect(describeMerge({ ...emptyStats(), sentToFile: 1 })).toContain('1 change from this device was included in the file.')
-    expect(describeMerge({ ...emptyStats(), conflicts: 2 })).toContain('2 passwords were changed in both places')
+    expect(describeMerge({ ...emptyStats(), conflicts: 2 })).toContain('2 items were changed in both places')
+    expect(describeMerge({ ...emptyStats(), conflicts: 1, keptBoth: 1 })).toContain('1 older version is saved as its own item, marked “(other version)”.')
   })
 })
 

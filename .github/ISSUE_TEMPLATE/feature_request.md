@@ -13,7 +13,7 @@ A clear description of the problem or limitation.
 What you want to happen.
 
 **Security / privacy impact**
-How does this affect the offline-first, zero-knowledge model? (Required for features touching crypto, storage schema, auth, or network.)
+How does this affect the offline-first model, in which only encrypted data is stored and nothing goes to a server? (Required for features touching crypto, storage schema, auth, or network.)
 
 **Alternatives considered**
 Any alternative solutions or workarounds.

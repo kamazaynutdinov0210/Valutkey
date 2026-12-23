@@ -58,7 +58,7 @@ export function Dashboard({ vault, vaultKey, vaultId, lockMinutes, onAdd, onOpen
 
   const types = ITEM_TYPES.filter((t) => data.types.has(t))
   return (
-    <Screen title="Overview">
+    <Screen title="Overview" inSequence>
       <p className="text-muted-foreground">Your vault is open. It locks after {lockMinutes} {lockMinutes === 1 ? 'minute' : 'minutes'} without use.</p>
       <div className="flex flex-wrap gap-2">
         <Button onClick={onAdd} className="flex-auto sm:flex-none">Add item</Button>

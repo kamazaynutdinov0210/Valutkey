@@ -22,7 +22,7 @@ closed promptly, so the database can be deleted.
 | `meta` | `securityActivityPending` | Security events recorded while locked, in plain text (event type, time, optional detail such as a chosen file name or an item count; no passwords, keys or entry contents) | Non-secret metadata |
 | `meta` | `generatorDefault` | Password style for new items (length and character types, never a password), encrypted with the vault key | Encrypted |
 | `meta` | `deviceUnlock` | Credential id plus the vault key wrapped by the platform passkey's PRF secret; used for "unlock with this device" | Encrypted |
-| `meta` | `syncState` | Sync bookkeeping: last synced revision/hash, never entry contents | Non-secret metadata |
+| `meta` | `syncState` | Sync bookkeeping: this device's random id, last revision, and when a shared file was last written or read. Never entry contents | Non-secret metadata |
 | `meta` | `syncHandle` | A File System Access `FileSystemFileHandle` for the chosen backup/sync file | Non-secret handle |
 | `meta` | `reminderHint` | The next reminder date (`nextDueAt`) only | Non-secret metadata |
 | `meta` | `lastBackgroundDay` | Local day of the last background notification | Non-secret metadata |

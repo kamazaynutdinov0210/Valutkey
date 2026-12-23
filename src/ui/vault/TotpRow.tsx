@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { totpCode, type TotpConfig } from '../../vault/totp'
-import { Button } from '../components'
+import { CopyButton } from '../components'
 
 /** Wakes at each whole second, which is when codes change, and at once when the person comes back to the page. */
 function useSecondClock(): number {
@@ -22,7 +22,7 @@ function useSecondClock(): number {
 const split = (code: string): string => `${code.slice(0, code.length >> 1)} ${code.slice(code.length >> 1)}`
 
 /** The current one-time code with the time it has left. An old code is never shown: until the new one is ready there is none. */
-export function TotpRow({ config, onCopy }: { config: TotpConfig; onCopy: (value: string, label: string) => void }) {
+export function TotpRow({ config, onCopy }: { config: TotpConfig; onCopy: (value: string, label: string) => Promise<boolean> }) {
   const now = useSecondClock()
   const [made, setMade] = useState<{ code: string; endsAt: number } | null>(null)
   const endsAt = (Math.floor(now / 1000 / config.period) + 1) * config.period * 1000
@@ -44,7 +44,7 @@ export function TotpRow({ config, onCopy }: { config: TotpConfig; onCopy: (value
         {left <= 5 ? 'This code is about to change.' : `New code in ${left} seconds.`}
       </span>
       <div className="flex flex-wrap gap-2 pt-1">
-        <Button aria-label="Copy one-time code" disabled={!code} onClick={() => void copy()}>Copy</Button>
+        <CopyButton aria-label="Copy one-time code" disabled={!code} onCopy={copy} />
       </div>
     </div>
   )

@@ -47,7 +47,7 @@ export async function restoreFromText(input: {
     await input.records.putMany(file.records)
     await input.session.adoptVault(file.header, vaultKey)
   }
-  await input.state.save({ deviceId: (input.newId ?? (() => crypto.randomUUID()))(), revision: manifest.revision, lastSyncedAt: null })
+  await input.state.save({ deviceId: (input.newId ?? (() => crypto.randomUUID()))(), revision: manifest.revision, lastSyncedAt: null, sharedAt: Math.min(manifest.writtenAt, Date.now()) })
 }
 
 /**
@@ -65,7 +65,7 @@ export async function replaceFromText(input: {
 }): Promise<{ header: VaultHeader; records: EncryptedRecord[] }> {
   const { file, vaultKey, manifest } = await openBackup(input.text, input.secret, input.argon2)
   await input.session.replaceVault({ header: file.header, vaultKey, records: file.records })
-  await input.state.save({ deviceId: (input.newId ?? (() => crypto.randomUUID()))(), revision: manifest.revision, lastSyncedAt: null })
+  await input.state.save({ deviceId: (input.newId ?? (() => crypto.randomUUID()))(), revision: manifest.revision, lastSyncedAt: null, sharedAt: Math.min(manifest.writtenAt, Date.now()) })
   await input.afterReplace?.()
   return { header: file.header, records: file.records }
 }

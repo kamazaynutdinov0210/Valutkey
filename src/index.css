@@ -70,6 +70,7 @@
     --vk-time-page: 260ms;
     --vk-time-welcome: 520ms;
     --vk-stagger: 60ms;
+    --vk-stagger-small: 20ms;
     --vk-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
     --vk-ease-spring: cubic-bezier(0.3, 1.35, 0.5, 1);
     --vk-move-small: 4px;
@@ -243,11 +244,54 @@
   .enter-welcome > :nth-child(3) {
     animation-delay: calc(2 * var(--vk-stagger));
   }
-  .press {
+  /* The parts of a screen, or the first rows of a list, one shortly after the other. All are usable at once. */
+  .enter-sequence > :not(h1) {
+    animation: vk-rise var(--vk-time-small) var(--vk-ease-out) calc(var(--vk-place, 7) * var(--vk-stagger-small)) backwards;
+  }
+  .enter-rows > :nth-child(-n + 8) {
+    animation: vk-fade var(--vk-time-small) var(--vk-ease-out) calc(var(--vk-place, 0) * var(--vk-stagger-small)) backwards;
+  }
+  .enter-sequence > :nth-child(2),
+  .enter-rows > :nth-child(2) {
+    --vk-place: 1;
+  }
+  .enter-sequence > :nth-child(3),
+  .enter-rows > :nth-child(3) {
+    --vk-place: 2;
+  }
+  .enter-sequence > :nth-child(4),
+  .enter-rows > :nth-child(4) {
+    --vk-place: 3;
+  }
+  .enter-sequence > :nth-child(5),
+  .enter-rows > :nth-child(5) {
+    --vk-place: 4;
+  }
+  .enter-sequence > :nth-child(6),
+  .enter-rows > :nth-child(6) {
+    --vk-place: 5;
+  }
+  .enter-sequence > :nth-child(7),
+  .enter-rows > :nth-child(7) {
+    --vk-place: 6;
+  }
+  .enter-rows > :nth-child(8) {
+    --vk-place: 7;
+  }
+  /* Only for panels that never hold a password. */
+  .enter-panel[open] > :not(summary) {
+    --vk-move: calc(-1 * var(--vk-move-small));
+    animation: vk-rise var(--vk-time-small) var(--vk-ease-out) backwards;
+  }
+  .press,
+  .press-small {
     transition: transform var(--vk-time-press) var(--vk-ease-out);
   }
   .press:active:not(:disabled) {
     transform: scale(0.97);
+  }
+  .press-small:active:not(:disabled) {
+    transform: scale(0.88);
   }
   .pop {
     animation: vk-pop var(--vk-time-small) var(--vk-ease-spring) backwards;

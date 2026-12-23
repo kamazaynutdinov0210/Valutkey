@@ -10,6 +10,12 @@ export function Dialog({ open, onClose, children, label, className = '' }: { ope
     if (!d || !open) return
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
     if (!d.open) d.showModal()
+    // Grow from the button that opened it. Quick find also opens from the keyboard, so it always grows from the top.
+    if (previous instanceof HTMLButtonElement && !d.classList.contains('palette')) {
+      const from = previous.getBoundingClientRect()
+      const box = d.getBoundingClientRect()
+      d.style.transformOrigin = `${Math.round(from.x + from.width / 2 - box.x)}px ${Math.round(from.y + from.height / 2 - box.y)}px`
+    }
     // [data-autofocus] wins when a dialog has several controls.
     const target = d.querySelector<HTMLElement>('[data-autofocus]') ?? d.querySelector<HTMLElement>(FOCUSABLE)
     if (target) target.focus()

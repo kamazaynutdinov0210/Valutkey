@@ -65,7 +65,7 @@ export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, s
   const [clipboardSeconds, setClipboardState] = useState(getClipboardSeconds)
 
   return (
-    <Screen title="Settings">
+    <Screen title="Settings" inSequence>
       <Button onClick={lockVault} className="sm:self-start">Lock now</Button>
 
       <Card title="Jump to a section" className="gap-2">

@@ -91,17 +91,45 @@ light device with “Match my device”, and must match **(tested)**.
 
   | Class | Time | For |
   |---|---|---|
-  | `press` | 120 ms | A button gives slightly while held |
-  | `enter-small`, `enter-drop` | 180 ms | Notices, opened panels; `drop` comes from above, where it belongs |
-  | `pop` | 180 ms, slight spring | A star that was just switched on |
+  | `press`, `press-small` | 120 ms | A button or a checkbox gives slightly while held |
+  | `enter-small`, `enter-drop`, `enter-panel` | 180 ms | Notices, opened panels; `drop` and `panel` come from above, where they belong |
+  | `enter-sequence`, `enter-rows` | 180 ms, 20 ms apart | Parts of Overview and Settings; the first 8 items of the vault list, never while searching |
+  | `pop` | 180 ms, slight spring | A star that was just switched on, the tick after copying |
   | `meter-step` | 180 ms | Strength meter |
-  | dialogs | 240 ms | Grow from 97% with the backdrop |
+  | dialogs | 240 ms | Grow from 97%, from the button that opened them. Closing is immediate |
   | `enter-page` | 260 ms | A new screen |
   | `enter-welcome` | 520 ms, 60 ms apart | First screens only, because they are seen rarely |
 
 - Nothing moves at a constant speed, nothing loops, and everything can be used from the first frame.
 - A password is never faded, moved or kept for an animation. Showing and hiding one is immediate.
 - Movement stops when the device asks for less, or when “Reduce motion” is on in Settings.
+
+### The twenty motion rules of the product brief
+
+| Rule | In VaultKey |
+|---|---|
+| Exaggeration | Only a small spring on the star and the copy tick. A security warning never bounces, so it can't be taken for decoration |
+| Connection to the source | A dialog grows from its button, an opened panel comes from its heading, quick find from the top of the screen |
+| Staggered appearance | Parts of Overview and Settings, the first 8 vault rows, the first screens. Not search results: they change with every key |
+| Compression and expansion | Buttons and checkboxes give while held. Nothing that shows a password is ever stretched |
+| Elastic bounce | `--vk-ease-spring`, one small overshoot, on the star and the copy tick only |
+| Interaction thresholds | Deleting asks first and can be undone; erasing needs a typed word. Hover only changes colour |
+| Anticipation | The press on the button. Nothing waits for it, and unlocking never does |
+| Fitts's law | Controls are at least 44 px high; the main ones sit at the bottom on phones |
+| Acceleration and deceleration | `--vk-ease-out` everywhere; no movement at a constant speed |
+| Natural smoothness | Only `transform` and `opacity`; no layout moves, so nothing flickers or jumps |
+| Inertia and momentum | The browser's own scrolling, unchanged |
+| Secondary actions | The tick on a copy button, the star, the strength meter |
+| Arc-based movement | Not used. There are no illustrations or floating objects that travel |
+| Background effects | Still. Depth comes from surface colours |
+| Timing | The `--vk-time-*` tokens in the table above |
+| Interruptible animation | Everything works from the first frame. Escape closes a dialog while it is still opening |
+| Follow-through | A short notice after saving, copying and deleting, never before the work is done |
+| Volume and depth | Surface steps and tinted shadows, the same in both themes. No glass effect |
+| Frequency of use | A press takes 120 ms, a screen 260 ms, the welcome screens 520 ms |
+| Peak and ending | Every movement runs once and ends at rest. Nothing loops |
+
+Dragging and swiping are not used either: VaultKey has nothing to reorder, and a swipe is too easy to make by accident for an action on a password.
 
 ## Icons and images
 

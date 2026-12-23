@@ -3,7 +3,7 @@ import { hasPassword, itemType, ITEM_TYPE_LABELS, safeHttpUrl, type CustomField,
 import { TOTP_FIELD } from '../../vault/itemFields'
 import { parseTotp } from '../../vault/totp'
 import { secretClipboard } from '../clipboard'
-import { Button, Card, Screen } from '../components'
+import { Button, Card, CopyButton, Screen } from '../components'
 import { Dialog } from '../Dialog'
 import { getClipboardSeconds } from '../prefs'
 import { Star } from './ItemIcon'
@@ -24,7 +24,7 @@ function Row({ label, children, action }: { label: string; children: ReactNode; 
 }
 
 /** One value with its own copy button. A secret one starts hidden, and its value is not in the page until asked for. */
-function ValueRow({ label, value, secret, onCopy, more, testId }: { label: string; value: string; secret?: boolean; onCopy: (value: string, label: string) => void; more?: ReactNode; testId?: string }) {
+function ValueRow({ label, value, secret, onCopy, more, testId }: { label: string; value: string; secret?: boolean; onCopy: (value: string, label: string) => Promise<boolean>; more?: ReactNode; testId?: string }) {
   const [show, setShow] = useState(false)
   const name = label.charAt(0).toLowerCase() + label.slice(1)
   return (
@@ -33,7 +33,7 @@ function ValueRow({ label, value, secret, onCopy, more, testId }: { label: strin
       action={
         <>
           {secret && <Button variant="secondary" aria-pressed={show} aria-label={`${show ? 'Hide' : 'Show'} ${name}`} onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</Button>}
-          <Button variant={secret ? 'primary' : 'secondary'} aria-label={`Copy ${name}`} onClick={() => onCopy(value, label)}>Copy</Button>
+          <CopyButton variant={secret ? 'primary' : 'secondary'} aria-label={`Copy ${name}`} onCopy={() => onCopy(value, label)} />
           {more}
         </>
       }
@@ -44,7 +44,7 @@ function ValueRow({ label, value, secret, onCopy, more, testId }: { label: strin
 }
 
 /** An extra field. The one-time code secret shows its current code instead; the secret itself stays in Edit. */
-function FieldValue({ field, onCopy }: { field: CustomField; onCopy: (value: string, label: string) => void }) {
+function FieldValue({ field, onCopy }: { field: CustomField; onCopy: (value: string, label: string) => Promise<boolean> }) {
   const isTotp = field.label === TOTP_FIELD
   const totp = useMemo(() => (isTotp ? parseTotp(field.value) : null), [isTotp, field.value])
   if (totp) return <TotpRow config={totp} onCopy={onCopy} />
@@ -67,11 +67,10 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
   const withPassword = hasPassword(type) || entry.password !== ''
   const rotation = effectiveRotationStatus(entry, Date.now())
 
-  const copy = async (text: string, what?: string) => {
-    try { await secretClipboard().copy(text); if (what) setNote(`${what} copied. VaultKey will clear the clipboard in ${getClipboardSeconds()} seconds if it is still open.`) }
-    catch { setNote('Couldn’t copy. Select the text and copy it yourself.') }
+  const copy = async (text: string, what: string): Promise<boolean> => {
+    try { await secretClipboard().copy(text); setNote(`${what} copied. VaultKey will clear the clipboard in ${getClipboardSeconds()} seconds if it is still open.`); return true }
+    catch { setNote('Couldn’t copy. Select the text and copy it yourself.'); return false }
   }
-  const copyValue = (value: string, label: string) => void copy(value, label)
   const remove = async () => {
     setBusy(true)
     try {
@@ -104,12 +103,12 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
 
       <Card className="!gap-6">
         {type !== 'login' && <Row label="Type">{ITEM_TYPE_LABELS[type].one}</Row>}
-        {entry.username && <ValueRow label="Username" value={entry.username} onCopy={copyValue} />}
-        {entry.email && <ValueRow label="Email" value={entry.email} onCopy={copyValue} />}
+        {entry.username && <ValueRow label="Username" value={entry.username} onCopy={copy} />}
+        {entry.email && <ValueRow label="Email" value={entry.email} onCopy={copy} />}
         {withPassword && (entry.password
-          ? <ValueRow label="Password" value={entry.password} secret testId="password-value" onCopy={copyValue} more={<Button variant="secondary" onClick={onRotate}>Change password</Button>} />
+          ? <ValueRow label="Password" value={entry.password} secret testId="password-value" onCopy={copy} more={<Button variant="secondary" onClick={onRotate}>Change password</Button>} />
           : <Row label="Password">No password saved.</Row>)}
-        {entry.fields?.map((f, i) => <FieldValue key={`${i}-${f.label}`} field={f} onCopy={copyValue} />)}
+        {entry.fields?.map((f, i) => <FieldValue key={`${i}-${f.label}`} field={f} onCopy={copy} />)}
         {entry.url && <Row label="Website">{link ? <a href={link} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2">{entry.url}</a> : entry.url}</Row>}
         {entry.application && <Row label="Application">{entry.application}</Row>}
         {entry.accountStatus === 'inactive' && <Row label="Account status">Inactive</Row>}
@@ -130,7 +129,7 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
                 <p className="mt-1 break-all font-mono text-base">{shownHistory[i] ? h.password : '••••••••••'}</p>
                 <div className="flex flex-wrap gap-2 pt-2">
                   <Button variant="secondary" onClick={() => setShownHistory((s) => ({ ...s, [i]: !s[i] }))} aria-pressed={shownHistory[i] ?? false}>{shownHistory[i] ? 'Hide' : 'Show'}</Button>
-                  <Button variant="secondary" onClick={() => void copy(h.password, 'Earlier password')}>Copy</Button>
+                  <CopyButton variant="secondary" onCopy={() => copy(h.password, 'Earlier password')} />
                   <Button variant="secondary" disabled={busy} onClick={() => void restoreHistory(i)}>Restore</Button>
                 </div>
               </li>

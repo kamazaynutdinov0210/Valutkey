@@ -16,6 +16,7 @@ The next version, 1.0.0-beta.3. The owner sets its date when it is released.
 - New: choose when a copied value is cleared, from 10 to 90 seconds. Wording no longer promises that clearing always works.
 - **The last password you typed could stay in the page's memory after locking.** The library behind the strength meter kept it. It is now cleared after every check.
 - The encrypted activity list could lose events that arrived together, and a failed read could empty it.
+- A vault file without a valid salt is refused with a clear error.
 
 ### Added
 - **Secure notes, cards, identities and Wi-Fi**, each with fitting fields, and your own extra fields that can be hidden.
@@ -31,11 +32,13 @@ The next version, 1.0.0-beta.3. The owner sets its date when it is released.
 - **Password health has no score any more.** The number out of 100 could not be justified. It now lists what is wrong and, apart from that, what you might improve.
 - Overview shows what is wrong, what is due, your favorites and what you used last, all from your own items.
 - *Add password* is now **Add item**.
+- Copy buttons show a tick and *Copied* for a moment. Dialogs grow from the button that opened them, and the parts of a screen appear shortly after one another. *Reduce motion* switches all movement off.
 - In the delete question on Apps, Cancel is selected first, so Enter cannot delete by accident.
 
 ### Fixed
 - CSV import dropped one-time code secrets and custom fields. They are now kept, and every column it cannot use is named.
-- When two devices changed the same item before a sync, the older version's one-time code secret would have been lost. It is now kept.
+- **When two devices changed the same item before a sync, the older version's notes, user name, website and extra fields were lost.** The newest version still stays, and the older one is now saved next to it as *… (other version)*. Its one-time code secret is kept too.
+- Overview could freeze for a moment while it checked a large vault. The check now runs in short steps.
 - Secure notes were rated as very weak passwords.
 - Search now also finds email addresses and applications.
 - An edit removed any data the app did not recognise. It now stays.

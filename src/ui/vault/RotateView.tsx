@@ -4,7 +4,7 @@ import { suggestPassword } from '../../reminders/suggest'
 import { recordActivity } from '../../security/activityStore'
 import { EntryError, safeHttpUrl, type Entry } from '../../vault/entry'
 import { secretClipboard } from '../clipboard'
-import { Alert, Button, Card, Screen, StrengthMeter } from '../components'
+import { Alert, Button, Card, CopyButton, Screen, StrengthMeter } from '../components'
 import type { VaultApi } from '../useVault'
 import { useSessionState } from '../hooks'
 
@@ -22,8 +22,8 @@ export function RotateView({ vault, entry, onDone, onCancel }: { vault: VaultApi
   const link = safeHttpUrl(entry.url)
 
   const copy = async (text: string) => {
-    try { await secretClipboard().copy(text) }
-    catch { setNote('Couldn’t copy. Select the text and copy it yourself.') }
+    try { await secretClipboard().copy(text); return true }
+    catch { setNote('Couldn’t copy. Select the text and copy it yourself.'); return false }
   }
   const save = async () => {
     setBusy(true); setError('')
@@ -41,10 +41,10 @@ export function RotateView({ vault, entry, onDone, onCancel }: { vault: VaultApi
         <p data-testid="suggested-password" className="break-all rounded-2xl bg-surface-2 p-4 font-mono text-xl leading-relaxed">{suggestion.value}</p>
         <StrengthMeter strength={strengthFromBits(suggestion.entropyBits)} />
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" className="flex-1" onClick={() => void copy(suggestion.value)}>Copy new password</Button>
+          <CopyButton variant="secondary" className="flex-1" label="Copy new password" onCopy={() => copy(suggestion.value)} />
           <Button variant="secondary" className="flex-1" onClick={() => setSuggestion(suggestPassword(entry))}>Make another</Button>
         </div>
-        <Button variant="secondary" onClick={() => void copy(entry.password)} className="self-start">Copy current password</Button>
+        <CopyButton variant="secondary" className="self-start" label="Copy current password" onCopy={() => copy(entry.password)} />
       </Card>
       <p role="status" aria-live="polite" className="min-h-6 text-sm">{note}</p>
       {error && <p role="alert" className="font-medium text-dangertext">{error}</p>}

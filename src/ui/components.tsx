@@ -20,6 +20,30 @@ export function Button({ variant = 'primary', className = '', ...props }: Button
   )
 }
 
+/**
+ * A copy button that says so itself: a tick and "Copied" for a moment. `onCopy` returns whether it worked, and the value
+ * never reaches this button. Both words share one place, so nothing moves, and the name read aloud stays the same.
+ */
+export function CopyButton({ onCopy, label = 'Copy', ...props }: Omit<ButtonProps, 'onClick' | 'children'> & { onCopy: () => Promise<boolean>; label?: string }) {
+  const [times, setTimes] = useState(0) // counts up, so a second copy shows a fresh tick
+  useEffect(() => {
+    if (times === 0) return
+    const timer = window.setTimeout(() => setTimes(0), 1_500)
+    return () => window.clearTimeout(timer)
+  }, [times])
+  return (
+    <Button aria-label={label} {...props} onClick={() => void onCopy().then((ok) => { if (ok) setTimes((n) => n + 1) })}>
+      <span className="grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
+        <span className={times ? 'invisible' : ''}>{label}</span>
+        <span aria-hidden="true" className={`flex items-center gap-1.5 ${times ? '' : 'invisible'}`}>
+          <svg key={times} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" focusable={false} className={times ? 'pop' : ''}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+          Copied
+        </span>
+      </span>
+    </Button>
+  )
+}
+
 /** `reveal` adds a button that shows and hides a secret value. It starts hidden every time. */
 export function Field({ label, hint, error, reveal, ...input }: { label: string; hint?: string; error?: string; reveal?: boolean } & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId()
@@ -98,7 +122,7 @@ export function Alert({ tone = 'warning', role = 'status', children, className =
 export function Toggle({ label, ...input }: { label: string } & Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
   return (
     <label className="flex min-h-11 items-center gap-3 text-foreground">
-      <input type="checkbox" className="h-6 w-6 shrink-0 accent-vivid" {...input} />
+      <input type="checkbox" className="press-small h-6 w-6 shrink-0 accent-vivid" {...input} />
       <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
     </label>
   )
@@ -217,7 +241,8 @@ export function Toast({ children }: { children: ReactNode }) {
   )
 }
 
-export function Screen({ title, children }: { title: string; children: ReactNode }) {
+/** `inSequence` lets the parts of a screen appear one after another instead of all at once. */
+export function Screen({ title, inSequence, children }: { title: string; inSequence?: boolean; children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null)
   // A new screen replaces the one that had focus. Moving focus to its heading tells screen readers where they are
   // and keeps keyboard users from being dropped back at the top of the page.
@@ -227,7 +252,7 @@ export function Screen({ title, children }: { title: string; children: ReactNode
     if ((heading.current?.getBoundingClientRect().top ?? 0) < 0) window.scrollTo(0, 0)
   }, [])
   return (
-    <section className="enter-page flex w-full max-w-4xl flex-col gap-5">
+    <section className={`${inSequence ? 'enter-sequence' : 'enter-page'} flex w-full max-w-4xl flex-col gap-5`}>
       <h1 ref={heading} tabIndex={-1} className="w-fit max-w-full text-[32px] font-bold leading-tight tracking-tight text-foreground [overflow-wrap:anywhere]">
         {title}
       </h1>

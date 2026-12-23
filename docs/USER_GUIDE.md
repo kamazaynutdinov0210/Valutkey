@@ -126,6 +126,7 @@ Tap **Save a backup file**. Put the file somewhere you trust, such as your cloud
 
 ### Keep two devices in step
 - **On Chrome or Edge on a computer:** tap **Choose sync file** and pick a file inside your cloud folder (Dropbox, OneDrive, iCloud Drive, Google Drive). Tap **Sync now** whenever you want. Sync one device at a time, and let your cloud finish uploading before you sync another.
+- **If you changed the same item on both devices,** the newest version stays. If the older one had different notes, or a different title, user name, website or extra field, it is saved next to it as **… (other version)**. Copy over what you need, then delete it.
 - **Update VaultKey on every device before you sync.** Version 1.0.0-beta.2 doesn’t know item types or extra fields, and saving such an item there removes them.
 - **Anywhere else:** save a backup into your cloud folder, and on the other device use **Merge a backup file**. Newer changes win, deletions carry over, and if the same password was changed on both devices, the older one is kept in that entry's history.
 

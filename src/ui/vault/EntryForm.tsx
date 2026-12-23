@@ -128,7 +128,7 @@ export function EntryForm({ vault, entry, newGenerator, onCancel, onSaved }: Pro
             <Button variant="secondary" className="flex-1" aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Hide' : 'Show'}</Button>
           </div>
           <StrengthMeter strength={strength} />
-          <details className="rounded-2xl bg-surface-2 px-4 py-1">
+          <details className="enter-panel rounded-2xl bg-surface-2 px-4 py-1">
             <summary className="min-h-11 cursor-pointer py-2.5 font-semibold">Password style</summary>
             <div className="flex flex-col gap-3 pb-3 pt-1">
               <p className="text-sm text-muted-foreground">These choices are saved with this entry and used the next time a new password is made for it.</p>
@@ -171,7 +171,7 @@ export function EntryForm({ vault, entry, newGenerator, onCancel, onSaved }: Pro
           <Field label="Tags" hint="Separate with commas, like: work, banking." value={tagText} onChange={(e) => setTagText(e.target.value)} autoComplete="off" />
         </Card>
 
-        {login && <details open={showAccount} onToggle={(e) => setShowAccount((e.target as HTMLDetailsElement).open)} className="rounded-[var(--vk-radius)] bg-surface px-5 py-1 shadow-card">
+        {login && <details open={showAccount} onToggle={(e) => setShowAccount((e.target as HTMLDetailsElement).open)} className="enter-panel rounded-[var(--vk-radius)] bg-surface px-5 py-1 shadow-card">
           <summary className="min-h-11 cursor-pointer py-2.5 font-semibold">Account details</summary>
           <div className="flex flex-col gap-3 pb-3 pt-1">
             <Field label="Application" hint="Optional grouping name." value={application} onChange={(e) => setApplication(e.target.value)} autoComplete="off" list="app-list" />

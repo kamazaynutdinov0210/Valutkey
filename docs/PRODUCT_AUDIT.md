@@ -30,13 +30,16 @@ Each defect was reproduced with a failing test or by reading the exact code path
 | Medium | Password health showed a score out of 100 with no basis, and rated secure notes as very weak passwords | No score. Findings apart from suggestions, only for items with a password | `health.test.ts` |
 | Medium | The app promised that the clipboard would be cleared. A browser can refuse | It says what it will try and what it can't promise | `clipboard.test.ts` |
 | Medium | On a computer, opening an item from far down the list left its details out of sight | Details stay beside the list | `entries.spec.ts` |
+| High | An item changed on two devices before a sync lost the older version's notes, user name, website and extra fields | The older version is also saved as its own item, “(other version)” | `sync-merge.test.ts`, `sync-service.test.ts`, `backup.spec.ts` |
+| Medium | The last password typed into a strength check stayed in the page's memory after locking. The strength library kept it | It is cleared after every check | `memory.spec.ts` |
+| Medium | Overview froze while it rated passwords: about 2.4 s with 300 items and the processor slowed 4× | Rating runs in short slices after the screen has opened | `ratings.test.ts` |
 | Low | While this version was being made, the password style for new items was saved unencrypted. GitHub's code scan pointed at it | It is encrypted with the vault key, as it is inside each item | `generatorDefault.test.ts`, `items.spec.ts` |
 | Low | Enter in the delete question on Apps deleted at once, with no undo | Cancel is selected first | `a11y.spec.ts` |
 | Low | The Vault tab stayed on Password health | It opens the list | `two-tabs.spec.ts` |
 
 ## 3. Cryptography
 
-**Nothing changed in how the vault is encrypted.** One-time codes are a new, separate use of the browser’s HMAC. `src/crypto/`, `src/unlock/`, the vault file format and the security headers are identical to the previous version.
+**Nothing changed in how the vault is encrypted.** One-time codes are a new, separate use of the browser’s HMAC. `src/unlock/`, the vault file format (`src/sync/file.ts`) and the security headers are identical to the previous version. `src/crypto/` has one added check: a vault header without a valid salt is refused with its own error, before any key is derived.
 
 | Part | Used |
 |---|---|
@@ -63,16 +66,16 @@ Production build, headless Chromium on a 4-core cloud machine, made-up data. A p
 
 | | 1,000 items | 5,000 items |
 |---|---|---|
-| Unlock and show the list (median of 3) | 0.9 s | 1.5 s |
-| Encrypt and save all at once (import) | 0.5 s | 1.2 s |
-| Search, key press to drawn result (median / slowest) | 21 / 39 ms | 50 / 61 ms |
-| Memory in use | 37 MB | 93 MB |
+| Unlock and show the list (median of 3) | 0.3 s | 0.8 s |
+| Encrypt and save all at once (import) | 0.2 s | 1.2 s |
+| Search, key press to drawn result (median / slowest) | 17 / 18 ms | 18 / 28 ms |
+| Memory in use | 53 MB | 80 MB |
 
-These vary between runs: a repeat for 1,000 items on the same machine while it was busy took 1.7 s to unlock. Most of an unlock is Argon2id, which is slow on purpose and was not weakened.
+These vary a lot with the machine: an earlier run of this version took 0.9 s and 1.5 s to unlock, and 1.7 s for 1,000 items while the machine was busy. Most of an unlock is Argon2id, which is slow on purpose and was not weakened.
 
 - First paint: 0.14 s from a local server.
-- Main script: 418 kB (132 kB compressed), against 409 kB (132 kB) before. The strength dictionaries load only when a password is first rated.
-- Screen changes with the processor slowed 4×: the slowest single frame was 32 ms, which is 31 frames per second.
+- Main script: 420 kB (133 kB compressed), against 409 kB (132 kB) before. The strength dictionaries load only when a password is first rated.
+- Opening screens on a phone-size window with 300 items and the processor slowed 4×: the slowest single frame was 33 ms, which is 30 frames per second.
 
 ## 6. Checks
 
@@ -81,13 +84,26 @@ Run on this version, on Linux with Node 22 and Chromium:
 | Check | Result |
 |---|---|
 | Lint, types, actions pinned to a commit | Pass |
-| Unit tests | 521 passed, 53 files |
-| Browser tests, computer and 360 px phone | 174 passed |
-| Layout tests again with a wider font | 20 passed |
+| Unit tests | 539 passed, 55 files |
+| Browser tests, computer and 360 px phone | 186 passed |
+| Layout, site, navigation and motion tests again with a wider font | 28 passed |
 | Accessibility scan (axe, WCAG 2.2 A and AA) of every screen, dark and light | No problems found. A scan finds only part of what a person would |
 | `npm audit`, all and production only | 0 known vulnerabilities |
 | Security headers in the build | Pass |
 | Two builds compared with `npm run checksums` | Identical |
+
+**Attacks tried on a local copy.** This was done by the same people who wrote the code and is not a penetration test.
+
+| Tried | Result |
+|---|---|
+| Every commit and branch searched for keys and passwords (own script, Gitleaks, detect-secrets) | No real secrets. The hits are made-up test data |
+| 10 hostile CSV files | Shown as plain text; nothing ran |
+| About 5,800 damaged or altered backup files | About 5,200 refused; the rest were harmless changes or items reported as unreadable |
+| Code already running in the page tries to send data out | More than ten ways blocked. Three work, because a browser policy can't stop them: opening another address, opening a new window, and a prerender link |
+| The app inside another site's frame | Refused |
+| Guessing the master password on the unlock screen | The wait grows, to 8.5 s at the sixth try |
+| Searching storage and memory of a locked vault for a password | Nothing found |
+| Installed packages | All 585 come from the npm registry with a checksum |
 
 Not run: Safari, Firefox, real phones, passkey hardware, cloud folder providers, a screen reader used by a person, and any penetration test.
 
@@ -103,7 +119,7 @@ Not run: Safari, Firefox, real phones, passkey hardware, cloud folder providers,
 | Limit | JavaScript can't reliably wipe memory. Malware or a harmful extension on an unlocked device sees what the person sees | Inherent |
 | Limit | A device that never saw a newer sync file can't tell that an old one is old | Known |
 | Limit | 1.0.0-beta.2 and earlier drop item types and extra fields when they save such an item | Update every device first |
-| Limit | If one item was changed on two devices before a sync, the newest version wins. The other password is kept in the history, so is its one-time code secret; the other notes and extra fields are not | Known |
+| Limit | If one item was changed on two devices, the newest wins and the older one is saved as its own item. No copy is made if one device deleted the item (the newest action wins), if this device has never saved, restored or merged a file, or if the older change was made before the newest file this device has taken in. When backups are passed by hand, an extra copy can appear; it can be deleted | Known |
 | Not built | Autofill, a browser extension, scanning QR codes, leak checks, attachments, sharing, a trash folder | Later |
 
 **Readiness:** suitable for continued public beta with clear warnings. Not ready to be called stable or secure for real passwords until the audit and the device tests are done.

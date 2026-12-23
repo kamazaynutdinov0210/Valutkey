@@ -30,12 +30,21 @@ interface Props {
 // Rendering a very large vault all at once makes the list slow. Show batches; every item stays
 // reachable by pressing the button, so keyboard access and E2E selectors are unchanged.
 const PAGE_SIZE = 200
+const FIRST_ROWS = 20 // more than fits on a screen
 
 export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, dueCount, onReview, onHealth, sort, onSort, favoritesOnly, onFavoritesOnly, category, onCategory, type, onType, onImport }: Props) {
   const tags = useMemo(() => allTags(vault.entries), [vault.entries])
   const categories = useMemo(() => allCategories(vault.entries), [vault.entries])
   const shown = useMemo(() => searchEntries(vault.entries, query, tag, { sort, favoritesOnly, category, type }), [vault.entries, query, tag, sort, favoritesOnly, category, type])
   const types = useMemo(() => countTypes(vault.entries), [vault.entries])
+  // The first rows appear in sequence when the screen opens, and never while someone is searching. The rest are drawn
+  // just after, so that they do not hold up the movement. A page that is scrolled down keeps its full length.
+  const [opening, setOpening] = useState(() => window.scrollY < 1)
+  useEffect(() => {
+    if (!vault.ready) return
+    const timer = window.setTimeout(() => setOpening(false), 400)
+    return () => window.clearTimeout(timer)
+  }, [vault.ready])
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   useEffect(() => { setVisibleCount(PAGE_SIZE) }, [query, tag, sort, favoritesOnly, category, type])
   return (
@@ -107,8 +116,8 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
       ) : shown.length === 0 ? (
         <EmptyState><p role="status">Nothing matches your search.</p></EmptyState>
       ) : (
-        <ul className="flex flex-col rounded-[var(--vk-radius)] bg-surface px-5 py-2 shadow-card">
-          {shown.slice(0, visibleCount).map((e) => (
+        <ul className={`flex flex-col rounded-[var(--vk-radius)] bg-surface px-5 py-2 shadow-card ${opening && query === '' ? 'enter-rows' : ''}`}>
+          {shown.slice(0, opening ? FIRST_ROWS : visibleCount).map((e) => (
             <li key={e.id}>
               <button type="button" onClick={() => onOpen(e.id)} className="row-link">
                 <span className="flex min-w-0 flex-1 items-center gap-3">
