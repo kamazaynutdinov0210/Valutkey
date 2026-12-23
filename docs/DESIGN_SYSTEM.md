@@ -62,7 +62,8 @@ chosen in Settings, and must match **(tested)**.
 
 - **A label never wraps and is never cut off (tested).** Shorten it and put the explanation in text
   beside the button. Rows of buttons stack when they do not fit. Only a person's own words,
-  such as a title, may end in an ellipsis.
+  such as a title, may end in an ellipsis. The interface uses the device's own font, and some are far
+  wider than Inter, so labels are also checked at 320 px with letters spaced out to match.
 
 ## Layout and motion
 

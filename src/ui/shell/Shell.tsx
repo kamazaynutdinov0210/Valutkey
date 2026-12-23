@@ -241,7 +241,7 @@ export function Shell() {
               aria-current={tab === t.id ? 'page' : undefined}
               onClick={() => setTab(t.id)}
               aria-label={t.id === 'reminders' && dueCount > 0 ? `${t.label}, ${dueCount} due` : t.label}
-              className={`relative flex min-h-14 min-w-11 flex-auto flex-col items-center justify-center gap-1 rounded-xl font-semibold ${dueCount > 0 ? 'pb-2 pt-6' : 'py-2'} ${
+              className={`relative flex min-h-14 min-w-10 flex-auto flex-col items-center justify-center gap-1 rounded-xl font-semibold ${dueCount > 0 ? 'pb-2 pt-6' : 'py-2'} ${
                 tab === t.id ? 'bg-accent-soft text-accent' : 'text-muted-foreground hover:bg-surface'
               }`}
             >

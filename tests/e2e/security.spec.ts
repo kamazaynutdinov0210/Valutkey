@@ -33,7 +33,7 @@ test('change the master password', async ({ page }) => {
   await page.getByLabel('Current master password').fill(MASTER)
   await page.getByLabel('New master password').fill(NEW)
   await page.getByLabel('Type it again').fill(NEW)
-  const save = page.getByRole('button', { name: 'Save new master password' })
+  const save = page.getByRole('button', { name: 'Save new password' })
   await expect(save).toBeEnabled({ timeout: 20_000 })
   await save.click()
   await expect(page.getByText('Master password changed.')).toBeVisible({ timeout: 30_000 })
@@ -51,7 +51,7 @@ test('a wrong current password changes nothing', async ({ page }) => {
   await page.getByLabel('Current master password').fill('not my password at all')
   await page.getByLabel('New master password').fill(NEW)
   await page.getByLabel('Type it again').fill(NEW)
-  const save = page.getByRole('button', { name: 'Save new master password' })
+  const save = page.getByRole('button', { name: 'Save new password' })
   await expect(save).toBeEnabled({ timeout: 20_000 })
   await save.click()
   await expect(page.getByRole('alert').first()).toContainText(/didn.t work/, { timeout: 30_000 })
@@ -144,7 +144,7 @@ test('another device can be brought up to date after a new vault key', async ({ 
 
   // device B replaces its vault from the new backup
   await tab(other, 'Settings').click()
-  await other.getByRole('button', { name: 'Replace vault from a backup', exact: true }).click()
+  await other.getByRole('button', { name: 'Replace from backup', exact: true }).click()
   await other.getByLabel('Backup file to use').setInputFiles(second)
   await expect(other.getByTestId('backup-preview-vault-id')).toBeVisible()
   await expect(other.getByTestId('backup-preview-count')).toHaveText('1')

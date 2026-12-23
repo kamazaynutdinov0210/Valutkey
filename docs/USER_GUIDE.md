@@ -125,7 +125,7 @@ VaultKey lives in this browser's storage. The browser may clear it when the devi
 - **Change master password.** Your passwords are not re-encrypted. Your other devices ask for the new one after they next sync.
 - **Make a new recovery key.** Use it if the old one was lost or seen by someone. The old key stops working.
 - **Unlock with this device (fingerprint, face or device PIN).** Faster than typing. It works on this device only, and the master password always still works.
-- **Make a new vault key.** Use it only if you think your master password was seen **and** someone may have a copy of your data (for example a backup file). It locks everything again with a brand-new key. Your other devices and old backup files will stop working with this vault: delete them, then use **Replace vault from a backup** on each device.
+- **Make a new vault key.** Use it only if you think your master password was seen **and** someone may have a copy of your data (for example a backup file). It locks everything again with a brand-new key. Your other devices and old backup files will stop working with this vault: delete them, then use **Replace from backup** on each device.
 
 ## Moving to a new address (beta)
 

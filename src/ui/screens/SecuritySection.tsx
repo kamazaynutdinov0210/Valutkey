@@ -123,7 +123,7 @@ export function SecuritySection() {
       <Panel title="Make a new vault key" open={open === 'vaultkey'} onToggle={toggle('vaultkey')}>
         <NewVaultKey header={header} onPending={setPending} onDone={(t) => { setDeviceOn(false); done(t) }} />
       </Panel>
-      <Panel title="Replace vault from a backup" open={open === 'replace'} onToggle={toggle('replace')}>
+      <Panel title="Replace from backup" open={open === 'replace'} onToggle={toggle('replace')}>
         <ReplaceVault onDone={(t) => { setDeviceOn(false); done(t) }} />
       </Panel>
       <p role="status" className="text-sm">
@@ -154,7 +154,7 @@ function ChangePassword({ header, onDone }: { header: VaultHeader; onDone: (text
       <PasswordChoice choice={choice} label="New master password" />
       <Problem text={error} />
       <Button type="submit" disabled={!choice.valid || !current || busy}>
-        {busy ? 'Working…' : 'Save new master password'}
+        {busy ? 'Working…' : 'Save new password'}
       </Button>
     </form>
   )
@@ -240,7 +240,7 @@ function NewVaultKey({ header, onPending, onDone }: { header: VaultHeader; onPen
           await clearDeviceUnlock(idbDeviceUnlock) // it was tied to the old key
           await forgetSyncFile().catch(() => undefined)
           await writeMeta('syncState', null).catch(() => undefined) // a new vault starts a new sync history
-          onDone('New vault key made. Delete your old backup and sync files, and use “Replace vault from a backup” on your other devices.')
+          onDone('New vault key made. Delete your old backup and sync files, and use “Replace from backup” on your other devices.')
         },
       })
     })
