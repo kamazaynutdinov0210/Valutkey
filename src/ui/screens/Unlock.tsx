@@ -25,8 +25,8 @@ export function Unlock() {
   const [eraseOpen, setEraseOpen] = useState(false)
   return (
     <AuthLayout
-      title={recovering ? 'Account recovery' : 'VaultKey is locked'}
-      subtitle={recovering ? 'Use your recovery key to set a new master password.' : 'Sign in with your master password to access your secure vault.'}
+      title={recovering ? 'Use your recovery key' : 'VaultKey is locked'}
+      subtitle={recovering ? 'It opens your vault so you can set a new master password.' : 'Enter your master password to open your vault.'}
       aside={<p className="text-base text-brand-muted">You can also unlock with your fingerprint, face or device PIN. Turn it on in Settings once you are in.</p>}
     >
       <div className="flex flex-col gap-5">
@@ -102,7 +102,6 @@ function Recover({ onBack }: { onBack: () => void }) {
   const [recoveryKey, setRecoveryKey] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [recovered, setRecovered] = useState(false)
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (!choice.valid || !recoveryKey || busy) return
@@ -112,9 +111,7 @@ function Recover({ onBack }: { onBack: () => void }) {
       markRecentlyUnlocked()
       await writeMeta('recovery-key-used', '1')
       void recordActivity('password-changed', 'recovered-with-key')
-      // SEC-002: recommend rotating the recovery key after it was used.
-      setError('')
-      setRecovered(true)
+      // The vault opens now and this screen goes away. Settings then suggests making a new recovery key.
     }
     catch (e) { setError(describeError(e)); setBusy(false) }
   }
@@ -123,7 +120,6 @@ function Recover({ onBack }: { onBack: () => void }) {
       <p className="text-sm text-muted-foreground">Enter the recovery key you saved when you set up VaultKey, then choose a new master password.</p>
       <Field label="Recovery key" value={recoveryKey} onChange={(e) => setRecoveryKey(e.target.value)} error={error} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
       <PasswordChoice choice={choice} label="New master password" />
-      {recovered && <p role="status" className="text-sm font-medium">Recovery key used. Create a NEW recovery key in Settings → Security; treat your old one as compromised.</p>}
       <Button type="submit" disabled={!choice.valid || !recoveryKey || busy} className="w-full">{busy ? 'Working…' : 'Set new password'}</Button>
       {busy && <p role="status" className="text-sm">This takes a moment.</p>}
       <Button variant="secondary" onClick={onBack} disabled={busy} className="w-full">Back</Button>

@@ -1,10 +1,13 @@
 import { useState, type FormEvent } from 'react'
-import { defaultSettings, generate, type GeneratorSettings } from '../../generator'
-import { EntryError, parseTagText, ROTATION_MAX, type Entry, type RotationUnit } from '../../vault/entry'
+import { generate, type GeneratorSettings } from '../../generator'
+import { EntryError, hasPassword, ITEM_TYPES, ITEM_TYPE_LABELS, itemType, parseTagText, ROTATION_MAX, type CustomField, type Entry, type ItemType, type RotationUnit } from '../../vault/entry'
+import { fieldsForForm } from '../../vault/itemFields'
 import { Button, Card, Field, Screen, StrengthMeter, TextArea, Toggle } from '../components'
 import { GeneratorOptions, ModeSwitch } from '../GeneratorOptions'
 import { useStrength } from '../hooks'
+import { getGeneratorDefault } from '../prefs'
 import type { VaultApi } from '../useVault'
+import { ExtraFields, PresetFields, type FieldRow } from './FieldEditor'
 
 interface Props {
   vault: VaultApi
@@ -15,7 +18,15 @@ interface Props {
 
 const PRIVATE = { autoComplete: 'off', autoCapitalize: 'off', autoCorrect: 'off', spellCheck: false } as const
 
+const toRows = (type: ItemType, fields: CustomField[]): FieldRow[] => fieldsForForm(type, fields).map((f, i) => ({ ...f, id: i }))
+const TITLE_HINTS: Record<ItemType, string> = {
+  login: 'For example: Bank, or Work email.', note: 'For example: Door code.', card: 'For example: Everyday debit card.', identity: 'For example: Passport.', wifi: 'For example: Home.',
+}
+const FORM_TITLES: Record<ItemType, string> = { login: 'login', note: 'secure note', card: 'card', identity: 'identity', wifi: 'Wi-Fi network' }
+
 export function EntryForm({ vault, entry, onCancel, onSaved }: Props) {
+  const [type, setType] = useState<ItemType>(entry ? itemType(entry) : 'login')
+  const [rows, setRows] = useState(() => toRows(type, entry?.fields ?? []))
   const [title, setTitle] = useState(entry?.title ?? '')
   const [username, setUsername] = useState(entry?.username ?? '')
   const [url, setUrl] = useState(entry?.url ?? '')
@@ -23,7 +34,7 @@ export function EntryForm({ vault, entry, onCancel, onSaved }: Props) {
   const [notes, setNotes] = useState(entry?.notes ?? '')
   const [category, setCategory] = useState(entry?.category ?? '')
   const [tagText, setTagText] = useState(entry?.tags.join(', ') ?? '')
-  const [generator, setGenerator] = useState<GeneratorSettings>(entry?.generator ?? defaultSettings('password'))
+  const [generator, setGenerator] = useState<GeneratorSettings>(entry?.generator ?? getGeneratorDefault)
   const [remind, setRemind] = useState(Boolean(entry?.rotation))
   const [every, setEvery] = useState(String(entry?.rotation?.every ?? 3))
   const [unit, setUnit] = useState<RotationUnit>(entry?.rotation?.unit ?? 'month')
@@ -38,6 +49,17 @@ export function EntryForm({ vault, entry, onCancel, onSaved }: Props) {
   const [busy, setBusy] = useState(false)
   const strength = useStrength(password, [title, username].filter(Boolean).join('|'))
 
+  // A type hides the parts it does not use. An existing item still shows them when they hold something.
+  const login = type === 'login'
+  const withUsername = login || Boolean(entry?.username)
+  const withUrl = login || Boolean(entry?.url)
+  const withPassword = hasPassword(type) || Boolean(entry?.password)
+  const withEmail = type === 'identity' || Boolean(entry?.email && !login)
+  const chooseType = (next: ItemType) => {
+    setType(next)
+    setRows(toRows(next, rows.filter((r) => r.value !== '').map(({ label, value, secret }) => ({ label, value, ...(secret ? { secret } : {}) }))))
+  }
+
   const fill = () => { setPassword(generate(generator).value); setShowPassword(true) }
 
   const submit = async (event: FormEvent) => {
@@ -45,8 +67,21 @@ export function EntryForm({ vault, entry, onCancel, onSaved }: Props) {
     if (busy) return
     setBusy(true); setError('')
     try {
-      const rotation = remind ? { every: Number(every), unit } : undefined
-      const input = { title, username, url, password, notes, tags: parseTagText(tagText), generator, rotation, category: category.trim() || undefined, favorite: entry?.favorite, email: email.trim() || undefined, application: application.trim() || undefined, accountStatus, icon: entry?.icon }
+      const rotation = withPassword && remind ? { every: Number(every), unit } : undefined
+      const input = {
+        type: entry?.type && type === itemType(entry) ? entry.type : type, // keeps a type only a newer version knows
+        fields: rows.map(({ label, value, secret }) => ({ label, value, ...(secret ? { secret } : {}) })),
+        title,
+        // Nothing typed under one type may stay hidden in an item saved as another.
+        username: withUsername ? username : '',
+        url: withUrl ? url : '',
+        password: withPassword ? password : '',
+        email: (login || withEmail) && email.trim() ? email : undefined,
+        notes, tags: parseTagText(tagText), generator, rotation, category: category.trim() || undefined, favorite: entry?.favorite,
+        application: (login ? application : entry?.application)?.trim() || undefined,
+        accountStatus: login ? accountStatus : entry?.accountStatus,
+        icon: entry?.icon,
+      }
       onSaved(entry ? await vault.update(entry.id, input) : await vault.create(input))
     } catch (e) {
       setError(e instanceof EntryError ? e.message : 'Couldn’t save. Please try again.')
@@ -55,15 +90,30 @@ export function EntryForm({ vault, entry, onCancel, onSaved }: Props) {
   }
 
   return (
-    <Screen title={entry ? 'Edit password' : 'Add a password'}>
+    <Screen title={`${entry ? 'Edit' : 'Add a'}${!entry && type === 'identity' ? 'n' : ''} ${FORM_TITLES[type]}`}>
       <form onSubmit={submit} className="flex flex-col gap-5">
+        {!entry && (
+          <fieldset className="flex flex-wrap gap-2">
+            <legend className="mb-2 text-sm font-semibold">What are you adding?</legend>
+            {ITEM_TYPES.map((t) => (
+              <label key={t} className="flex min-h-11 cursor-pointer items-center whitespace-nowrap rounded-full border border-line bg-surface px-4 text-sm font-semibold hover:border-accent has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
+                <input type="radio" name="item-type" value={t} checked={type === t} onChange={() => chooseType(t)} className="sr-only" />
+                {ITEM_TYPE_LABELS[t].one}
+              </label>
+            ))}
+          </fieldset>
+        )}
+
         <Card className="gap-4">
-          <Field label="Title" hint="For example: Bank, or Work email." value={title} onChange={(e) => setTitle(e.target.value)} autoComplete="off" required autoFocus />
-          <Field label="Username or email" value={username} onChange={(e) => setUsername(e.target.value)} {...PRIVATE} />
-          <Field label="Website" hint="Optional." value={url} onChange={(e) => setUrl(e.target.value)} inputMode="url" {...PRIVATE} />
+          <Field label="Title" hint={TITLE_HINTS[type]} value={title} onChange={(e) => setTitle(e.target.value)} autoComplete="off" required autoFocus />
+          {withUsername && <Field label="Username or email" value={username} onChange={(e) => setUsername(e.target.value)} {...PRIVATE} />}
+          {withUrl && <Field label="Website" hint="Optional." value={url} onChange={(e) => setUrl(e.target.value)} inputMode="url" {...PRIVATE} />}
+          {withEmail && <Field label="Email" value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" {...PRIVATE} />}
+          <PresetFields type={type} rows={rows} onChange={setRows} />
+          {type === 'note' && <TextArea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} {...PRIVATE} />}
         </Card>
 
-        <Card title="Password" className="gap-3">
+        {withPassword && <Card title="Password" className="gap-3">
           <Field label="Password" type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} {...PRIVATE} />
           <div className="flex flex-wrap gap-2">
             <Button className="flex-1" onClick={fill}>Generate</Button>
@@ -78,9 +128,9 @@ export function EntryForm({ vault, entry, onCancel, onSaved }: Props) {
               <GeneratorOptions settings={generator} onChange={setGenerator} />
             </div>
           </details>
-        </Card>
+        </Card>}
 
-        <Card>
+        {withPassword && <Card>
           <fieldset className="flex flex-col gap-3">
             <legend className="text-lg font-semibold">Reminder</legend>
             <Toggle label="Remind me to change this password" checked={remind} onChange={(e) => setRemind(e.target.checked)} />
@@ -95,15 +145,20 @@ export function EntryForm({ vault, entry, onCancel, onSaved }: Props) {
               </div>
             )}
           </fieldset>
+        </Card>}
+
+        <Card title="More fields" className="gap-3">
+          <p className="text-sm text-muted-foreground">For anything else, like a security question or a member number.</p>
+          <ExtraFields type={type} rows={rows} onChange={setRows} />
         </Card>
 
         <Card className="gap-4">
-          <TextArea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} {...PRIVATE} />
+          {type !== 'note' && <TextArea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} {...PRIVATE} />}
           <Field label="Category" hint="Optional, like Banking or Work." value={category} onChange={(e) => setCategory(e.target.value)} autoComplete="off" />
           <Field label="Tags" hint="Separate with commas, like: work, banking." value={tagText} onChange={(e) => setTagText(e.target.value)} autoComplete="off" />
         </Card>
 
-        <details open={showAccount} onToggle={(e) => setShowAccount((e.target as HTMLDetailsElement).open)} className="rounded-[var(--vk-radius)] bg-surface px-5 py-1 shadow-card">
+        {login && <details open={showAccount} onToggle={(e) => setShowAccount((e.target as HTMLDetailsElement).open)} className="rounded-[var(--vk-radius)] bg-surface px-5 py-1 shadow-card">
           <summary className="min-h-11 cursor-pointer py-2.5 font-semibold">Account details</summary>
           <div className="flex flex-col gap-3 pb-3 pt-1">
             <Field label="Application" hint="Optional grouping name." value={application} onChange={(e) => setApplication(e.target.value)} autoComplete="off" list="app-list" />
@@ -115,7 +170,7 @@ export function EntryForm({ vault, entry, onCancel, onSaved }: Props) {
               </select>
             </label>
           </div>
-        </details>
+        </details>}
 
         {error && <p role="alert" className="font-medium text-dangertext">{error}</p>}
         <div className="flex flex-wrap gap-2">

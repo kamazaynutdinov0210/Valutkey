@@ -1,14 +1,15 @@
 import { useState } from 'react'
-import { defaultSettings, generate, rateGenerated, type GeneratorSettings } from '../../generator'
+import { generate, rateGenerated, type GeneratorSettings } from '../../generator'
 import { Button, Card, Field, Screen, StrengthMeter, Toggle } from '../components'
 import { secretClipboard } from '../clipboard'
 import { GeneratorOptions, ModeSwitch } from '../GeneratorOptions'
 import { useStrength } from '../hooks'
+import { getGeneratorDefault } from '../prefs'
 import { HashTool } from './HashTool'
 
 export function Generator() {
   const [state, setState] = useState(() => {
-    const settings = defaultSettings('password')
+    const settings = getGeneratorDefault()
     return { settings, secret: generate(settings).value }
   })
   const [note, setNote] = useState('')

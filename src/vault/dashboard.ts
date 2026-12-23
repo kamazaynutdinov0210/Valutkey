@@ -1,6 +1,7 @@
 import { effectiveRotationStatus, type RotationStatus } from '../reminders/schedule'
-import { analyzeVaultHealth } from './health'
-import { NOTE_CATEGORY, type Entry } from './entry'
+import { analyzeVaultHealth, type HealthReport } from './health'
+import type { Entry, ItemType } from './entry'
+import { countTypes } from './search'
 
 export interface UpcomingRotation {
   entry: Entry
@@ -9,35 +10,33 @@ export interface UpcomingRotation {
 
 export interface DashboardData {
   total: number
-  notes: number
-  favorites: number
-  weak: number
-  reused: number
-  old: number
-  needsAttention: number
-  missingUsername: number
-  insecureUrls: number
-  score: number
-  overdueCount: number
+  types: Map<ItemType, number>
+  favorites: Entry[]
+  recentlyUsed: Entry[]
   recentlyUpdated: Entry[]
+  overdueCount: number
   upcoming: UpcomingRotation[]
   lastBackupAt: number | null
   backupStale: boolean
-  recommendations: string[]
+  /** Security problems seen in the saved data. */
+  findings: string[]
+  /** Ideas for improvement. They are not problems, and the screen never presents them as such. */
+  suggestions: string[]
 }
 
 /** A backup older than this is called out on the dashboard. */
 export const BACKUP_STALE_MS = 30 * 86_400_000
+const SHOWN = 5
+
+const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
 
 /**
- * Builds the vault dashboard from real, already-decrypted entries. Every number comes from stored
- * data; nothing is fabricated. `lastBackupAt` is a non-secret local timestamp (null if never saved).
+ * Builds the overview from real, already-decrypted items. Every number comes from stored data.
+ * `lastBackupAt` is a non-secret local timestamp (null if never saved).
  */
-export function buildDashboard(entries: Entry[], now: number = Date.now(), lastBackupAt: number | null = null, healthReport?: ReturnType<typeof analyzeVaultHealth>): DashboardData {
+export function buildDashboard(entries: Entry[], now: number = Date.now(), lastBackupAt: number | null = null, healthReport?: HealthReport): DashboardData {
   const health = healthReport ?? analyzeVaultHealth(entries, now)
   const live = entries.filter((e) => e.deletedAt === undefined && e.archivedAt === undefined)
-
-  const recentlyUpdated = [...live].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5)
 
   const upcoming: UpcomingRotation[] = []
   let overdueCount = 0
@@ -49,34 +48,33 @@ export function buildDashboard(entries: Entry[], now: number = Date.now(), lastB
   }
   upcoming.sort((a, b) => a.status.daysUntilDue - b.status.daysUntilDue || a.entry.title.localeCompare(b.entry.title))
 
-  const recommendations: string[] = []
-  if (health.weak > 0) recommendations.push(`${health.weak} weak password${health.weak === 1 ? '' : 's'}. Generate stronger ones.`)
-  if (health.reused > 0) recommendations.push(`${health.reused} reused password${health.reused === 1 ? '' : 's'}. Give each account a unique password.`)
-  if (health.old > 0) recommendations.push(`${health.old} password${health.old === 1 ? '' : 's'} not changed in over 180 days.`)
-  if (health.missingUsername > 0) recommendations.push(`${health.missingUsername} entr${health.missingUsername === 1 ? 'y is' : 'ies are'} missing a username.`)
-  if (health.insecureUrls > 0) recommendations.push(`${health.insecureUrls} saved website${health.insecureUrls === 1 ? '' : 's'} use insecure HTTP.`)
-  if (overdueCount > 0) recommendations.push(`${overdueCount} password${overdueCount === 1 ? ' is' : 's are'} overdue for a change.`)
+  const findings: string[] = []
+  if (health.weak > 0) findings.push(`${count(health.weak, 'weak password')}. Make a stronger one for each.`)
+  if (health.reused > 0) findings.push(`${count(health.reused, 'item')} ${health.reused === 1 ? 'shares' : 'share'} a password with another account. Give each its own.`)
+  if (health.missingPassword > 0) findings.push(`${count(health.missingPassword, 'item')} ${health.missingPassword === 1 ? 'has' : 'have'} no password saved.`)
+  if (health.insecureUrls > 0) findings.push(`${count(health.insecureUrls, 'saved website')} ${health.insecureUrls === 1 ? 'uses' : 'use'} an address without encryption (HTTP).`)
+
+  const suggestions: string[] = []
   const backupStale = lastBackupAt !== null && now - lastBackupAt > BACKUP_STALE_MS
-  if (lastBackupAt === null) recommendations.push('You haven’t saved a backup from this device yet.')
-  else if (backupStale) recommendations.push('Your last backup was over 30 days ago. Save a fresh one.')
-  if (recommendations.length === 0) recommendations.push('Everything looks good. Keep saving backups and rotating old passwords.')
+  if (live.length > 0 && lastBackupAt === null) suggestions.push('You haven’t saved a backup from this device yet.')
+  else if (backupStale) suggestions.push('Your last backup was over 30 days ago. Save a fresh one.')
+  if (overdueCount > 0) suggestions.push(`${count(overdueCount, 'password')} ${overdueCount === 1 ? 'is' : 'are'} past the date you set for a change.`)
+  if (health.expiringCards > 0) suggestions.push(`${count(health.expiringCards, 'card')} ${health.expiringCards === 1 ? 'has' : 'have'} expired or will within two months.`)
+  if (health.duplicateGroups.length > 0) suggestions.push(`${count(health.duplicateGroups.length, 'login')} ${health.duplicateGroups.length === 1 ? 'is' : 'are'} saved more than once.`)
+  if (health.missingUsername > 0) suggestions.push(`${count(health.missingUsername, 'login')} ${health.missingUsername === 1 ? 'has' : 'have'} no username.`)
+  if (health.old > 0) suggestions.push(`${count(health.old, 'password')} ${health.old === 1 ? 'has' : 'have'} not changed in over 180 days. A strong, unique password does not need changing because of its age.`)
 
   return {
     total: health.total,
-    notes: live.filter((e) => e.category === NOTE_CATEGORY).length,
-    favorites: live.filter((e) => e.favorite).length,
-    weak: health.weak,
-    reused: health.reused,
-    old: health.old,
-    needsAttention: health.needsAttention,
-    missingUsername: health.missingUsername,
-    insecureUrls: health.insecureUrls,
-    score: health.score,
+    types: countTypes(live),
+    favorites: live.filter((e) => e.favorite).sort((a, b) => a.title.localeCompare(b.title)).slice(0, SHOWN),
+    recentlyUsed: live.filter((e) => e.lastAccessedAt !== undefined).sort((a, b) => b.lastAccessedAt! - a.lastAccessedAt!).slice(0, SHOWN),
+    recentlyUpdated: [...live].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, SHOWN),
     overdueCount,
-    recentlyUpdated,
-    upcoming: upcoming.slice(0, 5),
+    upcoming: upcoming.slice(0, SHOWN),
     lastBackupAt,
     backupStale,
-    recommendations,
+    findings,
+    suggestions,
   }
 }

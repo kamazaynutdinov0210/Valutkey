@@ -26,6 +26,15 @@ function fakeClock() {
       time = target
     },
     jump: (ms: number) => void (time += ms), // time passes but no timers run (frozen page)
+    // The computer sleeps: the wall clock moves on, but a timer still waits out what it had left.
+    sleep(ms: number) {
+      time += ms
+      for (const t of timers.values()) t.at += ms
+    },
+    setBack(ms: number) {
+      time -= ms
+      for (const t of timers.values()) t.at -= ms
+    },
   }
 }
 
@@ -68,6 +77,35 @@ describe('idle lock', () => {
     clock.jump(5000)
     expect(locks).toBe(0)
     lock.check()
+    expect(locks).toBe(1)
+  })
+
+  // A sleeping computer stops the timer, and the page never becomes hidden, so nothing calls check().
+  it('locks instead of starting over when the first touch comes after the time is up', () => {
+    const clock = fakeClock()
+    let locks = 0
+    const lock = createIdleLock({ timeoutMs: 300_000, onLock: () => locks++, ...clock })
+    clock.jump(8 * 3_600_000)
+    lock.poke()
+    expect(locks).toBe(1)
+  })
+
+  it('locks soon after waking even if nobody touches anything', () => {
+    const clock = fakeClock()
+    let locks = 0
+    createIdleLock({ timeoutMs: 900_000, onLock: () => locks++, ...clock })
+    clock.sleep(8 * 3_600_000)
+    clock.advance(20_000)
+    expect(locks).toBe(1)
+  })
+
+  it('still locks on time when the clock is set back', () => {
+    const clock = fakeClock()
+    let locks = 0
+    createIdleLock({ timeoutMs: 60_000, onLock: () => locks++, ...clock })
+    clock.advance(30_000)
+    clock.setBack(3_600_000)
+    clock.advance(80_000)
     expect(locks).toBe(1)
   })
 

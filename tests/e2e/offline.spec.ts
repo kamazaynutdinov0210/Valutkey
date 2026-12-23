@@ -22,7 +22,7 @@ test('works with no internet: reload, unlock, save and read a password', async (
   await expect(page.getByRole('heading', { name: 'VaultKey is locked' })).toBeVisible()
   await unlock(page, MASTER) // needs the Argon2 worker and WebAssembly, served from the cache
 
-  await page.getByRole('button', { name: 'Add password' }).click()
+  await page.getByRole('button', { name: 'Add item', exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill('Offline entry')
   await page.getByLabel('Password', { exact: true }).fill('typed-while-offline-1')
   await page.getByRole('button', { name: 'Save', exact: true }).click()

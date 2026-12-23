@@ -5,11 +5,12 @@ import { initServiceWorker } from './pwa/updates'
 import { initTrustedTypes } from './security/trustedTypes'
 import { secretClipboard } from './ui/clipboard'
 import { App } from './ui/App'
-import { applyTheme, getTheme } from './ui/prefs'
+import { applyMotion, applyTheme, getReduceMotion, getTheme } from './ui/prefs'
 import { setRemoteLockCleanup } from './vault/lockHooks'
 import './index.css'
 
 applyTheme(getTheme())
+applyMotion(getReduceMotion())
 setRemoteLockCleanup(() => void secretClipboard().clearNow())
 
 initTrustedTypes() // before Workbox registers /sw.js from a string

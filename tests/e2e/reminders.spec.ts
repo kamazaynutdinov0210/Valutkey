@@ -6,7 +6,7 @@ test('a reminder becomes overdue, and confirming a new password resets it', asyn
   await createVault(page)
 
   // a password with a reminder every 2 weeks
-  await page.getByRole('button', { name: 'Add password' }).click()
+  await page.getByRole('button', { name: 'Add item', exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill('Example bank')
   await page.getByLabel('Password', { exact: true }).fill('old-password-123')
   await page.getByLabel('Remind me to change this password').check()
@@ -47,7 +47,7 @@ test('a reminder becomes overdue, and confirming a new password resets it', asyn
 
 test('turning the reminder off removes it', async ({ page }) => {
   await createVault(page)
-  await page.getByRole('button', { name: 'Add password' }).click()
+  await page.getByRole('button', { name: 'Add item', exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill('Gym')
   await page.getByLabel('Remind me to change this password').check()
   await page.getByRole('button', { name: 'Save', exact: true }).click()

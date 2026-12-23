@@ -8,19 +8,19 @@ const items = [
   },
   {
     title: 'Browser memory',
-    body: 'While unlocked, the vault key lives in memory as a non-extractable browser key. It is cleared when you lock or close the app.',
+    body: 'While unlocked, the vault key lives in memory as a non-extractable browser key. VaultKey drops it when you lock or close the app. A browser gives no way to prove that memory has been wiped.',
   },
   {
     title: 'Master password and recovery key',
-    body: 'Neither your master password nor your recovery key is stored or transmitted. They exist only in your memory and on the paper or device you choose.',
+    body: 'Neither your master password nor your recovery key is saved by VaultKey or sent anywhere. If you lose both, nobody can open the vault, including the people who make VaultKey.',
   },
   {
     title: 'Preferences',
-    body: 'Theme, auto-lock, and notification preferences are non-secret settings stored locally. They cannot open your vault.',
+    body: 'Theme, lock, clipboard, generator and notification preferences are non-secret settings stored locally. They cannot open your vault.',
   },
   {
     title: 'Clipboard',
-    body: 'Copied values are cleared from the clipboard after about 30 seconds. The app never reads the clipboard.',
+    body: 'VaultKey overwrites a copied value after the time you choose in Settings, while it is still open. It cannot clear copies that your device keeps itself, such as clipboard history or a clipboard shared between devices. It never reads the clipboard.',
   },
   {
     title: 'Network',

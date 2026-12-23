@@ -42,7 +42,7 @@ for (const width of [320, 360, 1280]) {
 test('reminder badge is announced and does not cover the mobile icon', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 })
   await createVault(page)
-  await page.getByRole('button', { name: 'Add password' }).click()
+  await page.getByRole('button', { name: 'Add item', exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill('Due soon')
   await page.getByLabel('Password', { exact: true }).fill('a-typed-password-1')
   await page.getByLabel('Remind me to change this password').check()

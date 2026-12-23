@@ -53,6 +53,16 @@ describe('clipboard auto-clear', () => {
     expect(CLIPBOARD_CLEAR_MS).toBe(30_000)
   })
 
+  it('uses the time chosen when the copy is made', async () => {
+    const waits: number[] = []
+    let ms = 10_000
+    const cleaner = createClipboardCleaner({ clipboard: { writeText: async () => undefined }, delayMs: () => ms, setTimer: (_fn, wait) => waits.push(wait), clearTimer: () => undefined, onReturn: () => () => undefined })
+    await cleaner.copy('a')
+    ms = 60_000
+    await cleaner.copy('b')
+    expect(waits).toEqual([10_000, 60_000])
+  })
+
   it('copies, then overwrites with an empty string when the timer fires', async () => {
     const { cleaner, writes, timers, fire } = setup()
     await cleaner.copy('s3cret')

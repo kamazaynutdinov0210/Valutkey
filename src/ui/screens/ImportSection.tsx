@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { importCsv, type ImportPreview } from '../../sync/importCsv'
+import { importCsv, toInput, type ImportPreview } from '../../sync/importCsv'
 import { recordActivity } from '../../security/activityStore'
-import type { EntryInput } from '../../vault/entry'
+import { TOTP_FIELD } from '../../vault/itemFields'
 import type { VaultApi } from '../useVault'
 import { Button, Card, Field } from '../components'
 import { describeError } from '../messages'
@@ -30,18 +30,7 @@ export function ImportSection({ vault, vaultKey, vaultId }: { vault: VaultApi; v
     setBusy(true); setError('')
     try {
       const selected = preview.records.filter((r) => r.selected)
-      const inputs: EntryInput[] = selected.map((r) => ({
-        title: r.title || 'Imported',
-        username: r.username,
-        email: r.email ?? '',
-        url: r.url,
-        password: r.password,
-        notes: r.notes,
-        tags: r.tags,
-        favorite: r.favorite ?? false,
-        generator: { mode: 'password', length: 20, upper: true, lower: true, digits: true, symbols: true, excludeLookalikes: true },
-      }))
-      const created = await vault.createMany(inputs)
+      const created = await vault.createMany(selected.map(toInput))
       await recordActivity('import-completed', `Imported ${created.length} item(s)`, vaultKey, vaultId)
       const notes = [...new Set(preview.records.filter((r) => r.errors.length > 0).flatMap((r) => r.errors))]
       setNote(`Imported ${created.length} item(s).${notes.length ? ` Validation notes: ${notes.slice(0, 3).join('; ')}` : ' Duplicates and unsafe URLs were skipped or cleaned.'}`)
@@ -52,15 +41,18 @@ export function ImportSection({ vault, vaultKey, vaultId }: { vault: VaultApi; v
 
   return (
     <Card title="Import passwords" className="gap-3">
-      <p className="text-sm text-muted-foreground">Import a CSV file (including Bitwarden-compatible exports). Data stays local, nothing is saved until you press “Import selected”, you’ll see a preview, duplicates are skipped by default, and unsafe URL schemes are removed. If the CSV contains unencrypted passwords, handle the file carefully and delete it after import.</p>
+      <p className="text-sm text-muted-foreground">Bring in a CSV file from another password manager or a browser. It is read on this device. You see a preview first, and nothing is saved until you choose “Import selected”. A CSV file is not encrypted, so delete it once you have checked the result.</p>
       <Field label="Choose CSV file" type="file" accept=".csv,text/csv" onChange={(e) => void choose(e.target.files?.[0])} />
       {preview && (
         <div className="rounded-2xl bg-surface-2 p-4 text-sm">
           <p><strong>Detected:</strong> {preview.detectedFormat}. <strong>Rows:</strong> {preview.records.length}. Select items to import.</p>
           {preview.ignored.length > 0 && (
             <p className="text-warningtext" role="status">
-              Columns not imported: {preview.ignored.join(', ')} (for example TOTP or other unsupported fields are not stored.)
+              Not imported: the {preview.ignored.length === 1 ? 'column' : 'columns'} {preview.ignored.join(', ')}. Keep the original file until you have checked that you don’t need {preview.ignored.length === 1 ? 'it' : 'them'}.
             </p>
+          )}
+          {preview.records.some((r) => r.fields.some((f) => f.label === TOTP_FIELD)) && (
+            <p role="status">This file has secrets for one-time codes. They are saved as hidden fields, but VaultKey does not make the codes. Keep your authenticator app.</p>
           )}
           {preview.errors.map((e) => <p key={e} className="text-warningtext" role="status">{e}</p>)}
           <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto" aria-label="Import preview">

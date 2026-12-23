@@ -40,13 +40,13 @@ describe('LOGIC-001 regression (R3)', () => {
     expect(effectiveRotationStatus(e, NOW)).toBeNull()
     expect(dueEntries([e], NOW).overdue).toHaveLength(0)
     expect(buildDashboard([e], NOW).overdueCount).toBe(0)
-    expect(analyzeVaultHealth([e], NOW).weakEntries.find((w) => w.entryId === e.id)?.issues.find((i) => i.id === 'rotation-overdue')).toBeUndefined()
+    expect(JSON.stringify(analyzeVaultHealth([e], NOW))).not.toContain('rotation-overdue')
   })
   it('snoozed active reminder is not overdue', () => {
     const e = entry({ snoozedUntil: NOW + 10 * 86400_000 })
     expect(effectiveRotationStatus(e, NOW)?.state).not.toBe('overdue')
     expect(buildDashboard([e], NOW).overdueCount).toBe(0)
-    expect(analyzeVaultHealth([e], NOW).weakEntries.find((w) => w.entryId === e.id)?.issues.find((i) => i.id === 'rotation-overdue')).toBeUndefined()
+    expect(JSON.stringify(analyzeVaultHealth([e], NOW))).not.toContain('rotation-overdue')
   })
 })
 

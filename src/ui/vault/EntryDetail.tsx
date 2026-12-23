@@ -1,8 +1,10 @@
 import { describeDue, describeRotation, effectiveRotationStatus } from '../../reminders/schedule'
-import { safeHttpUrl, type Entry } from '../../vault/entry'
+import { hasPassword, itemType, ITEM_TYPE_LABELS, safeHttpUrl, type Entry } from '../../vault/entry'
 import { secretClipboard } from '../clipboard'
 import { Button, Card, Screen } from '../components'
 import { Dialog } from '../Dialog'
+import { getClipboardSeconds } from '../prefs'
+import { Star } from './ItemIcon'
 import type { VaultApi } from '../useVault'
 import { useState, type ReactNode } from 'react'
 
@@ -18,20 +20,42 @@ function Row({ label, children, action }: { label: string; children: ReactNode; 
   )
 }
 
-export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved }: { vault: VaultApi; entry: Entry; onBack: () => void; onEdit: () => void; onRotate: () => void; onRemoved: (entry: Entry) => void }) {
+/** One value with its own copy button. A secret one starts hidden, and its value is not in the page until asked for. */
+function ValueRow({ label, value, secret, onCopy, more, testId }: { label: string; value: string; secret?: boolean; onCopy: (value: string, label: string) => void; more?: ReactNode; testId?: string }) {
   const [show, setShow] = useState(false)
+  const name = label.charAt(0).toLowerCase() + label.slice(1)
+  return (
+    <Row
+      label={label}
+      action={
+        <>
+          {secret && <Button variant="secondary" aria-pressed={show} aria-label={`${show ? 'Hide' : 'Show'} ${name}`} onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</Button>}
+          <Button variant={secret ? 'primary' : 'secondary'} aria-label={`Copy ${name}`} onClick={() => onCopy(value, label)}>Copy</Button>
+          {more}
+        </>
+      }
+    >
+      <span data-testid={testId} className={secret ? 'whitespace-pre-wrap font-mono text-lg' : 'whitespace-pre-wrap'}>{secret && !show ? '••••••••••' : value}</span>
+    </Row>
+  )
+}
+
+export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved }: { vault: VaultApi; entry: Entry; onBack: () => void; onEdit: () => void; onRotate: () => void; onRemoved: (entry: Entry) => void }) {
   const [note, setNote] = useState('')
   const [confirming, setConfirming] = useState(false)
   const [confirmRestore, setConfirmRestore] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [shownHistory, setShownHistory] = useState<Record<number, boolean>>({})
   const link = safeHttpUrl(entry.url)
+  const type = itemType(entry)
+  const withPassword = hasPassword(type) || entry.password !== ''
   const rotation = effectiveRotationStatus(entry, Date.now())
 
   const copy = async (text: string, what?: string) => {
-    try { await secretClipboard().copy(text); if (what) setNote(`${what} copied. It will be cleared from your clipboard in 30 seconds.`) }
+    try { await secretClipboard().copy(text); if (what) setNote(`${what} copied. VaultKey will clear the clipboard in ${getClipboardSeconds()} seconds if it is still open.`) }
     catch { setNote('Couldn’t copy. Select the text and copy it yourself.') }
   }
+  const copyValue = (value: string, label: string) => void copy(value, label)
   const remove = async () => {
     setBusy(true)
     try {
@@ -50,7 +74,7 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
   const confirmRestoreHistory = async () => {
     if (confirmRestore === null) return
     setBusy(true)
-    try { await vault.restoreHistory(entry.id, confirmRestore); setNote('Previous password restored and re-encrypted.') }
+    try { await vault.restoreHistory(entry.id, confirmRestore); setNote('Earlier password restored.') }
     catch { setNote('Could not restore that password version.') }
     finally { setBusy(false); setConfirmRestore(null) }
   }
@@ -59,33 +83,38 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
     <Screen title={entry.title}>
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" onClick={onBack}>Back to vault</Button>
-        <Button variant="secondary" onClick={() => void vault.toggleFavorite(entry.id)} aria-pressed={Boolean(entry.favorite)} className="inline-flex items-center gap-2"><svg width="15" height="15" viewBox="0 0 24 24" fill={entry.favorite ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={2} strokeLinejoin="round" aria-hidden="true" focusable={false} className="shrink-0 text-accent"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8L12 3z" /></svg>{entry.favorite ? 'Favorited' : 'Favorite'}</Button>
+        <Button variant="secondary" onClick={() => void vault.toggleFavorite(entry.id)} aria-pressed={Boolean(entry.favorite)} className="inline-flex items-center gap-2"><Star filled={Boolean(entry.favorite)} size={15} />{entry.favorite ? 'Favorited' : 'Favorite'}</Button>
       </div>
 
       <Card className="!gap-6">
-        {entry.username && <Row label="Username" action={<Button variant="secondary" onClick={() => void copy(entry.username)}>Copy username</Button>}>{entry.username}</Row>}
-        <Row label="Password" action={<><Button variant="secondary" aria-pressed={show} onClick={() => setShow(!show)}>{show ? 'Hide password' : 'Show password'}</Button><Button onClick={() => void copy(entry.password)}>Copy password</Button></>}>
-          <span data-testid="password-value" className="font-mono text-lg">{show ? entry.password : '••••••••••'}</span>
-        </Row>
+        {type !== 'login' && <Row label="Type">{ITEM_TYPE_LABELS[type].one}</Row>}
+        {entry.username && <ValueRow label="Username" value={entry.username} onCopy={copyValue} />}
+        {entry.email && <ValueRow label="Email" value={entry.email} onCopy={copyValue} />}
+        {withPassword && (entry.password
+          ? <ValueRow label="Password" value={entry.password} secret testId="password-value" onCopy={copyValue} more={<Button variant="secondary" onClick={onRotate}>Change password</Button>} />
+          : <Row label="Password">No password saved.</Row>)}
+        {entry.fields?.map((f, i) => <ValueRow key={`${i}-${f.label}`} label={f.label} value={f.value} secret={f.secret} onCopy={copyValue} />)}
         {entry.url && <Row label="Website">{link ? <a href={link} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2">{entry.url}</a> : entry.url}</Row>}
+        {entry.application && <Row label="Application">{entry.application}</Row>}
+        {entry.accountStatus === 'inactive' && <Row label="Account status">Inactive</Row>}
         {entry.category && <Row label="Category">{entry.category}</Row>}
         {entry.notes && <Row label="Notes"><span className="whitespace-pre-wrap text-base">{entry.notes}</span></Row>}
         {entry.tags.length > 0 && <Row label="Tags"><span className="flex flex-wrap gap-1">{entry.tags.map((t) => <span key={t} className="rounded-full bg-surface-2 px-2.5 py-0.5 text-sm">{t}</span>)}</span></Row>}
-        {rotation && <Row label="Reminder" action={<Button variant="secondary" onClick={onRotate}>Change password</Button>}><span className="text-base">Change it {describeRotation(entry.rotation!)}. {describeDue(rotation)}.</span></Row>}
+        {rotation && <Row label="Reminder"><span className="text-base">Change it {describeRotation(entry.rotation!)}. {describeDue(rotation)}.</span></Row>}
       </Card>
 
       {entry.history.length > 0 && (
         <Card title={`Password history (${entry.history.length})`}>
           <p className="text-sm font-medium">{entry.history.length === 1 ? '1 earlier password is kept.' : `${entry.history.length} earlier passwords are kept.`}</p>
-          <p className="text-sm text-muted-foreground">Previous versions are encrypted. Restoring saves the current password to history and re-encrypts the entry.</p>
+          <p className="text-sm text-muted-foreground">Previous versions are encrypted. Restoring one keeps the current password in this list.</p>
           <ul className="flex flex-col gap-2">
             {entry.history.map((h, i) => (
               <li key={`${h.replacedAt}-${i}`} className="rounded-2xl bg-surface-2 p-4 text-sm">
                 <p className="font-semibold">Replaced {date(h.replacedAt)} <span className="font-medium text-muted-foreground">({h.reason})</span></p>
                 <p className="mt-1 break-all font-mono text-base">{shownHistory[i] ? h.password : '••••••••••'}</p>
                 <div className="flex flex-wrap gap-2 pt-2">
-                  <Button variant="secondary" onClick={() => setShownHistory((s) => ({ ...s, [i]: !s[i] }))}>{shownHistory[i] ? 'Hide' : 'Reveal'}</Button>
-                  <Button variant="secondary" onClick={() => void copy(h.password, 'Historical password')}>Copy</Button>
+                  <Button variant="secondary" onClick={() => setShownHistory((s) => ({ ...s, [i]: !s[i] }))} aria-pressed={shownHistory[i] ?? false}>{shownHistory[i] ? 'Hide' : 'Show'}</Button>
+                  <Button variant="secondary" onClick={() => void copy(h.password, 'Earlier password')}>Copy</Button>
                   <Button variant="secondary" disabled={busy} onClick={() => void restoreHistory(i)}>Restore</Button>
                 </div>
               </li>
@@ -97,7 +126,7 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
       <p className="text-sm text-muted-foreground">Saved {date(entry.createdAt)}. Last changed {date(entry.updatedAt)}{entry.lastAccessedAt ? `. Last used ${date(entry.lastAccessedAt)}.` : '.'}</p>
       <p role="status" aria-live="polite" className="min-h-6 text-sm">{note}</p>
 
-      <Dialog open={confirming} onClose={() => setConfirming(false)} label="Delete password">
+      <Dialog open={confirming} onClose={() => setConfirming(false)} label="Delete item">
         <div className="flex w-full max-w-md flex-col gap-3">
           <p className="font-medium [overflow-wrap:anywhere]">Delete “{entry.title}”? You can undo this for a few seconds afterwards.</p>
           <div className="flex flex-wrap gap-2">

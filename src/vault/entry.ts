@@ -2,8 +2,25 @@ import { defaultSettings, parseSettings, type GeneratorSettings } from '../gener
 
 export type RotationUnit = 'day' | 'week' | 'month'
 
-/** Legacy category value still used by the dashboard's secure-note count. */
+/** Before items had types, a secure note was an entry with this category and no password. */
 export const NOTE_CATEGORY = 'Secure note'
+
+export const ITEM_TYPES = ['login', 'note', 'card', 'identity', 'wifi'] as const
+export type ItemType = (typeof ITEM_TYPES)[number]
+export const ITEM_TYPE_LABELS: Record<ItemType, { one: string; many: string }> = {
+  login: { one: 'Login', many: 'Logins' },
+  note: { one: 'Secure note', many: 'Secure notes' },
+  card: { one: 'Card', many: 'Cards' },
+  identity: { one: 'Identity', many: 'Identities' },
+  wifi: { one: 'Wi-Fi', many: 'Wi-Fi' },
+}
+
+/** An extra field on an item. A secret one is hidden until asked for, and is never searched or previewed. */
+export interface CustomField {
+  label: string
+  value: string
+  secret?: boolean
+}
 
 export interface Rotation {
   every: number
@@ -28,9 +45,11 @@ export interface HistoryItem {
   reason: 'rotation' | 'edit' | 'import'
 }
 
-/** One saved login. Lives only inside an encrypted record. */
+/** One saved item. Lives only inside an encrypted record. */
 export interface Entry {
   id: string
+  type?: ItemType // missing on items made before types existed; read it with itemType()
+  fields?: CustomField[]
   title: string
   username: string
   url: string
@@ -70,6 +89,8 @@ export interface Entry {
 
 /** What the person types in the form. */
 export interface EntryInput {
+  type?: ItemType
+  fields?: CustomField[]
   title: string
   username: string
   url: string
@@ -98,7 +119,7 @@ export interface EntryInput {
   lastChangeError?: string
 }
 
-export const LIMITS = { title: 200, username: 200, url: 2000, password: 1024, notes: 10_000, tag: 40, tags: 20, history: 20, category: 40, email: 200, application: 200, icon: 512 } as const
+export const LIMITS = { title: 200, username: 200, url: 2000, password: 1024, notes: 10_000, tag: 40, tags: 20, history: 20, category: 40, email: 200, application: 200, icon: 512, fields: 40, fieldLabel: 60, fieldValue: 4000 } as const
 
 /** Messages are written for the person, so the form can show them as they are. */
 export class EntryError extends Error {
@@ -106,6 +127,27 @@ export class EntryError extends Error {
     super(message)
     this.name = 'EntryError'
   }
+}
+
+export function itemType(e: Pick<Entry, 'type' | 'category' | 'password'>): ItemType {
+  // A type from a newer version is kept as it is and shown as a login.
+  if (e.type) return ITEM_TYPES.includes(e.type) ? e.type : 'login'
+  return e.category === NOTE_CATEGORY && !e.password ? 'note' : 'login'
+}
+
+/** Only these have a password of their own, so only these are rated, reused or due for a change. */
+export const hasPassword = (type: ItemType): boolean => type === 'login' || type === 'wifi'
+
+/** Empty rows are dropped. A value without a name is refused, because it would be shown without meaning. */
+export function normalizeFields(fields: CustomField[]): CustomField[] {
+  const out = fields
+    .map((f) => ({ label: f.label.trim(), value: f.value, ...(f.secret ? { secret: true } : {}) }))
+    .filter((f) => f.value.trim() !== '')
+  if (out.some((f) => !f.label)) throw new EntryError('Give each extra field a name.')
+  if (out.length > LIMITS.fields) throw new EntryError(`Use up to ${LIMITS.fields} extra fields.`)
+  if (out.some((f) => f.label.length > LIMITS.fieldLabel)) throw new EntryError(`A field name is too long (up to ${LIMITS.fieldLabel} characters).`)
+  if (out.some((f) => f.value.length > LIMITS.fieldValue)) throw new EntryError(`A field is too long (up to ${LIMITS.fieldValue} characters).`)
+  return out
 }
 
 export function normalizeTags(tags: string[]): string[] {
@@ -130,7 +172,7 @@ export function parseTagText(text: string): string[] {
 /** Checks and tidies form input before it is saved. */
 export function normalizeInput(input: EntryInput): EntryInput {
   const title = input.title.trim()
-  if (!title) throw new EntryError('Give this password a title.')
+  if (!title) throw new EntryError('Give this item a title.')
   const tooLong = (value: string, max: number, name: string) => {
     if (value.length > max) throw new EntryError(`${name} is too long (up to ${max} characters).`)
   }
@@ -162,6 +204,11 @@ export function normalizeInput(input: EntryInput): EntryInput {
     tags: normalizeTags(input.tags),
     generator: input.generator,
   }
+  if (has('type')) out.type = input.type
+  if (has('fields')) {
+    const fields = normalizeFields(input.fields ?? [])
+    out.fields = fields.length ? fields : undefined
+  }
   if (has('category')) out.category = category || undefined
   if (has('favorite')) out.favorite = Boolean(input.favorite)
   if (has('rotation')) out.rotation = input.rotation
@@ -182,10 +229,6 @@ export function normalizeInput(input: EntryInput): EntryInput {
   return out
 }
 
-/**
- * Makes a link we are willing to open. Only http and https: a saved "javascript:" address
- * must never become a clickable link. A bare "example.com" is treated as https.
- */
 /** Convert a stored entry back into form input (only defined keys pass through). */
 export function toEntryInput(entry: Entry): EntryInput {
   const out: EntryInput = {
@@ -197,6 +240,8 @@ export function toEntryInput(entry: Entry): EntryInput {
     tags: [...entry.tags],
     generator: entry.generator,
   }
+  if (entry.type !== undefined) out.type = entry.type
+  if (entry.fields !== undefined) out.fields = entry.fields.map((f) => ({ ...f }))
   if (entry.category !== undefined) out.category = entry.category
   if (entry.favorite !== undefined) out.favorite = entry.favorite
   if (entry.rotation !== undefined) out.rotation = { every: entry.rotation.every, unit: entry.rotation.unit }
@@ -221,6 +266,10 @@ export function passwordSetAt(e: Entry): number {
   return e.lastPasswordChangeAt ?? e.history[0]?.replacedAt ?? e.createdAt
 }
 
+/**
+ * Makes a link we are willing to open. Only http and https: a saved "javascript:" address
+ * must never become a clickable link. A bare "example.com" is treated as https.
+ */
 export function safeHttpUrl(text: string): string | null {
   const trimmed = text.trim()
   if (!trimmed) return null
@@ -250,6 +299,24 @@ const num = (r: Record<string, unknown>, k: string): number => {
   return typeof v === 'number' && Number.isFinite(v) ? v : fail()
 }
 
+// Every key this version reads. Anything else was written by a newer version, and is carried along
+// untouched so that editing an item here does not delete what that version saved.
+const KNOWN_KEYS = new Set([
+  'id', 'type', 'fields', 'title', 'username', 'url', 'password', 'notes', 'tags', 'category', 'favorite', 'lastAccessedAt', 'createdAt', 'updatedAt',
+  'generator', 'rotation', 'history', 'deletedAt', 'archivedAt', 'email', 'application', 'accountStatus', 'icon', 'automationEnabled', 'automationMode',
+  'requireConfirmation', 'reminderEnabled', 'lastPasswordChangeAt', 'nextPasswordChangeAt', 'reminderIntervalDays', 'snoozedUntil', 'automationLastRunAt',
+  'automationLastStatus', 'lastChangeMethod', 'lastChangeStatus', 'lastChangeError', 'changeHistoryCount',
+  '__proto__', 'constructor', 'prototype', // never copied: they would change the object itself
+])
+
+function parseFields(raw: unknown): CustomField[] {
+  if (!Array.isArray(raw) || raw.length > LIMITS.fields) fail()
+  return (raw as unknown[]).map((item) => {
+    const f = asRecord(item)
+    return { label: str(f, 'label', LIMITS.fieldLabel), value: str(f, 'value', LIMITS.fieldValue), ...(f.secret === true ? { secret: true } : {}) }
+  })
+}
+
 export function parseEntry(raw: unknown): Entry {
   const r = asRecord(raw)
   const tags = Array.isArray(r.tags) && r.tags.every((t) => typeof t === 'string' && t.length <= LIMITS.tag) && r.tags.length <= LIMITS.tags ? (r.tags as string[]) : fail()
@@ -275,6 +342,9 @@ export function parseEntry(raw: unknown): Entry {
     generator,
     history,
   }
+  for (const key of Object.keys(r)) if (!KNOWN_KEYS.has(key)) (entry as unknown as Record<string, unknown>)[key] = r[key]
+  if (typeof r.type === 'string' && r.type.length <= 40) entry.type = r.type as ItemType
+  if (r.fields !== undefined) entry.fields = parseFields(r.fields)
   if (typeof r.category === 'string' && r.category.length <= LIMITS.category) entry.category = r.category
   if (r.favorite === true) entry.favorite = true
   if (typeof r.lastAccessedAt === 'number' && Number.isFinite(r.lastAccessedAt)) entry.lastAccessedAt = r.lastAccessedAt

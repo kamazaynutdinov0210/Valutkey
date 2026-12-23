@@ -1,5 +1,6 @@
 import { CryptoError } from '../crypto/errors'
 import { SyncError } from '../sync/file'
+import { StaleSessionError } from '../vault/storage'
 
 /** Plain-language messages. They never reveal more than the person needs. */
 export function describeError(error: unknown): string {
@@ -44,5 +45,6 @@ export function describeError(error: unknown): string {
         return 'That file has too many entries to be a VaultKey file.'
     }
   }
+  if (error instanceof StaleSessionError) return 'This device’s vault was changed in another tab, so nothing was saved here. Reload this page to see it.'
   return 'Something went wrong. Please try again.'
 }

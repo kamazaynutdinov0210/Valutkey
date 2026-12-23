@@ -20,8 +20,10 @@ export function Button({ variant = 'primary', className = '', ...props }: Button
   )
 }
 
-export function Field({ label, hint, error, ...input }: { label: string; hint?: string; error?: string } & InputHTMLAttributes<HTMLInputElement>) {
+/** `reveal` adds a button that shows and hides a secret value. It starts hidden every time. */
+export function Field({ label, hint, error, reveal, ...input }: { label: string; hint?: string; error?: string; reveal?: boolean } & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId()
+  const [shown, setShown] = useState(false)
   const describedBy = [hint ? `${id}-hint` : undefined, error ? `${id}-error` : undefined].filter(Boolean).join(' ') || undefined
   return (
     <div className="flex flex-col gap-1.5">
@@ -33,13 +35,17 @@ export function Field({ label, hint, error, ...input }: { label: string; hint?: 
           {hint}
         </p>
       )}
-      <input
-        id={id}
-        aria-describedby={describedBy}
-        aria-invalid={error ? true : undefined}
-        className="min-h-11 w-full min-w-0 rounded-xl border border-line bg-surface px-3.5 text-base text-foreground focus:border-accent"
-        {...input}
-      />
+      <div className="flex gap-2">
+        <input
+          id={id}
+          aria-describedby={describedBy}
+          aria-invalid={error ? true : undefined}
+          className="min-h-11 w-full min-w-0 rounded-xl border border-line bg-surface px-3.5 text-base text-foreground focus:border-accent"
+          {...input}
+          type={reveal && shown ? 'text' : input.type}
+        />
+        {reveal && <Button variant="secondary" aria-pressed={shown} aria-label={shown ? `Hide ${label}` : `Show ${label}`} onClick={() => setShown(!shown)}>{shown ? 'Hide' : 'Show'}</Button>}
+      </div>
       {error && (
         <p id={`${id}-error`} role="alert" className="text-sm font-medium text-dangertext">
           {error}
@@ -98,6 +104,26 @@ export function Toggle({ label, ...input }: { label: string } & Omit<InputHTMLAt
   )
 }
 
+/** A labelled choice from a short list. The value keeps its type, so callers never parse text. */
+export function Choice<T extends string | number>({ label, hint, value, options, onChange }: { label: string; hint?: string; value: T; options: readonly (readonly [T, string])[]; onChange: (value: T) => void }) {
+  const id = useId()
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-semibold text-foreground">{label}</label>
+      {hint && <p id={`${id}-hint`} className="text-sm text-muted-foreground">{hint}</p>}
+      <select
+        id={id}
+        className="select"
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        value={value}
+        onChange={(e) => { const found = options.find(([v]) => String(v) === e.target.value); if (found) onChange(found[0]) }}
+      >
+        {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
+      </select>
+    </div>
+  )
+}
+
 export function StrengthMeter({ strength }: { strength: Strength | null }) {
   const level = strength?.level ?? -1
   return (
@@ -119,7 +145,7 @@ export function StrengthMeter({ strength }: { strength: Strength | null }) {
       <p className="text-sm">
         {strength ? (
           <>
-            <strong>{strength.label}.</strong> {strength.crackTime === 'not in practice' ? 'Even a fast attacker with a stolen copy could not guess it in practice.' : `A fast attacker with a stolen copy could guess it ${strength.crackTime}.`}
+            <strong>{strength.label}.</strong> {strength.crackTime === 'not in practice' ? 'By our estimate, guessing it would take far longer than any realistic attack.' : `By our estimate, a fast attacker with a stolen copy could guess it ${strength.crackTime}.`}
             {strength.hint ? ` ${strength.hint}` : ''}
           </>
         ) : (

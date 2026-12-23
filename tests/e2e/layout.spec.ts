@@ -110,7 +110,13 @@ test('every screen: no sideways scroll, whole button labels, visible focus ring'
   await createVault(page, async () => check('recovery key'))
   await check('empty vault')
 
-  await page.getByRole('button', { name: 'Add password' }).click()
+  await page.getByRole('button', { name: 'Add item', exact: true }).click()
+  for (const type of ['Secure note', 'Card', 'Identity', 'Wi-Fi']) {
+    await page.getByText(type, { exact: true }).click()
+    if (type === 'Card') await page.getByRole('button', { name: 'Add a field' }).click()
+    await check(`${type} form`, { rings: type === 'Card' })
+  }
+  await page.getByText('Login', { exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill(LONG_TITLE)
   await page.getByLabel('Username or email').fill(LONG_USER)
   await page.getByLabel('Website').fill('bank.example.com')
@@ -134,6 +140,10 @@ test('every screen: no sideways scroll, whole button labels, visible focus ring'
   await page.getByRole('button', { name: 'Cancel' }).click()
   await tab(page, 'Overview').click()
   await check('overview')
+  await page.keyboard.press('Control+k')
+  await page.getByRole('combobox', { name: 'Search items and actions' }).fill('a')
+  await check('quick find', { rings: false })
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Password health' }).click()
   await check('password health')
   await page.getByRole('button', { name: 'Back to vault' }).click()
@@ -157,6 +167,9 @@ test('every screen: no sideways scroll, whole button labels, visible focus ring'
     await check(`settings, ${panel}`, { rings: false })
     await toggle.click()
   }
+  await page.getByRole('button', { name: 'Export as CSV' }).click()
+  await check('export question', { rings: false })
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Erase all data' }).click()
   await check('erase question', { rings: false })
   await page.keyboard.press('Escape')

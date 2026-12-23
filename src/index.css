@@ -1,4 +1,4 @@
-﻿@tailwind base;
+@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
@@ -139,6 +139,11 @@
   .row-link {
     @apply -mx-3 flex min-h-14 items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-surface-2;
     width: calc(100% + 1.5rem);
+  }
+  /* The command palette opens near the top, so its results grow downwards and the box stays put. */
+  .palette {
+    width: 36rem;
+    margin-top: 12svh;
   }
   .select {
     @apply min-h-11 min-w-0 max-w-full rounded-xl border border-line bg-surface px-3 text-base text-foreground;

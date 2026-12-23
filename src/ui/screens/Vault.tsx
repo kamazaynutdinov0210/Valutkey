@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Entry } from '../../vault/entry'
+import type { Entry, ItemType } from '../../vault/entry'
 import type { SortKey } from '../../vault/search'
 import { Button, Screen } from '../components'
 import { PasswordHealth } from './PasswordHealth'
@@ -11,15 +11,19 @@ import type { VaultApi } from '../useVault'
 
 type View = { kind: 'list' } | { kind: 'health' } | { kind: 'detail'; id: string } | { kind: 'form'; id?: string } | { kind: 'rotate'; id: string }
 
+/** What another part of the app asked the Vault to show. It counts once: coming back later shows the list. */
+export type VaultRequest = { kind: 'detail'; id: string } | { kind: 'health' } | { kind: 'form' }
+
 const UNDO_MS = 10_000
 
-export function Vault({ vault, dueCount, onReview, focusEntryId, healthSignal }: { vault: VaultApi; dueCount: number; onReview: () => void; focusEntryId?: string; healthSignal?: number }) {
+export function Vault({ vault, dueCount, onReview, request, onArrived, onImport, onBackup }: { vault: VaultApi; dueCount: number; onReview: () => void; request: VaultRequest | null; onArrived: () => void; onImport: () => void; onBackup: () => void }) {
   const [view, setView] = useState<View>({ kind: 'list' })
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState<string | undefined>(undefined)
   const [sort, setSort] = useState<SortKey>('title')
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [category, setCategory] = useState<string | undefined>(undefined)
+  const [type, setType] = useState<ItemType | undefined>(undefined)
   const [undo, setUndo] = useState<Entry | null>(null)
   const undoTimer = useRef<number | undefined>(undefined)
   // The list pane is only mounted beside the detail on wide screens; on narrow screens
@@ -38,11 +42,10 @@ export function Vault({ vault, dueCount, onReview, focusEntryId, healthSignal }:
   }, [])
 
   useEffect(() => {
-    if (focusEntryId) setView({ kind: 'detail', id: focusEntryId })
-  }, [focusEntryId])
-  useEffect(() => {
-    if (healthSignal) setView({ kind: 'health' })
-  }, [healthSignal])
+    if (!request) return
+    setView(request)
+    onArrived()
+  }, [request, onArrived])
 
   if (vault.error) {
     return (
@@ -54,7 +57,7 @@ export function Vault({ vault, dueCount, onReview, focusEntryId, healthSignal }:
   if (!vault.ready) {
     return (
       <Screen title="Vault">
-        <p aria-busy="true">Opening your passwords…</p>
+        <p aria-busy="true">Opening your vault…</p>
       </Screen>
     )
   }
@@ -103,6 +106,10 @@ export function Vault({ vault, dueCount, onReview, focusEntryId, healthSignal }:
       onFavoritesOnly={setFavoritesOnly}
       category={category}
       onCategory={setCategory}
+      type={type}
+      onType={setType}
+      onImport={onImport}
+      onBackup={onBackup}
     />
   )
 

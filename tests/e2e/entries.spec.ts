@@ -2,11 +2,11 @@ import { expect, test, type Page } from '@playwright/test'
 import { createVault, lockNow, unlock } from './helpers'
 
 async function addEntry(page: Page, title: string, username: string, tags: string) {
-  await page.getByRole('button', { name: 'Add password' }).click()
+  await page.getByRole('button', { name: 'Add item', exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Username or email').fill(username)
   await page.getByLabel('Website').fill(`${title.split(' ')[0]?.toLowerCase()}.example.com`)
-  await page.getByRole('button', { name: 'Generate' }).click()
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
   await page.getByLabel('Tags').fill(tags)
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
@@ -15,7 +15,7 @@ async function addEntry(page: Page, title: string, username: string, tags: strin
 test('save, find, reveal, copy, edit and delete a password', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await createVault(page)
-  await expect(page.getByText('No passwords yet')).toBeVisible()
+  await expect(page.getByText('Your vault is ready')).toBeVisible()
 
   await addEntry(page, 'Example bank', 'sam@example.com', 'money, personal')
 
@@ -26,9 +26,9 @@ test('save, find, reveal, copy, edit and delete a password', async ({ page, cont
   const password = (await value.textContent()) ?? ''
   expect(password).toHaveLength(20)
   await page.getByRole('button', { name: 'Copy password' }).click()
-  await expect(page.getByText(/Copied\. The clipboard is cleared in \d+s\./)).toBeVisible()
+  await expect(page.getByText(/Copied\. VaultKey will clear the clipboard in \d+s\./)).toBeVisible()
   // The countdown starts at the real 30 seconds, never above it.
-  const seconds = Number((await page.getByText(/Copied\. The clipboard is cleared in \d+s\./).textContent())?.match(/(\d+)s/)?.[1])
+  const seconds = Number((await page.getByText(/Copied\. VaultKey will clear the clipboard in \d+s\./).textContent())?.match(/(\d+)s/)?.[1])
   expect(seconds).toBeGreaterThanOrEqual(28)
   expect(seconds).toBeLessThanOrEqual(30)
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(password)
@@ -65,13 +65,13 @@ test('save, find, reveal, copy, edit and delete a password', async ({ page, cont
 
   // changing the password keeps the old one in history
   await page.getByRole('button', { name: 'Edit' }).click()
-  await page.getByRole('button', { name: 'Generate' }).click()
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('1 earlier password is kept.')).toBeVisible()
 
   // delete needs a second tap, and the modal can be dismissed without deleting
   const deleteButton = page.getByRole('button', { name: 'Delete', exact: true })
-  const dialog = page.getByRole('dialog', { name: 'Delete password' })
+  const dialog = page.getByRole('dialog', { name: 'Delete item' })
   await deleteButton.click()
   await expect(dialog).toBeVisible()
   await expect(dialog.getByText('You can undo this for a few seconds afterwards.')).toBeVisible()
@@ -95,21 +95,21 @@ test('save, find, reveal, copy, edit and delete a password', async ({ page, cont
   // deleting again and leaving the undo alone removes it for good
   await page.getByRole('button', { name: /Example bank/ }).click()
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
-  await page.getByRole('dialog', { name: 'Delete password' }).getByRole('button', { name: 'Yes, delete' }).click()
+  await page.getByRole('dialog', { name: 'Delete item' }).getByRole('button', { name: 'Yes, delete' }).click()
   await expect(page.getByRole('button', { name: /Example bank/ })).toHaveCount(0)
 })
 
 test('a title is required', async ({ page }) => {
   await createVault(page)
-  await page.getByRole('button', { name: 'Add password' }).click()
+  await page.getByRole('button', { name: 'Add item', exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill('   ')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(page.getByRole('alert')).toContainText('Give this password a title.')
+  await expect(page.getByRole('alert')).toContainText('Give this item a title.')
 })
 
 test('only web addresses become links', async ({ page }) => {
   await createVault(page)
-  await page.getByRole('button', { name: 'Add password' }).click()
+  await page.getByRole('button', { name: 'Add item', exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill('Sneaky')
   await page.getByLabel('Website').fill('javascript:alert(1)')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -151,11 +151,11 @@ test('a large vault reveals the rest of the list on demand', async ({ page }) =>
   await page.getByRole('button', { name: 'Import selected (201)' }).click()
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Vault' }).click()
 
-  await expect(page.getByText('Showing first 200 of 201 passwords.')).toBeVisible()
+  await expect(page.getByText('Showing first 200 of 201 items.')).toBeVisible()
   await expect(page.getByText('Bulk 1', { exact: true })).toBeVisible()
   // Titles sort alphabetically, so "Bulk 99" is the last row in this fixture.
   await expect(page.getByText('Bulk 99', { exact: true })).not.toBeVisible()
-  await page.getByRole('button', { name: 'Show next 200 passwords' }).click()
+  await page.getByRole('button', { name: 'Show next 200 items' }).click()
   await expect(page.getByText('Bulk 99', { exact: true })).toBeVisible()
   await expect(page.getByText(/Showing first 200 of 201/)).not.toBeVisible()
 })

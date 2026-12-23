@@ -1,23 +1,33 @@
 import { useState } from 'react'
 import { isTemporaryAddress } from '../../config'
 import type { VaultApi } from '../useVault'
-import { Button, Card, Screen } from '../components'
+import { Button, Card, Choice, Screen, StrengthMeter, Toggle } from '../components'
 import { EraseSection } from '../erase/EraseSection'
 import { lockVault } from '../lock'
-import { AUTO_LOCK_CHOICES, getTheme, setAutoLockMinutes, setTheme, type ThemePref } from '../prefs'
+import {
+  AUTO_LOCK_CHOICES, CLIPBOARD_CHOICES, SESSION_LIMIT_CHOICES, THEME_OPTIONS, getClipboardSeconds, getGeneratorDefault, getReduceMotion, getTheme,
+  setAutoLockMinutes, setClipboardSeconds, setGeneratorDefault, setReduceMotion, setSessionLimitHours, setTheme, type ThemePref,
+} from '../prefs'
+import { rateGenerated, type GeneratorSettings } from '../../generator'
+import { GeneratorOptions, ModeSwitch } from '../GeneratorOptions'
 import type { SyncService } from '../../sync/service'
 import type { AutoBackupRun } from '../../sync/status'
 import { BackupSection } from './BackupSection'
 import { SecuritySection } from './SecuritySection'
 import { ActivitySection } from './ActivitySection'
+import { ExportSection } from './ExportSection'
 import { ImportSection } from './ImportSection'
 import { PrivacySection } from './PrivacySection'
 import { DataSection, InstallSection, ReminderSection } from './SettingsSections'
 
 const SECTIONS = [
+  { id: 'settings-session', label: 'Locking and copying' },
+  { id: 'settings-appearance', label: 'Appearance' },
+  { id: 'settings-generator', label: 'New passwords' },
   { id: 'settings-security', label: 'Security' },
-  { id: 'settings-backup', label: 'Backup & sync' },
+  { id: 'settings-backup', label: 'Backup and sync' },
   { id: 'settings-import', label: 'Import' },
+  { id: 'settings-export', label: 'Export' },
   { id: 'settings-activity', label: 'Activity' },
   { id: 'settings-privacy', label: 'Privacy' },
   { id: 'settings-reminders', label: 'Reminders' },
@@ -32,6 +42,8 @@ interface Props {
   vaultId?: string
   minutes: number
   onMinutesChange: (m: number) => void
+  sessionHours: number
+  onSessionHoursChange: (h: number) => void
   background: boolean
   onBackgroundChange: (on: boolean) => void
   sync: SyncService | null
@@ -45,8 +57,12 @@ interface Props {
   onBackupRecorded: () => void
 }
 
-export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, background, onBackgroundChange, sync, onSynced, autoBackupEnabled, autoBackupHours, onAutoBackupChange, onAutoBackupHoursChange, lastBackupAt, autoBackupRun, onBackupRecorded }: Props) {
+export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, sessionHours, onSessionHoursChange, background, onBackgroundChange, sync, onSynced, autoBackupEnabled, autoBackupHours, onAutoBackupChange, onAutoBackupHoursChange, lastBackupAt, autoBackupRun, onBackupRecorded }: Props) {
   const [theme, setThemeState] = useState<ThemePref>(getTheme)
+  const [calm, setCalm] = useState(getReduceMotion)
+  const [clipboardSeconds, setClipboardState] = useState(getClipboardSeconds)
+  const [generator, setGenerator] = useState(getGeneratorDefault)
+  const changeGenerator = (next: GeneratorSettings) => { setGeneratorDefault(next); setGenerator(next) }
 
   return (
     <Screen title="Settings">
@@ -62,45 +78,57 @@ export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, b
         </nav>
       </Card>
 
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">Lock automatically after</span>
-        <select
-          className="select"
-          value={minutes}
-          onChange={(e) => {
-            const m = Number(e.target.value)
-            setAutoLockMinutes(m)
-            onMinutesChange(m)
-          }}
-        >
-          {AUTO_LOCK_CHOICES.map((m) => (
-            <option key={m} value={m}>
-              {m} {m === 1 ? 'minute' : 'minutes'} of no use
-            </option>
-          ))}
-        </select>
-      </label>
+      <div id="settings-session" className="scroll-mt-24">
+        <Card title="Locking and copying" className="gap-4">
+          <Choice
+            label="Lock automatically after"
+            value={minutes}
+            options={AUTO_LOCK_CHOICES.map((m) => [m, `${m} ${m === 1 ? 'minute' : 'minutes'} of no use`])}
+            onChange={(m) => { setAutoLockMinutes(m); onMinutesChange(m) }}
+          />
+          <Choice
+            label="Stay unlocked for at most"
+            hint="Locks after this long even while you are using it."
+            value={sessionHours}
+            options={SESSION_LIMIT_CHOICES.map((h) => [h, h === 0 ? 'No limit' : `${h} ${h === 1 ? 'hour' : 'hours'}`])}
+            onChange={(h) => { setSessionLimitHours(h); onSessionHoursChange(h) }}
+          />
+          <Choice
+            label="Clear a copied value after"
+            hint="Works only while VaultKey is open. It cannot clear copies your device keeps itself, such as clipboard history."
+            value={clipboardSeconds}
+            options={CLIPBOARD_CHOICES.map((s) => [s, `${s} seconds`])}
+            onChange={(s) => { setClipboardSeconds(s); setClipboardState(s) }}
+          />
+        </Card>
+      </div>
 
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">Appearance</span>
-        <select
-          className="select"
-          value={theme}
-          onChange={(e) => {
-            const t = e.target.value as ThemePref
-            setTheme(t)
-            setThemeState(t)
-          }}
-        >
-          <option value="system">Match my device</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </label>
+      <div id="settings-appearance" className="scroll-mt-24">
+        <Card title="Appearance" className="gap-4">
+          <Choice
+            label="Theme"
+            value={theme}
+            options={THEME_OPTIONS}
+            onChange={(t) => { setTheme(t); setThemeState(t) }}
+          />
+          <Toggle label="Reduce motion" checked={calm} onChange={(e) => { setReduceMotion(e.target.checked); setCalm(e.target.checked) }} />
+          <p className="text-sm text-muted-foreground">If your device already asks for less motion, VaultKey follows it.</p>
+        </Card>
+      </div>
+
+      <div id="settings-generator" className="scroll-mt-24">
+        <Card title="Passwords for new items">
+          <p className="text-sm text-muted-foreground">New items and the Generator start with these choices. Items you already have keep their own.</p>
+          <ModeSwitch settings={generator} onChange={changeGenerator} />
+          <GeneratorOptions settings={generator} onChange={changeGenerator} />
+          <StrengthMeter strength={rateGenerated(generator)} />
+        </Card>
+      </div>
 
       <div id="settings-security" className="scroll-mt-24"><SecuritySection /></div>
       <div id="settings-backup" className="scroll-mt-24"><BackupSection sync={sync} onChanged={onSynced} vaultKey={vaultKey} vaultId={vaultId} autoBackupEnabled={autoBackupEnabled} autoBackupHours={autoBackupHours} onAutoBackupChange={onAutoBackupChange} onAutoBackupHoursChange={onAutoBackupHoursChange} lastBackupAt={lastBackupAt} autoBackupRun={autoBackupRun} onBackupRecorded={onBackupRecorded} /></div>
       <div id="settings-import" className="scroll-mt-24"><ImportSection vault={vault} vaultKey={vaultKey} vaultId={vaultId} /></div>
+      <div id="settings-export" className="scroll-mt-24"><ExportSection vault={vault} /></div>
       <div id="settings-activity" className="scroll-mt-24"><ActivitySection vaultKey={vaultKey} vaultId={vaultId} /></div>
       <div id="settings-privacy" className="scroll-mt-24"><PrivacySection /></div>
       <div id="settings-reminders" className="scroll-mt-24"><ReminderSection background={background} onBackgroundChange={onBackgroundChange} /></div>

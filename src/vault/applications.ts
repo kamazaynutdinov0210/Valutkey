@@ -1,5 +1,5 @@
 import { effectiveRotationStatus, rotationStatus } from '../reminders/schedule'
-import type { Entry } from './entry'
+import { itemType, type Entry } from './entry'
 
 export type AppFilter = 'all' | 'active' | 'archived' | 'due' | 'overdue' | 'favorites'
 export type AppSort = 'name' | 'lastChange' | 'nextChange' | 'status'
@@ -7,6 +7,9 @@ export type AppSort = 'name' | 'lastChange' | 'nextChange' | 'status'
 export function appName(e: Entry): string {
   return (e.application || e.title || 'Unnamed').trim() || 'Unnamed'
 }
+
+/** Logins, plus anything archived: this is the only screen that can bring an archived item back. */
+export const isAccount = (e: Entry): boolean => itemType(e) === 'login' || e.archivedAt !== undefined
 
 export function isOverdue(e: Entry, now = Date.now()): boolean {
   if (!e.rotation) return false
@@ -79,7 +82,7 @@ export function buildApplicationGroups(
   const q = query.trim().toLowerCase()
   const map = new Map<string, Entry[]>()
   for (const e of entries) {
-    if (e.deletedAt !== undefined) continue
+    if (e.deletedAt !== undefined || !isAccount(e)) continue
     const key = appName(e)
     const arr = map.get(key) ?? []
     arr.push(e)

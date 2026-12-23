@@ -27,7 +27,7 @@ async function scan(page: Page, where: string, found: Map<string, string>) {
 }
 
 async function addEntry(page: Page) {
-  await page.getByRole('button', { name: 'Add password' }).click()
+  await page.getByRole('button', { name: 'Add item', exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill('Example bank')
   await page.getByLabel('Username or email').fill('sam@example.com')
   await page.getByLabel('Website').fill('bank.example.com')
@@ -52,6 +52,11 @@ for (const scheme of ['light', 'dark'] as const) {
     await createVault(page, async () => scan(page, 'recovery key confirmation', found))
     await scan(page, 'empty vault', found)
 
+    await page.getByRole('button', { name: 'Add item', exact: true }).click()
+    await page.getByText('Card', { exact: true }).click()
+    await page.getByRole('button', { name: 'Add a field' }).click()
+    await scan(page, 'card form with an extra field', found)
+    await page.getByRole('button', { name: 'Cancel' }).click()
     await addEntry(page)
     await scan(page, 'add-password form', found)
     await page.getByText('Password style').click()
@@ -77,6 +82,10 @@ for (const scheme of ['light', 'dark'] as const) {
 
     await tab(page, 'Overview').click()
     await scan(page, 'overview', found)
+    await page.keyboard.press('Control+k')
+    await expect(page.getByRole('combobox', { name: 'Search items and actions' })).toBeFocused()
+    await scan(page, 'quick find', found)
+    await page.keyboard.press('Escape')
     await tab(page, 'Apps').click()
     await scan(page, 'applications', found)
     await page.getByRole('button', { name: 'Delete' }).click()
@@ -112,6 +121,9 @@ for (const scheme of ['light', 'dark'] as const) {
       await scan(page, `settings: ${panel}`, found)
       await page.getByRole('button', { name: panel, exact: true }).click()
     }
+    await page.getByRole('button', { name: 'Export as CSV' }).click()
+    await scan(page, 'settings: export dialog', found)
+    await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Erase all data' }).click()
     await scan(page, 'settings: erase dialog', found)
     await page.keyboard.press('Escape')
@@ -160,7 +172,7 @@ test('dialog opens by keyboard, Escape closes it, and focus returns to the trigg
 
   const dialog = page.getByRole('dialog', { name: 'Confirm delete' })
   await expect(dialog).toBeVisible()
-  await expect(dialog.getByRole('button', { name: 'Delete', exact: true })).toBeFocused()
+  await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused() // Enter must not delete by accident
 
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()

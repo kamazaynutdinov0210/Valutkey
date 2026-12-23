@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ratePassword, type Strength } from '../generator/strength'
 import { analyzeVaultHealth } from '../vault/health'
-import type { Entry } from '../vault/entry'
+import { hasPassword, itemType, type Entry } from '../vault/entry'
 import type { HealthReport } from '../vault/health'
 
 const RATING_BATCH_SIZE = 8
@@ -20,7 +20,7 @@ export function useHealthReport(entries: Entry[]): { report: HealthReport; pendi
 
   useEffect(() => {
     let cancelled = false
-    const live = entries.filter((e) => e.deletedAt === undefined && e.archivedAt === undefined)
+    const live = entries.filter((e) => e.deletedAt === undefined && e.archivedAt === undefined && e.password !== '' && hasPassword(itemType(e)))
     const wanted = new Set(live.map(cacheKey))
 
     // Drop stale ratings when an entry is deleted, archived, or its password timestamp changes.
