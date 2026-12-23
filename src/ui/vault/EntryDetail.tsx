@@ -1,12 +1,15 @@
 import { describeDue, describeRotation, effectiveRotationStatus } from '../../reminders/schedule'
-import { hasPassword, itemType, ITEM_TYPE_LABELS, safeHttpUrl, type Entry } from '../../vault/entry'
+import { hasPassword, itemType, ITEM_TYPE_LABELS, safeHttpUrl, type CustomField, type Entry } from '../../vault/entry'
+import { TOTP_FIELD } from '../../vault/itemFields'
+import { parseTotp } from '../../vault/totp'
 import { secretClipboard } from '../clipboard'
 import { Button, Card, Screen } from '../components'
 import { Dialog } from '../Dialog'
 import { getClipboardSeconds } from '../prefs'
 import { Star } from './ItemIcon'
+import { TotpRow } from './TotpRow'
 import type { VaultApi } from '../useVault'
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 
 const date = (ts: number) => new Date(ts).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -37,6 +40,19 @@ function ValueRow({ label, value, secret, onCopy, more, testId }: { label: strin
     >
       <span data-testid={testId} className={secret ? 'whitespace-pre-wrap font-mono text-lg' : 'whitespace-pre-wrap'}>{secret && !show ? '••••••••••' : value}</span>
     </Row>
+  )
+}
+
+/** An extra field. The one-time code secret shows its current code instead; the secret itself stays in Edit. */
+function FieldValue({ field, onCopy }: { field: CustomField; onCopy: (value: string, label: string) => void }) {
+  const isTotp = field.label === TOTP_FIELD
+  const totp = useMemo(() => (isTotp ? parseTotp(field.value) : null), [isTotp, field.value])
+  if (totp) return <TotpRow config={totp} onCopy={onCopy} />
+  return (
+    <div className="flex flex-col gap-1">
+      <ValueRow label={field.label} value={field.value} secret={field.secret} onCopy={onCopy} />
+      {isTotp && <p className="text-sm text-muted-foreground">VaultKey can’t make codes from this kind of secret, so it only keeps it for you.</p>}
+    </div>
   )
 }
 
@@ -93,7 +109,7 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
         {withPassword && (entry.password
           ? <ValueRow label="Password" value={entry.password} secret testId="password-value" onCopy={copyValue} more={<Button variant="secondary" onClick={onRotate}>Change password</Button>} />
           : <Row label="Password">No password saved.</Row>)}
-        {entry.fields?.map((f, i) => <ValueRow key={`${i}-${f.label}`} label={f.label} value={f.value} secret={f.secret} onCopy={copyValue} />)}
+        {entry.fields?.map((f, i) => <FieldValue key={`${i}-${f.label}`} field={f} onCopy={copyValue} />)}
         {entry.url && <Row label="Website">{link ? <a href={link} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2">{entry.url}</a> : entry.url}</Row>}
         {entry.application && <Row label="Application">{entry.application}</Row>}
         {entry.accountStatus === 'inactive' && <Row label="Account status">Inactive</Row>}

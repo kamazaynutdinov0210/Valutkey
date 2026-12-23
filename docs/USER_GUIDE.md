@@ -61,6 +61,16 @@ VaultKey needs at least 12 characters and a strength rating of "Okay" or better.
 - VaultKey clears a copied value from the clipboard after 30 seconds, or the time you choose in Settings, and when it locks. It can’t promise this: the browser may refuse while you are in another app, and other apps may keep a copy.
 - **Edit** changes it. **Delete** asks you to confirm, then shows **Undo** for a few seconds in case you change your mind.
 
+### One-time codes
+Some sites ask for a 6-digit code after your password. VaultKey can show it.
+1. On the site, turn on sign-in with an authenticator app. When it shows a QR code, choose the link that gives you the key as text, often called "Can't scan the code?".
+2. In VaultKey, open the login, tap **Edit**, paste the key under **One-time codes** and tap **Save**.
+3. Type the code VaultKey shows into the site to finish. **Save the backup codes the site gives you** somewhere outside VaultKey.
+
+- Anyone who opens your vault then has both the password and the code. For your most important accounts, such as your email, use a separate authenticator app.
+- If a site refuses a code, check that your device sets its date and time automatically. Codes depend on the clock.
+- If you change the key on two devices before they sync, the newest is used and the other is kept as **Earlier one-time code secret**.
+
 ### The Generator tab
 Make a password or a passphrase of any length, choose which kinds of characters to use, avoid look-alike characters, and tap **Generate** then **Copy**.
 Under it, **Check a password** rates one you type (it is not saved), and **Hash some text (advanced)** is a tool for developers.

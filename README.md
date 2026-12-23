@@ -36,7 +36,8 @@ Everything is encrypted on your device before it is saved. There is no account a
 - **Real-device QA pending** for passkeys/biometrics hardware, iOS PWA behavior, cloud-folder providers, and offline/background timing.
 - **Origin-bound:** data and passkeys belong to the exact web address; changing domains starts from nothing (restore from a backup file).
 - **The CSV export is not encrypted.** It is for moving to another manager and asks for the master password. Backups and sync files are always encrypted.
-- **No autofill and no one-time codes.** There is no browser extension; imported one-time code secrets are kept, not used.
+- **No autofill.** There is no browser extension.
+- **One-time codes need the setup key as text.** VaultKey has no access to the camera, so it cannot scan a QR code. Steam codes and counter-based codes are kept but not shown.
 - **Update every synced device.** 1.0.0-beta.2 and earlier drop item types and extra fields when they save such an item.
 
 ## Quick start (Windows PowerShell, macOS, Linux)

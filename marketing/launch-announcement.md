@@ -19,6 +19,7 @@ What it does:
 - Keeps logins, secure notes, cards, identities and Wi-Fi details, with extra fields of your own.
 - Makes passwords and passphrases with your browser’s cryptographic random source.
 - Lists weak, reused and missing passwords, worked out on your device.
+- Shows one-time codes, if you choose to keep their secrets next to the password.
 - Saves encrypted backups, and moves between devices through a file you control.
 - Imports CSV files from browsers and other managers, and exports one if you leave.
 
@@ -28,7 +29,7 @@ What to know first:
 
 - It is a beta and has not been independently audited.
 - If you lose both your master password and your recovery key, nobody can open the vault.
-- It doesn’t fill in passwords, make one-time codes or check for leaks.
+- It doesn’t fill in passwords, scan QR codes or check for leaks.
 - It is tested automatically in Chromium. Safari, Firefox and real phones still need testing, and reports help.
 
 Try it at <address>/about/. The source code is at https://github.com/kamazaynutdinov0210/Valutkey.

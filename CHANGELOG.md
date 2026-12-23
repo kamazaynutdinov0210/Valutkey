@@ -18,6 +18,7 @@ The next version, 1.0.0-beta.3. The owner sets its date when it is released.
 
 ### Added
 - **Secure notes, cards, identities and Wi-Fi**, each with fitting fields, and your own extra fields that can be hidden.
+- **One-time codes.** Paste the setup key or `otpauth://` link from a site into a login, and the open item shows the current code with the time it has left. Imported secrets work at once. It is optional: anyone who opens the vault then has both the password and the code.
 - **Quick find** on every screen: Ctrl K, ⌘K or the magnifying glass. Passwords and hidden fields are never searched.
 - **Export as CSV** for moving to another password manager. The file is not encrypted, so it asks for the master password and a clear yes.
 - Settings for the password style of new items, less movement, and the two locking choices above.
@@ -32,7 +33,8 @@ The next version, 1.0.0-beta.3. The owner sets its date when it is released.
 - In the delete question on Apps, Cancel is selected first, so Enter cannot delete by accident.
 
 ### Fixed
-- CSV import dropped one-time code secrets and custom fields. They are now kept as hidden fields, and every column it cannot use is named.
+- CSV import dropped one-time code secrets and custom fields. They are now kept, and every column it cannot use is named.
+- When two devices changed the same item before a sync, the older version's one-time code secret would have been lost. It is now kept.
 - Secure notes were rated as very weak passwords.
 - Search now also finds email addresses and applications.
 - An edit removed any data the app did not recognise. It now stays.

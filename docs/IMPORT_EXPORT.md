@@ -8,7 +8,7 @@
 ## CSV import
 - Supports parsing, automatic column mapping, and preview for generic and Bitwarden-compatible CSV headers; 1Password/KeePass-compatible exports are handled only where mappings are reliable (verify per file in preview). Column mapping is automatic, not manually editable.
 - Import flow: parse → map columns → preview records (paged, with hidden selected rows counted) → detect duplicates/invalid rows/unsafe URL schemes → user selects records → encrypt and store in one transaction. No plaintext temp files are retained.
-- One-time code secrets, custom fields and item types are imported. The secrets are kept as hidden fields; VaultKey does not make one-time codes from them. Columns it does not know are named in the preview.
+- One-time code secrets, custom fields and item types are imported. VaultKey shows codes from a base32 key or an `otpauth://totp/` link. Other kinds, such as `steam://`, are kept as hidden fields without a code. Columns it does not know are named in the preview.
 - **Do not claim compatibility with a format that has not been tested.** Always review preview.
 
 ## CSV export (not encrypted)

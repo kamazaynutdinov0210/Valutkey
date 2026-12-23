@@ -125,6 +125,29 @@ describe('conflicts (changed on both devices since the last sync)', () => {
   })
 })
 
+describe('one-time code secrets survive a conflict', () => {
+  const secret = (value: string, label = 'One-time code secret') => ({ label, value, secret: true })
+  const other = { label: 'Member number', value: '7' }
+
+  it('puts the secret back when only the older version has it', () => {
+    const { items } = merge([v('a', { updatedAt: 200, fields: [other] })], [v('a', { updatedAt: 150, fields: [secret('AAA')] })])
+    expect(items[0]).toMatchObject({ origin: 'merged', record: null, entry: { updatedAt: 201, fields: [other, secret('AAA')] } })
+  })
+  it('keeps both when they differ, and both devices agree', () => {
+    const newer = v('a', { updatedAt: 200, fields: [secret('NEW')] })
+    const older = v('a', { updatedAt: 150, fields: [secret('OLD')] })
+    const here = merge([newer], [older]).items[0]
+    expect(here?.entry.fields).toEqual([secret('NEW'), secret('OLD', 'Earlier one-time code secret')])
+    expect(merge([older], [newer]).items[0]?.entry).toEqual(here?.entry)
+  })
+  it('changes nothing when they match, nothing was in conflict, or the item was deleted', () => {
+    const newer = v('a', { updatedAt: 200, fields: [secret('AAA')] })
+    expect(merge([newer], [v('a', { updatedAt: 150, fields: [secret('AAA')] })]).items[0]?.record).toBe(newer.record)
+    expect(merge([v('a', { updatedAt: 200 })], [v('a', { updatedAt: 40, fields: [secret('AAA')] })]).items[0]?.entry.fields).toBeUndefined()
+    expect(merge([gone('a', 200)], [v('a', { updatedAt: 150, fields: [secret('AAA')] })]).items[0]?.entry.fields).toBeUndefined()
+  })
+})
+
 describe('describeMerge', () => {
   it('speaks plainly', () => {
     expect(describeMerge(emptyStats())).toBe('Everything was already up to date.')

@@ -20,7 +20,7 @@ The screenshots are the real app with a made-up vault. Take them again after a v
 - Always say that it is a beta and has not been independently audited.
 - Do not write “unhackable”, “military-grade”, “zero-knowledge”, “100% secure”, “audited” or “the safest”.
 - Do not invent user numbers, reviews, awards or press quotes.
-- Name what it can’t do yet: no autofill, no one-time codes, no leak check, no testing on real iPhones or in Safari and Firefox.
+- Name what it can’t do yet: no autofill, no QR scanning, no leak check, no testing on real iPhones or in Safari and Firefox.
 
 ## Before you publish
 

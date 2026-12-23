@@ -121,6 +121,7 @@ test('every screen: no sideways scroll, whole button labels, visible focus ring'
   await page.getByLabel('Username or email').fill(LONG_USER)
   await page.getByLabel('Website').fill('bank.example.com')
   await page.getByLabel('Password', { exact: true }).fill('a-typed-password-0O0')
+  await page.getByLabel('One-time code secret', { exact: true }).fill('JBSWY3DPEHPK3PXP')
   await page.getByLabel('Tags').fill('money, home')
   await page.getByLabel('Remind me to change this password').check()
   await page.getByLabel('Every', { exact: true }).fill('1')

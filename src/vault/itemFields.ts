@@ -6,9 +6,14 @@ export interface PresetField {
   hint?: string
 }
 
+/** The field that holds the secret behind one-time codes. An item with a readable one shows the current code. */
+export const TOTP_FIELD = 'One-time code secret'
+/** Where a sync keeps the other secret when two devices saved different ones. */
+export const EARLIER_TOTP_FIELD = 'Earlier one-time code secret'
+
 /** The fields each type starts with. They are ordinary extra fields, so any version that reads those can show them. */
 export const PRESET_FIELDS: Record<ItemType, PresetField[]> = {
-  login: [],
+  login: [{ label: TOTP_FIELD, secret: true, hint: 'The key a site shows under “Can’t scan the code?”, or an otpauth:// link.' }],
   note: [],
   card: [
     { label: 'Name on card' },
@@ -21,8 +26,6 @@ export const PRESET_FIELDS: Record<ItemType, PresetField[]> = {
   wifi: [{ label: 'Network name' }, { label: 'Security type', hint: 'For example WPA2 or WPA3.' }],
 }
 
-/** Name of the field that keeps the secret behind one-time codes when it comes from another app. */
-export const TOTP_FIELD = 'One-time code secret'
 
 /** The fields to show in the form: the type's own first, then any others the item already has. */
 export function fieldsForForm(type: ItemType, saved: CustomField[]): CustomField[] {

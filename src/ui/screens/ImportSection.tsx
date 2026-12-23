@@ -52,7 +52,7 @@ export function ImportSection({ vault, vaultKey, vaultId }: { vault: VaultApi; v
             </p>
           )}
           {preview.records.some((r) => r.fields.some((f) => f.label === TOTP_FIELD)) && (
-            <p role="status">This file has secrets for one-time codes. They are saved as hidden fields, but VaultKey does not make the codes. Keep your authenticator app.</p>
+            <p role="status">This file has secrets for one-time codes. VaultKey can show the codes once they are imported. Check that a code works before you remove it from your authenticator app.</p>
           )}
           {preview.errors.map((e) => <p key={e} className="text-warningtext" role="status">{e}</p>)}
           <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto" aria-label="Import preview">

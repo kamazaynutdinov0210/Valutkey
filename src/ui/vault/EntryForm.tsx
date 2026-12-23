@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { generate, type GeneratorSettings } from '../../generator'
 import { EntryError, hasPassword, ITEM_TYPES, ITEM_TYPE_LABELS, itemType, parseTagText, ROTATION_MAX, type CustomField, type Entry, type ItemType, type RotationUnit } from '../../vault/entry'
-import { fieldsForForm } from '../../vault/itemFields'
+import { fieldsForForm, TOTP_FIELD } from '../../vault/itemFields'
+import { parseTotp } from '../../vault/totp'
 import { Button, Card, Field, Screen, StrengthMeter, TextArea, Toggle } from '../components'
 import { GeneratorOptions, ModeSwitch } from '../GeneratorOptions'
 import { useStrength } from '../hooks'
@@ -66,6 +67,12 @@ export function EntryForm({ vault, entry, newGenerator, onCancel, onSaved }: Pro
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (busy) return
+    // One that came from another app may be of a kind VaultKey can't use. It must not get in the way of other changes.
+    const totp = rows.find((r) => r.label === TOTP_FIELD)?.value ?? ''
+    if (totp.trim() && !parseTotp(totp) && !entry?.fields?.some((f) => f.label === TOTP_FIELD && f.value === totp)) {
+      setError('The one-time code secret can’t be read. Paste the setup key or link from the site, not the 6-digit code.')
+      return
+    }
     setBusy(true); setError('')
     try {
       const rotation = withPassword && remind ? { every: Number(every), unit } : undefined
@@ -110,7 +117,7 @@ export function EntryForm({ vault, entry, newGenerator, onCancel, onSaved }: Pro
           {withUsername && <Field label="Username or email" value={username} onChange={(e) => setUsername(e.target.value)} {...PRIVATE} />}
           {withUrl && <Field label="Website" hint="Optional." value={url} onChange={(e) => setUrl(e.target.value)} inputMode="url" {...PRIVATE} />}
           {withEmail && <Field label="Email" value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" {...PRIVATE} />}
-          <PresetFields type={type} rows={rows} onChange={setRows} />
+          {!login && <PresetFields type={type} rows={rows} onChange={setRows} />}
           {type === 'note' && <TextArea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} {...PRIVATE} />}
         </Card>
 
@@ -129,6 +136,11 @@ export function EntryForm({ vault, entry, newGenerator, onCancel, onSaved }: Pro
               <GeneratorOptions settings={generator} onChange={setGenerator} />
             </div>
           </details>
+        </Card>}
+
+        {login && <Card title="One-time codes" className="gap-3">
+          <p className="text-sm text-muted-foreground">Optional. If the site also asks for a 6-digit code, VaultKey can show it here. Anyone who opens this vault then has both the password and the code, so use a separate authenticator app for your most important accounts.</p>
+          <PresetFields type={type} rows={rows} onChange={setRows} />
         </Card>}
 
         {withPassword && <Card>

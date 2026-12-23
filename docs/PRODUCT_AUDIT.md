@@ -36,7 +36,7 @@ Each defect was reproduced with a failing test or by reading the exact code path
 
 ## 3. Cryptography
 
-**Nothing changed.** `src/crypto/`, `src/unlock/`, the vault file format and the security headers are identical to the previous version.
+**Nothing changed in how the vault is encrypted.** One-time codes are a new, separate use of the browser’s HMAC. `src/crypto/`, `src/unlock/`, the vault file format and the security headers are identical to the previous version.
 
 | Part | Used |
 |---|---|
@@ -45,6 +45,7 @@ Each defect was reproduced with a failing test or by reading the exact code path
 | Items | AES-256-GCM, new 96-bit random IV each time, bound to vault, item and version |
 | Vault key | 256 random bits, stored only wrapped, not extractable while in use |
 | Recovery key | 256 random bits with a checksum |
+| One-time codes | RFC 6238 with the browser's HMAC, checked against all 18 values published in the RFC |
 | Randomness | `crypto.getRandomValues`, with rejection sampling in the generator |
 
 New item types and extra fields are optional keys **inside** the encrypted item, so no migration was needed. `tests/fixtures/vault-beta2.json` is a made-up vault written by 1.0.0-beta.2. `compatibility.test.ts` proves that this version opens it with the password and with the recovery key, reads every value, saves changes and still rejects tampering. The earlier line-by-line review is [SELF_AUDIT.md](SELF_AUDIT.md).
@@ -70,7 +71,7 @@ Production build, headless Chromium on a 4-core cloud machine, made-up data. A p
 These vary between runs: a repeat for 1,000 items on the same machine while it was busy took 1.7 s to unlock. Most of an unlock is Argon2id, which is slow on purpose and was not weakened.
 
 - First paint: 0.14 s from a local server.
-- Main script: 413 kB (130 kB compressed), against 409 kB (132 kB) before. The strength dictionaries load only when a password is first rated.
+- Main script: 418 kB (132 kB compressed), against 409 kB (132 kB) before. The strength dictionaries load only when a password is first rated.
 - Screen changes with the processor slowed 4×: the slowest single frame was 32 ms, which is 31 frames per second.
 
 ## 6. Checks
@@ -80,8 +81,8 @@ Run on this version, on Linux with Node 22 and Chromium:
 | Check | Result |
 |---|---|
 | Lint, types, actions pinned to a commit | Pass |
-| Unit tests | 492 passed, 52 files |
-| Browser tests, computer and 360 px phone | 166 passed |
+| Unit tests | 521 passed, 53 files |
+| Browser tests, computer and 360 px phone | 174 passed |
 | Layout tests again with a wider font | 20 passed |
 | Accessibility scan (axe, WCAG 2.2 A and AA) of every screen, dark and light | No problems found. A scan finds only part of what a person would |
 | `npm audit`, all and production only | 0 known vulnerabilities |
@@ -102,7 +103,7 @@ Not run: Safari, Firefox, real phones, passkey hardware, cloud folder providers,
 | Limit | JavaScript can't reliably wipe memory. Malware or a harmful extension on an unlocked device sees what the person sees | Inherent |
 | Limit | A device that never saw a newer sync file can't tell that an old one is old | Known |
 | Limit | 1.0.0-beta.2 and earlier drop item types and extra fields when they save such an item | Update every device first |
-| Limit | If one item was changed on two devices before a sync, the newest version wins. The other password is kept in the history; the other notes and extra fields are not | Known |
-| Not built | Autofill, a browser extension, one-time codes, leak checks, attachments, sharing, a trash folder | Later |
+| Limit | If one item was changed on two devices before a sync, the newest version wins. The other password is kept in the history, so is its one-time code secret; the other notes and extra fields are not | Known |
+| Not built | Autofill, a browser extension, scanning QR codes, leak checks, attachments, sharing, a trash folder | Later |
 
 **Readiness:** suitable for continued public beta with clear warnings. Not ready to be called stable or secure for real passwords until the audit and the device tests are done.

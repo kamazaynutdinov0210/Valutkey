@@ -1,5 +1,6 @@
 import type { EncryptedRecord } from '../crypto/types'
-import { LIMITS, type Entry, type HistoryItem } from '../vault/entry'
+import { LIMITS, type CustomField, type Entry, type HistoryItem } from '../vault/entry'
+import { EARLIER_TOTP_FIELD, TOTP_FIELD } from '../vault/itemFields'
 import { HEADER_FUTURE_TOLERANCE_MS } from './headerMerge'
 
 export interface Versioned {
@@ -58,10 +59,18 @@ function mergeHistory(winner: Entry, loser: Entry): HistoryItem[] {
   return [...newest.values()].sort((a, b) => b.replacedAt - a.replacedAt).slice(0, LIMITS.history)
 }
 
+/** The winner's fields plus the loser's one-time code secret, or null if nothing would be lost. Without that secret someone can be locked out of an account. */
+function rescueTotp(winner: Entry, loser: Entry): CustomField[] | null {
+  const fields = winner.fields ?? []
+  const lost = loser.fields?.find((f) => f.label === TOTP_FIELD)
+  if (!lost || fields.length >= LIMITS.fields || fields.some((f) => f.value === lost.value)) return null
+  return [...fields, { ...lost, label: fields.some((f) => f.label === TOTP_FIELD) ? EARLIER_TOTP_FIELD : TOTP_FIELD, secret: true }]
+}
+
 /**
  * Merges two copies of one vault, entry by entry. `lastSyncedAt` tells which side changed since
  * the last time the two agreed: if both did, that is a conflict (the newest still wins, but the
- * older password is kept in history so nothing is lost silently). `now` is the local clock: a
+ * older password is kept in history and its one-time code secret as a field). `now` is the local clock: a
  * remote entry stamped further ahead than `now + tolerance` is treated as a conflict and never
  * silently overwrites a local entry (SYNC-001).
  */
@@ -105,9 +114,10 @@ export function mergeEntries(local: Versioned[], remote: Versioned[], lastSynced
         stats.sentToFile++
       }
 
-      const keepsLoserPassword = conflict && isLive(win.entry) && isLive(lose.entry) && lose.entry.password !== win.entry.password
-      if (keepsLoserPassword) {
-        items.push({ entry: { ...win.entry, updatedAt: Math.max(l.entry.updatedAt, r.entry.updatedAt) + 1, history: mergeHistory(win.entry, lose.entry) }, record: null, origin: 'merged' })
+      const bothLive = conflict && isLive(win.entry) && isLive(lose.entry)
+      const fields = bothLive ? rescueTotp(win.entry, lose.entry) : null
+      if (bothLive && (fields || lose.entry.password !== win.entry.password)) {
+        items.push({ entry: { ...win.entry, ...(fields ? { fields } : {}), updatedAt: Math.max(l.entry.updatedAt, r.entry.updatedAt) + 1, history: mergeHistory(win.entry, lose.entry) }, record: null, origin: 'merged' })
       } else {
         items.push({ entry: win.entry, record: win.record, origin: remoteWins ? 'remote' : 'local' })
       }

@@ -63,6 +63,7 @@ Full type definitions land with M1/M3 in `src/vault/`.
 - The styles are dark on their own. `data-theme` on `<html>` is `light`, or `system` to follow the device.
 
 ## M3b vault entries (`src/vault/`, `src/ui/vault/`)
+- `totp.ts` one-time codes (RFC 6238 and 4226) with the browser's own HMAC. The secret is the extra field named in `itemFields.ts`, so the record format is unchanged. It returns null for anything it cannot read, never a guess.
 - `entry.ts` the `Entry` type, input checks and limits, safe web links (http/https only), and `parseEntry`, which validates every
   decrypted record because decryption proves who wrote it, not that its shape is sane.
 - `entries.ts` create / update / remove over encrypted records. Editing a password pushes the old one onto history (max 20).
