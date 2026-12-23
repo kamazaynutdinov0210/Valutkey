@@ -239,10 +239,10 @@ export function Shell() {
       {/* One nav element: a bottom tab bar on phones, a sidebar from tablet width up. */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-20 flex bg-surface-2 pb-[env(safe-area-inset-bottom)] shadow-lg md:sticky md:top-0 md:h-svh md:w-64 md:shrink-0 md:flex-col md:p-6 md:pr-5 md:shadow-none"
+        className="fixed inset-x-0 bottom-0 z-20 flex bg-background-2 pb-[env(safe-area-inset-bottom)] shadow-lg md:sticky md:top-0 md:h-svh md:w-64 md:shrink-0 md:flex-col md:p-6 md:pr-5 md:shadow-none"
       >
         <p className="mb-7 hidden items-center gap-3 text-lg font-bold tracking-tight md:flex">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-white shadow-accent">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-card text-brand-accent">
             <ShieldMark size={18} />
           </span>
           VaultKey
@@ -274,7 +274,7 @@ export function Shell() {
               <span className="flex-1">{t.label}</span>
               {t.id === 'reminders' && dueCount > 0 && (
                 <>
-                  <span aria-hidden="true" className="rounded-full bg-danger px-2 py-0.5 text-xs font-bold text-white">
+                  <span aria-hidden="true" className="rounded-full bg-danger px-2 py-0.5 text-xs font-bold text-on-danger">
                     {dueCount} due
                   </span>
                   <span className="sr-only">, {dueCount} due</span>
@@ -307,7 +307,7 @@ export function Shell() {
               <TabIcon id={t.id} />
               <span className="text-[11px] leading-tight tracking-tight min-[360px]:text-xs min-[360px]:tracking-normal">{t.label}</span>
               {t.id === 'reminders' && dueCount > 0 && (
-                <span aria-hidden="true" className="absolute top-1 rounded-full bg-danger px-1.5 text-[11px] font-bold leading-4 text-white">
+                <span aria-hidden="true" className="absolute top-1 rounded-full bg-danger px-1.5 text-[11px] font-bold leading-4 text-on-danger">
                   {dueCount} due
                 </span>
               )}
@@ -318,7 +318,7 @@ export function Shell() {
       {/* Mobile top bar: brand + Lock live here so the bottom bar only carries destinations. */}
       <header className="on-brand sticky top-0 z-10 flex items-center justify-between gap-3 bg-brand px-4 py-2 shadow-card md:hidden">
         <p className="flex min-w-0 items-center gap-2.5 text-base font-bold tracking-tight text-brand-foreground">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary text-white">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-card text-brand-accent">
             <ShieldMark size={16} />
           </span>
           VaultKey
@@ -330,7 +330,7 @@ export function Shell() {
           <button
             type="button"
             onClick={lockVault}
-            className="flex min-h-11 items-center gap-2 rounded-xl bg-primary px-3.5 text-sm font-semibold text-white shadow-brand hover:bg-primary-hover"
+            className="flex min-h-11 items-center gap-2 rounded-xl bg-brand-accent px-3.5 text-sm font-semibold text-brand shadow-brand hover:bg-brand-accent-2"
           >
             <LockIcon />
             <span>Lock</span>
@@ -356,7 +356,7 @@ export function Shell() {
             onBackup={() => openSettings('settings-backup')}
           />
         )}
-        {tab === 'vault' && <Vault vault={vault} dueCount={dueCount} onReview={() => setTab('reminders')} request={request} onArrived={onArrived} onImport={() => openSettings('settings-import')} onBackup={() => openSettings('settings-backup')} />}
+        {tab === 'vault' && <Vault vault={vault} dueCount={dueCount} onReview={() => setTab('reminders')} request={request} onArrived={onArrived} onImport={() => openSettings('settings-import')} />}
         {tab === 'applications' && <Applications vault={vault} />}
         {tab === 'generator' && <Generator />}
         {tab === 'reminders' && <Reminders vault={vault} />}

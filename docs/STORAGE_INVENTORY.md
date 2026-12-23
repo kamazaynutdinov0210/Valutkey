@@ -37,7 +37,11 @@ Probe result on a fresh unlocked vault: `indexedDB.databases()` returned
 | Key | Purpose |
 |---|---|
 | `vk.autoLockMinutes` | Auto-lock interval |
-| `vk.theme` | `system`, `light` or `dark` |
+| `vk.sessionLimitHours` | Longest time to stay unlocked |
+| `vk.clipboardSeconds` | When a copied value is cleared |
+| `vk.generator` | Password style for new items (length and character types, never a password) |
+| `vk.motion` | Reduced movement |
+| `vk.theme` | `dark` (also when missing), `light` or `system` |
 | `vk.notify` | Reminder notification opt-in |
 | `vk.lastNotifiedDay` | Local day of the last notification |
 | `vk.background` | Background reminder opt-in |

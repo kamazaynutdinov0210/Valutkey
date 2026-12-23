@@ -6,7 +6,7 @@ import type { VaultApi } from '../useVault'
 
 function Group({ title, items, onChange, tone }: { title: string; items: DueItem[]; onChange?: (id: string) => void; tone?: 'warn' | 'neutral' }) {
   if (items.length === 0) return null
-  const [box, detail] = tone === 'warn' ? ['bg-warning-surface shadow-warning', 'text-warningtext'] : ['bg-surface shadow-card', 'text-muted-foreground']
+  const [box, detail] = tone === 'warn' ? ['bg-warning-surface shadow-sm', 'text-warningtext'] : ['bg-surface shadow-card', 'text-muted-foreground']
   return (
     <section className="flex flex-col gap-2" aria-label={title}>
       <h2 className="text-lg font-semibold">{title}</h2>

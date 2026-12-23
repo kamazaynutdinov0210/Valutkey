@@ -33,7 +33,7 @@ export function ClipboardToast() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-4 top-4 z-50 mx-auto max-w-md rounded-xl bg-surface p-3 text-center text-sm font-medium shadow-lg"
+      className="enter-drop pointer-events-none fixed inset-x-4 top-4 z-50 mx-auto max-w-md rounded-xl bg-elevated p-3 text-center text-sm font-medium shadow-lg"
     >
       Copied. VaultKey will clear the clipboard in {seconds}s.
     </div>

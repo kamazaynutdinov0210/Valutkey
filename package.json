@@ -11,6 +11,7 @@
     "build": "npm run typecheck && vite build",
     "build:e2e": "npm run typecheck && vite build --mode e2e",
     "preview": "node scripts/preview.mjs",
+    "checksums": "node scripts/checksums.mjs",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.sw.json && tsc -p tsconfig.node.json",
     "lint": "eslint .",
     "lint:actions": "node scripts/check-action-pins.mjs",

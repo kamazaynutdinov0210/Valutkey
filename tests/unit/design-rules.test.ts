@@ -6,13 +6,14 @@ import tailwind from '../../tailwind.config.ts?raw'
 // (button labels on one line, no sideways scroll, a visible focus ring) are in tests/e2e/layout.spec.ts.
 
 const components = import.meta.glob<string>('../../src/**/*.tsx', { query: '?raw', import: 'default', eager: true })
-const files = { ...components, 'src/index.css': css }
+const pages = import.meta.glob<string>(['../../index.html', '../../{about,privacy,terms}/index.html', '../../src/site/*.css'], { query: '?raw', import: 'default', eager: true })
+const files = { ...components, ...pages, 'src/index.css': css }
 
 const banned: [rule: string, pattern: RegExp][] = [
   ['never remove the focus ring', /outline-none|outline:\s*(none|0)\b/],
   ['use svh, so the page does not jump when the address bar hides', /\d(dvh|vh)\b|(min-h|max-h|h)-(screen|dvh)\b/],
   // Only these two are drawn off the main thread, so they stay smooth while the next screen is being built.
-  ['animate transform and opacity only', /\btransition-(?!transform\b|opacity\b)[\w[]|\btransition:(?!\s*none)/],
+  ['animate transform and opacity only', /\btransition-(?!transform\b|opacity\b)[\w[]|\btransition:(?!\s*(none|transform|opacity)\b[^,]*;)/],
   ['no blur, which is slow on phones', /backdrop-(blur|filter)|\bblur-/],
   ['no linear gradients', /linear-gradient|bg-gradient-/],
   ['use the design tokens, not raw colours', /\b(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b|-(black)\b|-\[#/],
@@ -24,6 +25,7 @@ const banned: [rule: string, pattern: RegExp][] = [
 describe('design rules', () => {
   it('reads the source files', () => {
     expect(Object.keys(components).length).toBeGreaterThan(20)
+    expect(Object.keys(pages)).toHaveLength(5)
     expect(css).toContain('--vk-bg')
   })
 
@@ -64,9 +66,9 @@ function distance(rgb: number[], hue: number): number {
   return along < 0 ? Math.hypot(a, b) : across
 }
 
-const GREEN = 165
-const AMBER = 70
-const RED = 27
+const GREEN = 158
+const AMBER = 74
+const RED = 22
 const hueOf = (name: string) => (name.includes('danger') ? RED : name.includes('warning') ? AMBER : GREEN)
 
 const tokens = (block: string) => [...block.matchAll(/--vk-([\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()] as const)
@@ -89,10 +91,43 @@ describe('colour tokens', () => {
     expect(off).toEqual([])
   })
 
-  it('are the same whether dark comes from the device or from Settings', () => {
-    const device = tokens(block(":root:not([data-theme='light'])"))
+  it('are the same whether light comes from the device or from Settings', () => {
+    const device = tokens(block(":root[data-theme='system']"))
     expect(device.length).toBeGreaterThan(10)
-    expect(tokens(block(":root[data-theme='dark']"))).toEqual(device)
+    expect(tokens(block(":root[data-theme='light']"))).toEqual(device)
+  })
+
+  // Every pairing the app uses. 4.5:1 is WCAG AA for text, 3:1 for the edge of a control or a focus ring.
+  const surfaces = ['bg', 'bg-2', 'surface', 'surface-2', 'elevated']
+  const pairs: [text: string, on: string[], least: number][] = [
+    ['text', [...surfaces, 'accent-soft', 'danger-surface', 'warning-surface'], 4.5],
+    ['text-muted', [...surfaces, 'accent-soft', 'danger-surface', 'warning-surface'], 4.5],
+    ['accent', [...surfaces, 'accent-soft'], 4.5],
+    ['danger-text', [...surfaces, 'danger-surface'], 4.5],
+    ['warning-text', [...surfaces, 'warning-surface'], 4.5],
+    ['on-accent', ['accent-strong', 'accent-stronger'], 4.5],
+    ['on-danger', ['danger', 'danger-hover'], 4.5],
+    ['accent-vivid', surfaces, 3],
+    ['field-edge', surfaces, 3],
+    ['brand-text', ['brand-bg', 'brand-surface'], 4.5],
+    ['brand-muted', ['brand-bg', 'brand-surface'], 4.5],
+    ['brand-accent', ['brand-bg', 'brand-surface'], 4.5],
+    ['brand-bg', ['brand-accent', 'brand-accent-2'], 4.5],
+  ]
+  const luminance = (value: string) => {
+    const [r, g, b] = value.split(' ').map((v) => (Number(v) / 255 <= 0.04045 ? Number(v) / 255 / 12.92 : ((Number(v) / 255 + 0.055) / 1.055) ** 2.4)) as [number, number, number]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  it.each(['dark', 'light'])('are readable on every surface they are used on (%s)', (theme) => {
+    const values = new Map([...tokens(block(':root')), ...(theme === 'light' ? tokens(block(":root[data-theme='light']")) : [])])
+    const low = pairs.flatMap(([text, on, least]) =>
+      on.flatMap((surface) => {
+        const [dark, light] = [luminance(values.get(text)!), luminance(values.get(surface)!)].sort((a, b) => a - b) as [number, number]
+        const ratio = (light + 0.05) / (dark + 0.05)
+        return ratio < least ? [`${text} on ${surface}: ${ratio.toFixed(2)}, needs ${least}`] : []
+      }),
+    )
+    expect(low).toEqual([])
   })
 
   it('define everything the styles use', () => {

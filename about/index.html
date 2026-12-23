@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0b100e" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content="A password manager that keeps your passwords encrypted on your own device. Works offline, with no account and no server." />
+    <meta property="og:site_name" content="VaultKey" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="VaultKey: a password manager that stays on your device" />
+    <meta property="og:description" content="A password manager that keeps your passwords encrypted on your own device. Works offline, with no account and no server." />
+    <meta property="og:image" content="/preview.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="VaultKey, a green shield, and the words: Your vault, on this device." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="VaultKey: a password manager that stays on your device" />
+    <meta name="twitter:description" content="A password manager that keeps your passwords encrypted on your own device. Works offline, with no account and no server." />
+    <meta name="twitter:image" content="/preview.png" />
+    <meta name="twitter:image:alt" content="VaultKey, a green shield, and the words: Your vault, on this device." />
+    <title>VaultKey: a password manager that stays on your device</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script type="module" src="/src/site/site.ts"></script>
+  </head>
+  <body>
+    <a href="#main" class="skip-link">Skip to the content</a>
+    <header class="on-brand bg-brand text-brand-foreground">
+      <div class="site-width flex flex-wrap items-center justify-between gap-3 py-4">
+        <a href="/about/" class="flex min-h-11 items-center gap-3 rounded-lg text-lg font-bold tracking-tight">
+          <span class="grid h-10 w-10 place-items-center rounded-xl bg-brand-card text-brand-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" /><path d="M9 12l2 2 4-4" /></svg></span>
+          <span>VaultKey<span class="block text-xs font-medium text-brand-muted">by KAMAZAY</span></span>
+        </a>
+        <nav aria-label="Page" class="flex items-center gap-6 text-sm font-semibold">
+          <a href="#protection" class="site-nav">How it protects you</a>
+          <a href="#limits" class="site-nav">What it can’t do</a>
+          <a href="#questions" class="site-nav">Questions</a>
+          <a href="/" class="press inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl bg-brand-accent px-5 font-semibold text-brand shadow-brand hover:bg-brand-accent-2">Open VaultKey</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <section class="brand-panel on-brand text-brand-foreground">
+        <div class="site-width pt-14 md:pt-20">
+          <div class="grid items-end gap-8 lg:grid-cols-[3fr_2fr]">
+            <h1 class="site-title">Your passwords, kept on your own device.</h1>
+            <div class="flex flex-col gap-5 lg:pb-2">
+              <p class="text-lg text-brand-muted">VaultKey locks everything you save with one master password, right in your browser. There is no account to make and no server holding a copy.</p>
+              <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+                <a href="/" class="press inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl bg-brand-accent px-5 font-semibold text-brand shadow-brand hover:bg-brand-accent-2">Open VaultKey</a>
+                <a href="#install" class="site-link font-semibold">Install it as an app</a>
+              </div>
+              <p class="text-sm text-brand-muted"><strong class="text-brand-foreground">This is a beta.</strong> No outside expert has checked it yet, so don’t keep anything in it that you can’t afford to lose.</p>
+            </div>
+          </div>
+          <div class="mt-12 grid items-end gap-5 md:mt-16 md:grid-cols-[1fr_15rem]">
+            <img src="/src/site/img/vault-desktop.webp" width="1440" height="900" fetchpriority="high" class="site-shot w-full rounded-t-2xl shadow-brand" alt="The VaultKey vault on a computer: a list of logins, a card and a note beside the details of one login. Its password is hidden." />
+            <img src="/src/site/img/overview-phone.webp" width="780" height="1500" class="site-shot hidden w-full rounded-t-2xl shadow-brand md:block" alt="The VaultKey overview on a phone, listing weak and reused passwords." />
+          </div>
+        </div>
+      </section>
+
+      <section id="generator" class="bg-background-2" aria-labelledby="generator-title">
+        <div class="site-width flex flex-col gap-6 py-16 md:py-20">
+          <div class="max-w-2xl">
+            <h2 id="generator-title" class="site-heading">Try the password generator</h2>
+            <p class="mt-3 text-muted-foreground">This is the same code the app uses. It draws from your browser’s cryptographic random source and gives every character the same chance. Nothing you make here is saved or sent.</p>
+          </div>
+          <p data-demo="value" class="site-password">Make a password to see one here.</p>
+          <div class="flex flex-wrap items-end gap-x-6 gap-y-4">
+            <label class="flex w-full max-w-xs flex-col gap-1 text-sm font-semibold"><span>Length: <span data-demo="length">20</span> characters</span>
+              <input data-demo="range" type="range" min="8" max="40" value="20" class="h-11 w-full accent-vivid" />
+            </label>
+            <button data-demo="make" type="button" class="press min-h-11 whitespace-nowrap rounded-xl bg-primary px-5 font-semibold text-on-primary shadow-accent hover:bg-primary-hover">Make a password</button>
+          </div>
+          <p data-demo="note" role="status" class="min-h-5 text-sm text-muted-foreground"></p>
+        </div>
+      </section>
+
+      <section id="features" aria-labelledby="features-title">
+        <div class="site-width grid gap-10 py-16 md:py-20 lg:grid-cols-[2fr_3fr]">
+          <h2 id="features-title" class="site-heading">What you can do with it</h2>
+          <dl class="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+            <div><dt class="font-bold">Keep more than logins</dt><dd class="mt-1 text-muted-foreground">Secure notes, cards, identities and Wi-Fi details, each with extra fields of your own.</dd></div>
+            <div><dt class="font-bold">Find anything quickly</dt><dd class="mt-1 text-muted-foreground">Press Ctrl K or ⌘K, type a few letters, and open an item or copy its password. Passwords themselves are never searched.</dd></div>
+            <div><dt class="font-bold">See what needs fixing</dt><dd class="mt-1 text-muted-foreground">Password health lists weak, reused and missing passwords, worked out on your device from what you saved.</dd></div>
+            <div><dt class="font-bold">Change passwords on time</dt><dd class="mt-1 text-muted-foreground">Set a reminder per item. Earlier passwords are kept in case a change goes wrong.</dd></div>
+            <div><dt class="font-bold">Take your data with you</dt><dd class="mt-1 text-muted-foreground">Save an encrypted backup, import a CSV file from a browser or another manager, or export one.</dd></div>
+            <div><dt class="font-bold">Use it without internet</dt><dd class="mt-1 text-muted-foreground">After the first visit the whole app is stored on your device and opens offline.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="protection" class="bg-background-2" aria-labelledby="protection-title">
+        <div class="site-width grid gap-10 py-16 md:py-20 lg:grid-cols-[2fr_3fr]">
+          <div>
+            <h2 id="protection-title" class="site-heading">What happens to a password you save</h2>
+            <p class="mt-4 text-muted-foreground">Every step runs in your browser. You can check each one in the <a class="site-text-link" href="https://github.com/kamazaynutdinov0210/Valutkey">source code</a> and the <a class="site-text-link" href="https://github.com/kamazaynutdinov0210/Valutkey/blob/main/docs/THREAT_MODEL.md">threat model</a>.</p>
+          </div>
+          <ol class="site-steps">
+            <li><strong>You type your master password.</strong> It is not stored, and it is not sent anywhere.</li>
+            <li><strong>Argon2id turns it into a key.</strong> Each try takes 64 MB of memory, which makes guessing slow and costly.</li>
+            <li><strong>That key unlocks the vault key.</strong> The vault key is random and is stored only in locked form. While the vault is open, scripts can use it but not read it out.</li>
+            <li><strong>Each item is sealed with AES-256-GCM.</strong> If a sealed item is altered or swapped, VaultKey notices and refuses to open it.</li>
+            <li><strong>Only sealed items reach the disk.</strong> When VaultKey locks, it drops the key and what it had opened. It locks after five minutes without use unless you choose another time.</li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="limits" aria-labelledby="limits-title">
+        <div class="site-width grid gap-10 py-16 md:py-20 lg:grid-cols-[2fr_3fr]">
+          <div>
+            <h2 id="limits-title" class="site-heading">What it can’t do</h2>
+            <p class="mt-4 text-muted-foreground">Read this before you trust it, or any password manager, with something important.</p>
+          </div>
+          <ul class="flex flex-col gap-5">
+            <li><strong>Bring back a forgotten master password.</strong> Your recovery key opens the vault instead. If you lose both, nobody can open it, and that includes us.</li>
+            <li><strong>Protect a device that is already compromised.</strong> Malware, a harmful browser extension or someone at your unlocked screen can see what you see.</li>
+            <li><strong>Keep the only copy safe.</strong> Your vault lives in this browser, and browsers can clear their storage. Save a backup.</li>
+            <li><strong>Tell you if a password has leaked.</strong> It looks only at what is saved in your vault.</li>
+            <li><strong>Promise an empty clipboard.</strong> It clears what you copied after 30 seconds, but other apps may have kept a copy.</li>
+            <li><strong>Fill in passwords for you.</strong> There is no browser extension yet, so you copy and paste.</li>
+            <li><strong>Prove that this site is honest.</strong> As with any web app, you trust whoever serves the code each time it loads. The code is public so that others can check it.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="install" class="bg-background-2" aria-labelledby="install-title">
+        <div class="site-width grid gap-10 py-16 md:py-20 lg:grid-cols-[2fr_3fr]">
+          <div>
+            <h2 id="install-title" class="site-heading">Install it as an app</h2>
+            <p class="mt-4 text-muted-foreground">There is no file to download. VaultKey runs in your browser, and most browsers can add it to your device as an app.</p>
+            <p class="mt-6"><a href="/" class="press inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl bg-primary px-5 font-semibold text-on-primary shadow-accent hover:bg-primary-hover">Open VaultKey</a></p>
+          </div>
+          <dl class="flex flex-col gap-6">
+            <div><dt class="font-bold">Chrome or Edge on a computer</dt><dd class="mt-1 text-muted-foreground">Open VaultKey, then choose the install icon at the end of the address bar.</dd></div>
+            <div><dt class="font-bold">Chrome on Android</dt><dd class="mt-1 text-muted-foreground">Open the browser menu and choose “Install app” or “Add to Home screen”.</dd></div>
+            <div><dt class="font-bold">Safari on iPhone or iPad</dt><dd class="mt-1 text-muted-foreground">Tap Share, then “Add to Home Screen”. Set up your vault in the installed app, because it may keep its own storage.</dd></div>
+            <div><dt class="font-bold">Where it has been tested</dt><dd class="mt-1 text-muted-foreground">Every change is tested automatically in Chromium, at computer and phone size. Firefox and Safari should work but have not been tested on real devices. Syncing through a folder needs Chrome or Edge on a computer.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="questions" aria-labelledby="questions-title">
+        <div class="site-width grid gap-10 py-16 md:py-20 lg:grid-cols-[2fr_3fr]">
+          <h2 id="questions-title" class="site-heading">Questions</h2>
+          <div class="site-questions">
+            <details><summary>What does it cost?</summary><p>Nothing. VaultKey is free and open source, with no ads and no tracking.</p></details>
+            <details><summary>Can KAMAZAY see my passwords?</summary><p>No. Your vault is never uploaded to us. The website only delivers the app’s files.</p></details>
+            <details><summary>How do I use it on two devices?</summary><p>Save an encrypted backup and open it on the other device. In Chrome or Edge on a computer you can also choose a file in a folder that your cloud service syncs. That file is encrypted too.</p></details>
+            <details><summary>What if VaultKey stops being offered?</summary><p>An installed copy keeps working offline. You can export everything as a CSV file that other password managers read, and the source code stays public.</p></details>
+            <details><summary>Has it been audited?</summary><p>Not by an outside expert. We test and review it ourselves and publish what we find, which is not the same thing.</p></details>
+            <details><summary>How do I report a problem?</summary><p>For bugs and questions, <a class="site-text-link" href="https://github.com/kamazaynutdinov0210/Valutkey/issues">open an issue on GitHub</a>. For a security problem, <a class="site-text-link" href="https://github.com/kamazaynutdinov0210/Valutkey/security/policy">follow the security policy</a> and report it privately.</p></details>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="on-brand bg-brand text-brand-foreground">
+      <div class="site-width flex flex-wrap items-start justify-between gap-8 py-10 text-sm">
+        <p class="max-w-sm text-brand-muted">VaultKey %VERSION%, a beta by KAMAZAY. Free and open source under the MIT licence. It has not been independently audited.</p>
+        <nav aria-label="More" class="flex flex-wrap gap-x-6 font-semibold">
+          <a class="site-link" href="/privacy/">Privacy</a>
+          <a class="site-link" href="/terms/">Terms</a>
+          <a class="site-link" href="https://github.com/kamazaynutdinov0210/Valutkey/blob/main/CHANGELOG.md">Changelog</a>
+          <a class="site-link" href="https://github.com/kamazaynutdinov0210/Valutkey">Source code</a>
+          <a class="site-link" href="https://github.com/kamazaynutdinov0210/Valutkey/issues">Support</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

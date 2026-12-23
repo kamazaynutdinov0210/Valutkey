@@ -177,7 +177,7 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
         </Section>
 
         <Section title="Privacy and reporting a problem">
-          <p className="text-sm">No accounts, no analytics, and no third-party requests. The app is built to work offline. Read the <a className="underline underline-offset-2" href={docs('PRIVACY.md')} target="_blank" rel="noopener noreferrer">privacy note</a>.</p>
+          <p className="text-sm">No accounts, no analytics, and no third-party requests. The app is built to work offline. Read the <a className="underline underline-offset-2" href="/privacy/" target="_blank" rel="noopener noreferrer">privacy page</a>, the <a className="underline underline-offset-2" href="/terms/" target="_blank" rel="noopener noreferrer">terms of use</a> or the <a className="underline underline-offset-2" href="/about/" target="_blank" rel="noopener noreferrer">introduction to VaultKey</a>.</p>
           <p className="text-sm">Found a bug or have a suggestion? Use <a className="underline underline-offset-2" href={feedbackUrl} target="_blank" rel="noopener noreferrer">GitHub Issues</a>. For a security problem, report it privately per <a className="underline underline-offset-2" href={docs('SECURITY.md')} target="_blank" rel="noopener noreferrer">SECURITY.md</a>; do not open a public issue.</p>
         </Section>
       </div>

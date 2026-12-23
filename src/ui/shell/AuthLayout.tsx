@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { getTheme, setTheme, type ThemePref } from '../prefs'
+import { getTheme, setTheme, THEME_OPTIONS, type ThemePref } from '../prefs'
 import { ShieldMark } from './ShieldMark'
 
 /** Light/dark mode picker, reachable before unlocking (the same control also lives in Settings). */
@@ -13,9 +13,7 @@ function ThemeSelect({ value, onChange }: { value: ThemePref; onChange: (t: Them
         onChange={(e) => onChange(e.target.value as ThemePref)}
         className="min-h-11 w-full rounded-xl border border-brand-line bg-brand-card px-3 text-base font-semibold text-brand-foreground"
       >
-        <option value="system">Match my device</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
+        {THEME_OPTIONS.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
       </select>
     </label>
   )
@@ -57,7 +55,7 @@ export function AuthLayout({ brand, title, subtitle, children, aside }: { brand?
           <div className="sticky top-0 ml-auto flex min-h-svh max-w-xl flex-col justify-between gap-12 p-10 xl:p-14">
             <div>
               <p className="flex items-center gap-3 text-lg font-bold tracking-tight">
-                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary text-white shadow-brand">
+                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand-card text-brand-accent">
                   <ShieldMark size={22} />
                 </span>
                 {brand ?? 'VaultKey'}
@@ -68,7 +66,7 @@ export function AuthLayout({ brand, title, subtitle, children, aside }: { brand?
                 <ThemeSelect value={theme} onChange={onTheme} />
               </div>
             </div>
-            <div className="flex max-w-md flex-col gap-6 text-sm">
+            <div className="enter-welcome flex max-w-md flex-col gap-6 text-sm">
               {aside ?? (
                 <>
                   <Assurance title="Encrypted on this device" icon={<><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>}>
@@ -83,11 +81,11 @@ export function AuthLayout({ brand, title, subtitle, children, aside }: { brand?
           </div>
         </aside>
         <main className="flex min-w-0 items-center justify-center px-4 pb-24 pt-8 sm:px-8 lg:py-12">
-          <div className="w-full min-w-0 max-w-md">
+          <div className="enter-welcome w-full min-w-0 max-w-md">
             {/* Mobile/tablet brand band: same always-dark forest panel, so phones get the identity too. */}
             <div className="brand-panel on-brand mb-5 flex flex-col gap-4 rounded-3xl p-5 text-brand-foreground shadow-card lg:hidden">
               <p className="flex items-center gap-3 text-lg font-bold tracking-tight">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary text-white shadow-brand">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-card text-brand-accent">
                   <ShieldMark />
                 </span>
                 {brand ?? 'VaultKey'}

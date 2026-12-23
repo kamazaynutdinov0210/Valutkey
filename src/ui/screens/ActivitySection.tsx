@@ -7,7 +7,7 @@ export const ACTIVITY_LABELS: Record<string, string> = {
   'vault-created':'Vault created','unlock-success':'Unlocked','unlock-failed':'Unlock failed','vault-locked':'Locked',
   'password-changed':'Master password changed','recovery-rotated':'Recovery key rotated','backup-created':'Backup exported',
   'backup-restored':'Backup restored','device-unlock-enabled':'Device unlock enabled','device-unlock-disabled':'Device unlock disabled',
-  'vault-key-rotated':'Vault key rotated','entry-created':'Entry created','entry-updated':'Entry updated','entry-deleted':'Entry deleted',
+  'vault-key-rotated':'Vault key rotated','entry-created':'Item added','entry-updated':'Item changed','entry-deleted':'Item deleted',
   'rotation-confirmed':'Password rotation confirmed','import-completed':'Import completed','plaintext-exported':'Unencrypted CSV exported',
 }
 

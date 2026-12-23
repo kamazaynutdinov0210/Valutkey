@@ -25,14 +25,13 @@ interface Props {
   type: ItemType | undefined
   onType: (t: ItemType | undefined) => void
   onImport: () => void
-  onBackup: () => void
 }
 
 // Rendering a very large vault all at once makes the list slow. Show batches; every item stays
 // reachable by pressing the button, so keyboard access and E2E selectors are unchanged.
 const PAGE_SIZE = 200
 
-export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, dueCount, onReview, onHealth, sort, onSort, favoritesOnly, onFavoritesOnly, category, onCategory, type, onType, onImport, onBackup }: Props) {
+export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, dueCount, onReview, onHealth, sort, onSort, favoritesOnly, onFavoritesOnly, category, onCategory, type, onType, onImport }: Props) {
   const tags = useMemo(() => allTags(vault.entries), [vault.entries])
   const categories = useMemo(() => allCategories(vault.entries), [vault.entries])
   const shown = useMemo(() => searchEntries(vault.entries, query, tag, { sort, favoritesOnly, category, type }), [vault.entries, query, tag, sort, favoritesOnly, category, type])
@@ -53,7 +52,7 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
       </div>
 
       {vault.entries.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-[var(--vk-radius)] bg-surface-2 p-5">
+        <div className="flex flex-col gap-3 rounded-[var(--vk-radius)] bg-background-2 p-5">
           <Field label="Search" type="search" value={query} onChange={(e) => onQuery(e.target.value)} autoComplete="off" spellCheck={false} />
           <div className="flex flex-wrap gap-2">
             <label className="flex flex-col gap-1 text-sm font-medium">Sort
@@ -103,7 +102,7 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
             <Button onClick={onAdd}>Add your first item</Button>
             <Button variant="secondary" onClick={onImport}>Import a file</Button>
           </div>
-          <p>This browser holds the only copy, so <button type="button" onClick={onBackup} className="font-semibold text-accent underline underline-offset-2">save a backup</button> once you have added something.</p>
+          <p>This browser will hold the only copy, so save a backup in Settings once you have added something.</p>
         </EmptyState>
       ) : shown.length === 0 ? (
         <EmptyState><p role="status">Nothing matches your search.</p></EmptyState>

@@ -65,16 +65,15 @@ export const setGeneratorDefault = (settings: GeneratorSettings): void => write(
 
 export function getTheme(): ThemePref {
   const v = read('vk.theme')
-  return v === 'light' || v === 'dark' ? v : 'system'
+  return v === 'light' || v === 'system' ? v : 'dark'
 }
 export function setTheme(theme: ThemePref): void {
   write('vk.theme', theme)
   applyTheme(theme)
 }
-/** "system" removes the override, so the device setting (and no JavaScript) decides. */
+/** The styles are dark on their own, so the page is right before this runs. "system" lets the device decide. */
 export function applyTheme(theme: ThemePref): void {
-  if (theme === 'system') document.documentElement.removeAttribute('data-theme')
-  else document.documentElement.setAttribute('data-theme', theme)
+  document.documentElement.setAttribute('data-theme', theme)
 }
 
 export const getNotifyEnabled = (): boolean => read('vk.notify') === '1'

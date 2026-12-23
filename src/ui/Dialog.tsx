@@ -19,7 +19,7 @@ export function Dialog({ open, onClose, children, label, className = '' }: { ope
     }
   }, [open])
   return (
-    <dialog ref={ref} aria-label={label} onCancel={(e) => { e.preventDefault(); onClose() }} className={`max-w-[calc(100vw-2rem)] rounded-3xl bg-surface p-6 text-foreground shadow-lg backdrop:bg-brand/70 ${className}`}>
+    <dialog ref={ref} aria-label={label} onCancel={(e) => { e.preventDefault(); onClose() }} className={`max-w-[calc(100vw-2rem)] rounded-3xl bg-elevated p-6 text-foreground shadow-lg backdrop:bg-brand/70 ${className}`}>
       {children}
     </dialog>
   )

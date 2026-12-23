@@ -21,9 +21,11 @@ export function linkPreviewSites(env: Record<string, string | undefined>): LinkP
   return { canonical, image: canonical ?? origin('CF_PAGES_URL', env.CF_PAGES_URL) }
 }
 
-export function absoluteLinkPreview(html: string, { canonical, image }: LinkPreviewSites): string {
+/** `path` is the page being built, such as /about/index.html. */
+export function absoluteLinkPreview(html: string, { canonical, image }: LinkPreviewSites, path = '/index.html'): string {
+  const page = path.replace(/index\.html$/, '')
   let out = html
   if (image) out = out.replaceAll('content="/preview.png"', `content="${image}/preview.png"`)
-  if (canonical) out = out.replace('</head>', `  <link rel="canonical" href="${canonical}/" />\n    <meta property="og:url" content="${canonical}/" />\n  </head>`)
+  if (canonical) out = out.replace('</head>', `  <link rel="canonical" href="${canonical}${page}" />\n    <meta property="og:url" content="${canonical}${page}" />\n  </head>`)
   return out
 }

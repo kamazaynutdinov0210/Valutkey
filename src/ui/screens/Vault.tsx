@@ -16,7 +16,7 @@ export type VaultRequest = { kind: 'detail'; id: string } | { kind: 'health' } |
 
 const UNDO_MS = 10_000
 
-export function Vault({ vault, dueCount, onReview, request, onArrived, onImport, onBackup }: { vault: VaultApi; dueCount: number; onReview: () => void; request: VaultRequest | null; onArrived: () => void; onImport: () => void; onBackup: () => void }) {
+export function Vault({ vault, dueCount, onReview, request, onArrived, onImport }: { vault: VaultApi; dueCount: number; onReview: () => void; request: VaultRequest | null; onArrived: () => void; onImport: () => void }) {
   const [view, setView] = useState<View>({ kind: 'list' })
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState<string | undefined>(undefined)
@@ -80,7 +80,7 @@ export function Vault({ vault, dueCount, onReview, request, onArrived, onImport,
   }
 
   const undoBanner = undo && (
-    <div role="status" aria-live="polite" className="fixed inset-x-4 bottom-36 z-30 mx-auto flex max-w-md flex-wrap items-center gap-3 rounded-2xl bg-surface p-4 shadow-lg md:bottom-6">
+    <div role="status" aria-live="polite" className="enter-small fixed inset-x-4 bottom-36 z-30 mx-auto flex max-w-md flex-wrap items-center gap-3 rounded-2xl bg-elevated p-4 shadow-lg md:bottom-6">
       <p className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">Deleted “{undo.title || 'item'}”.</p>
       <Button variant="secondary" onClick={() => void undoDelete()}>Undo</Button>
     </div>
@@ -109,7 +109,6 @@ export function Vault({ vault, dueCount, onReview, request, onArrived, onImport,
       type={type}
       onType={setType}
       onImport={onImport}
-      onBackup={onBackup}
     />
   )
 
@@ -138,7 +137,8 @@ export function Vault({ vault, dueCount, onReview, request, onArrived, onImport,
       <>
         <div className={wide ? 'lg:grid lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] lg:items-start lg:gap-6' : undefined}>
           {wide && <div className="min-w-0">{listPane}</div>}
-          <div className="min-w-0">{detailPane}</div>
+          {/* Beside a long list the details stay in view and scroll on their own. The padding leaves room for focus rings. */}
+          <div className={wide ? 'min-w-0 lg:sticky lg:top-0 lg:-mx-3 lg:-my-4 lg:max-h-svh lg:overflow-y-auto lg:px-3 lg:py-4' : 'min-w-0'}>{detailPane}</div>
         </div>
         {undoBanner}
       </>

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { createVault, lockNow, tab, unlock } from './helpers'
+import { createVault, lockNow, settle, tab, unlock } from './helpers'
 
 // WCAG 2.2 levels A and AA: the standard the project targets (2.0/2.1 A/AA are subsets).
 // Best-practice rules are not part of it.
@@ -11,9 +11,7 @@ async function scan(page: Page, where: string, found: Map<string, string>) {
   // Let CSS transitions/animations (e.g. segmented control restyling) settle before scanning,
   // and move the pointer off any control so hover styles don't affect contrast measurements.
   await page.mouse.move(0, 0)
-  // Wait briefly for CSS transitions to settle. Awaiting every animation's `finished` promise
-  // hangs on intentionally infinite animations, so use a bounded settle wait instead.
-  await page.waitForTimeout(300)
+  await settle(page)
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze()
   for (const v of violations) {
     for (const node of v.nodes) {
@@ -41,6 +39,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test.setTimeout(180_000)
     const found = new Map<string, string>()
     await page.emulateMedia({ colorScheme: scheme })
+    await page.addInitScript(() => localStorage.setItem('vk.theme', 'system'))
 
     await page.goto('/')
     await expect(page.getByRole('heading', { name: 'Welcome to VaultKey' })).toBeVisible()
@@ -181,8 +180,9 @@ test('dialog opens by keyboard, Escape closes it, and focus returns to the trigg
 
 test('everything you tap or type into is at least 44 px tall', async ({ page }) => {
   test.setTimeout(120_000)
-  const tooSmall = () =>
-    page.evaluate(() =>
+  const tooSmall = async () => {
+    await settle(page)
+    return page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('button, select, summary, textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not(.sr-only)')]
         .filter((el) => {
           const box = el.getBoundingClientRect()
@@ -190,6 +190,7 @@ test('everything you tap or type into is at least 44 px tall', async ({ page }) 
         })
         .map((el) => `${el.tagName.toLowerCase()} "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 40)}" is ${Math.round(el.getBoundingClientRect().height)}px`),
     )
+  }
 
   await page.goto('/')
   expect(await tooSmall(), 'first screen').toEqual([])

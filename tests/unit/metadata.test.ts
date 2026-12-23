@@ -15,7 +15,7 @@ describe('document metadata', () => {
     expect(html).toContain(
       meta('name', 'description', 'VaultKey keeps your passwords encrypted on your own device. It works offline, with no account and no server.'),
     )
-    expect(html).toContain(meta('name', 'theme-color', '#081a12'))
+    expect(html).toContain(meta('name', 'theme-color', '#0b100e'))
   })
 
   it('includes same-origin Open Graph metadata', () => {
@@ -51,6 +51,11 @@ describe('link preview addresses', () => {
     expect(out).toContain(meta('property', 'og:url', 'https://vault.example.com/'))
     expect(out).toContain('<link rel="canonical" href="https://vault.example.com/" />')
     expect(out).not.toContain('pages.dev')
+  })
+
+  it('give each public page its own address', () => {
+    const out = absoluteLinkPreview('<head></head>', { canonical: 'https://vault.example.com' }, '/about/index.html')
+    expect(out).toContain('<link rel="canonical" href="https://vault.example.com/about/" />')
   })
 
   it('use a Cloudflare deployment address for the image only, never as the site’s own address', () => {

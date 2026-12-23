@@ -139,7 +139,7 @@ export function Applications({ vault }: Props) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search applications or accounts"
-          className="min-h-11 min-w-0 flex-1 basis-64 rounded-xl border border-line bg-surface px-3 text-base text-foreground"
+          className="min-h-11 min-w-0 flex-1 basis-64 rounded-xl border border-edge bg-surface px-3 text-base text-foreground"
           aria-label="Search"
         />
         <select aria-label="Filter applications" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className="select">

@@ -12,8 +12,8 @@ for (const width of [320, 360, 1280]) {
     const buttons = nav.getByRole('button')
     // On phones Lock lives in the top bar, so the bottom bar carries only the six destinations.
     const mobile = width < 768
-    await expect(buttons).toHaveCount(mobile ? 6 : 7)
-    expect(await buttons.evaluateAll((els) => els.map((el) => (el.getAttribute('aria-label') || el.textContent || '').trim()))).toEqual(mobile ? NAMES : [...NAMES, 'Lock'])
+    await expect(buttons).toHaveCount(mobile ? 6 : 8)
+    expect(await buttons.evaluateAll((els) => els.map((el) => (el.getAttribute('aria-label') || el.textContent || '').trim()))).toEqual(mobile ? NAMES : ['Quick findCtrl K', ...NAMES, 'Lock'])
     if (mobile) {
       const lock = page.getByRole('button', { name: 'Lock' })
       await expect(lock).toBeVisible()

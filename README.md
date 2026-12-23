@@ -16,11 +16,12 @@ Everything is encrypted on your device before it is saved. There is no account a
 ## Features
 - Password generator (8-128 characters, upper/lower/digits/symbols, no look-alikes, passphrases) with an exact strength meter. Uses `crypto.getRandomValues`.
 - Strength check for passwords you already use (pattern-aware; for passwords over 100 characters the rating covers only the first 100 and may understate the true strength), and a hash tool (SHA-256/512, bcrypt, Argon2id) that is clearly a utility, not how your vault is stored.
-- Vault: title, username, website, password, notes, tags, search, show/hide, copy with a 30-second clipboard clear, encrypted password history.
+- Vault for logins, secure notes, cards, identities and Wi-Fi, with extra fields, tags, categories, favorites, filters and encrypted password history. Values are hidden until asked for; copied ones are cleared after a time you choose.
+- Quick find from any screen (Ctrl K or ⌘K), and Password health: weak, reused and missing passwords, worked out locally.
 - Rotation reminders: per-entry interval, Due soon / Overdue lists, suggested new password from the entry's own settings that you confirm before it replaces the old one.
 - Master password (Argon2id), AES-256-GCM encryption, recovery key, change password, new recovery key, new vault key, optional unlock with fingerprint / face / device PIN.
 - Encrypted backup files, restore on a new device, sync through a file in your own cloud folder (Chrome and Edge on a computer), and opt-in scheduled backups to that file while the app is open, with a local-only status panel for the last backup, next backup, and last scheduled result.
-- Works offline. Installs on phone and desktop. Locks after inactivity and when closed. Light and dark mode. Built for WCAG 2.2 AA (verified via axe on desktop and 360 px phone, light and dark).
+- Works offline. Installs on phone and desktop. Locks after inactivity, after a longest session time, and when closed. Dark and light mode. Built for WCAG 2.2 AA (verified via axe on desktop and 360 px phone, light and dark).
 
 ## Supported browsers
 - **Chromium (Chrome/Edge)** on desktop and Android: full feature set, including folder/cloud-folder sync and scheduled backups on supported desktops.
@@ -34,7 +35,9 @@ Everything is encrypted on your device before it is saved. There is no account a
 - **Background reminders** depend on browser execution limits and may not fire when the app is closed or the device is asleep.
 - **Real-device QA pending** for passkeys/biometrics hardware, iOS PWA behavior, cloud-folder providers, and offline/background timing.
 - **Origin-bound:** data and passkeys belong to the exact web address; changing domains starts from nothing (restore from a backup file).
-- **No plaintext export:** backups and sync files are encrypted `.vaultkey` files; CSV is import-only.
+- **The CSV export is not encrypted.** It is for moving to another manager and asks for the master password. Backups and sync files are always encrypted.
+- **No autofill and no one-time codes.** There is no browser extension; imported one-time code secrets are kept, not used.
+- **Update every synced device.** 1.0.0-beta.2 and earlier drop item types and extra fields when they save such an item.
 
 ## Quick start (Windows PowerShell, macOS, Linux)
 Requires Node.js 22.12+ (Vite 7 / Vitest 4; Node 20 is no longer supported). Run the commands one at a time. (Older Windows PowerShell does not understand `&&`.)
@@ -59,6 +62,7 @@ then open http://localhost:4173.
 | `npm run dev` | Development server |
 | `npm run build` | Type-check and build to `dist/` |
 | `npm run preview` | Serve `dist/` with the real security headers |
+| `npm run checksums` | Write a SHA-256 list of every file in `dist/` to `SHA256SUMS.txt` |
 | `npm run lint` | ESLint (also forbids `console`, so secrets cannot be logged by accident) |
 | `npm run lint:actions` | Verifies that every GitHub Actions `uses:` reference is pinned to a commit SHA |
 | `npm run typecheck` | TypeScript for the app, service worker, and config |
@@ -113,11 +117,16 @@ src/unlock/      unlock with this device (WebAuthn PRF)
 src/pwa/         install, updates, persistent storage, closed-app reminders
 src/ui/          screens and components
 src/sw.ts        service worker
+src/site/        styles and script of the public pages
+about/ privacy/ terms/   the public pages
+marketing/       screenshots, banners and launch texts
 tests/unit/      Vitest      tests/e2e/   Playwright (+ axe accessibility)
 docs/            architecture, threat model, QA checklist, automation limits, compatibility, import/export, user guide, milestones, testing
 ```
 
 ## Documentation
+- [Product audit](docs/PRODUCT_AUDIT.md): what was found, fixed and measured for this version, and what is still open.
+- [Launch kit](marketing/README.md): images and texts for a launch, for the owner to publish.
 - [Security policy](SECURITY.md): beta status, private disclosure and scope.
 - [Threat model](docs/THREAT_MODEL.md): assets, attackers, and verified mitigations.
 - [Self-audit](docs/SELF_AUDIT.md): read-only crypto review and its residual risks.

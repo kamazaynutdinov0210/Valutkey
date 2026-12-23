@@ -1,0 +1,83 @@
+/* Loaded after src/index.css. Only the public pages use these. */
+.site-width {
+  @apply mx-auto w-full px-5 md:px-8;
+  max-width: 76rem;
+}
+.site-title {
+  font-size: clamp(2.5rem, 1.4rem + 4.8vw, 5rem);
+  line-height: 1.02;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.site-heading {
+  font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.site-shot {
+  @apply h-auto;
+}
+/* The one loud thing on the page: a real password, at the size of a headline. */
+.site-password {
+  @apply break-all font-mono text-foreground;
+  min-height: 2.4em;
+  font-size: clamp(1.75rem, 1rem + 4.2vw, 4rem);
+  line-height: 1.2;
+}
+.site-nav {
+  @apply hidden min-h-11 items-center rounded-lg text-brand-foreground underline-offset-4 hover:underline md:inline-flex;
+}
+.site-link {
+  @apply inline-flex min-h-11 items-center rounded-lg text-brand-foreground underline underline-offset-4 hover:text-brand-accent;
+}
+.site-text-link {
+  @apply rounded-sm font-semibold text-accent underline underline-offset-2;
+}
+.site-steps {
+  @apply flex flex-col gap-6;
+  counter-reset: step;
+}
+.site-steps > li {
+  @apply relative pl-12;
+  counter-increment: step;
+}
+.site-steps > li::before {
+  content: counter(step);
+  @apply absolute left-0 top-0 text-2xl font-bold leading-none text-accent;
+}
+.site-steps strong,
+#limits li strong {
+  @apply block text-foreground;
+}
+.site-steps > li,
+#limits li {
+  @apply max-w-2xl text-muted-foreground;
+}
+.site-questions summary {
+  @apply -mx-3 min-h-12 cursor-pointer rounded-xl px-3 py-3 font-bold marker:text-accent hover:bg-surface-2;
+}
+.site-questions details p {
+  @apply max-w-2xl pb-4 pt-1 text-muted-foreground;
+}
+.site-article {
+  @apply flex max-w-2xl flex-col gap-4 text-muted-foreground;
+}
+.site-article h1 {
+  @apply mb-2 text-foreground;
+}
+.site-article h2 {
+  @apply mt-6 text-xl font-bold text-foreground;
+}
+.site-article ul {
+  @apply list-disc space-y-2 pl-5;
+}
+.skip-link {
+  @apply absolute left-4 top-4 z-50 rounded-xl bg-primary px-4 py-3 font-semibold text-on-primary;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}

@@ -158,6 +158,11 @@ test('a large vault reveals the rest of the list on demand', async ({ page }) =>
   await page.getByRole('button', { name: 'Show next 200 items' }).click()
   await expect(page.getByText('Bulk 99', { exact: true })).toBeVisible()
   await expect(page.getByText(/Showing first 200 of 201/)).not.toBeVisible()
+
+  // Opening an item far down the list shows it from its top, on a phone and beside the list on a computer.
+  await page.getByText('Bulk 99', { exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Bulk 99' })).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Copy password' })).toBeInViewport()
 })
 
 test('hash tool: SHA-256 of "abc" and the plain-language notice', async ({ page }) => {
