@@ -20,6 +20,7 @@ closed promptly, so the database can be deleted.
 | `meta` | `header` | Vault header JSON: vault id, KDF parameters, salt, wrapped vault key, format version | No (encrypted wrapping) |
 | `meta` | `securityActivity` | Up to 200 security events, encrypted with the vault key | Encrypted |
 | `meta` | `securityActivityPending` | Security events recorded while locked, in plain text (event type, time, optional detail such as a chosen file name or an item count; no passwords, keys or entry contents) | Non-secret metadata |
+| `meta` | `generatorDefault` | Password style for new items (length and character types, never a password), encrypted with the vault key | Encrypted |
 | `meta` | `deviceUnlock` | Credential id plus the vault key wrapped by the platform passkey's PRF secret; used for "unlock with this device" | Encrypted |
 | `meta` | `syncState` | Sync bookkeeping: last synced revision/hash, never entry contents | Non-secret metadata |
 | `meta` | `syncHandle` | A File System Access `FileSystemFileHandle` for the chosen backup/sync file | Non-secret handle |
@@ -39,7 +40,6 @@ Probe result on a fresh unlocked vault: `indexedDB.databases()` returned
 | `vk.autoLockMinutes` | Auto-lock interval |
 | `vk.sessionLimitHours` | Longest time to stay unlocked |
 | `vk.clipboardSeconds` | When a copied value is cleared |
-| `vk.generator` | Password style for new items (length and character types, never a password) |
 | `vk.motion` | Reduced movement |
 | `vk.theme` | `dark` (also when missing), `light` or `system` |
 | `vk.notify` | Reminder notification opt-in |

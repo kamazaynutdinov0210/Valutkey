@@ -155,3 +155,14 @@ test('the chosen clipboard time is used and really clears', async ({ page, conte
   await expect(page.getByText(/clear the clipboard in/)).toBeHidden({ timeout: 15_000 })
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('')
 })
+
+test('the password style for new items survives a lock, and cannot be read while locked', async ({ page }) => {
+  await createVault(page)
+  await tab(page, 'Settings').click()
+  await page.getByRole('button', { name: 'Passphrase', exact: true }).click()
+  await lockNow(page)
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toMatch(/passphrase/i)
+  await unlock(page)
+  await tab(page, 'Generator').click()
+  await expect(page.getByRole('button', { name: 'Passphrase', exact: true })).toHaveAttribute('aria-pressed', 'true')
+})

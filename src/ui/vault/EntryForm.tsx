@@ -5,13 +5,14 @@ import { fieldsForForm } from '../../vault/itemFields'
 import { Button, Card, Field, Screen, StrengthMeter, TextArea, Toggle } from '../components'
 import { GeneratorOptions, ModeSwitch } from '../GeneratorOptions'
 import { useStrength } from '../hooks'
-import { getGeneratorDefault } from '../prefs'
 import type { VaultApi } from '../useVault'
 import { ExtraFields, PresetFields, type FieldRow } from './FieldEditor'
 
 interface Props {
   vault: VaultApi
   entry?: Entry
+  /** The password style a new item starts with. */
+  newGenerator: GeneratorSettings
   onCancel: () => void
   onSaved: (entry: Entry) => void
 }
@@ -24,7 +25,7 @@ const TITLE_HINTS: Record<ItemType, string> = {
 }
 const FORM_TITLES: Record<ItemType, string> = { login: 'login', note: 'secure note', card: 'card', identity: 'identity', wifi: 'Wi-Fi network' }
 
-export function EntryForm({ vault, entry, onCancel, onSaved }: Props) {
+export function EntryForm({ vault, entry, newGenerator, onCancel, onSaved }: Props) {
   const [type, setType] = useState<ItemType>(entry ? itemType(entry) : 'login')
   const [rows, setRows] = useState(() => toRows(type, entry?.fields ?? []))
   const [title, setTitle] = useState(entry?.title ?? '')
@@ -34,7 +35,7 @@ export function EntryForm({ vault, entry, onCancel, onSaved }: Props) {
   const [notes, setNotes] = useState(entry?.notes ?? '')
   const [category, setCategory] = useState(entry?.category ?? '')
   const [tagText, setTagText] = useState(entry?.tags.join(', ') ?? '')
-  const [generator, setGenerator] = useState<GeneratorSettings>(entry?.generator ?? getGeneratorDefault)
+  const [generator, setGenerator] = useState<GeneratorSettings>(entry?.generator ?? newGenerator)
   const [remind, setRemind] = useState(Boolean(entry?.rotation))
   const [every, setEvery] = useState(String(entry?.rotation?.every ?? 3))
   const [unit, setUnit] = useState<RotationUnit>(entry?.rotation?.unit ?? 'month')

@@ -20,6 +20,7 @@ import { Settings } from '../screens/Settings'
 import { Vault, type VaultRequest } from '../screens/Vault'
 import { Dashboard } from '../screens/Dashboard'
 import { Applications } from '../screens/Applications'
+import { useGeneratorDefault } from '../useGeneratorDefault'
 import { useSync } from '../useSync'
 import { useVault } from '../useVault'
 
@@ -73,6 +74,7 @@ export function Shell() {
   const sessionState = useSessionState()
   const vaultKey = sessionState.status === 'unlocked' ? sessionState.vaultKey : undefined
   const vaultId = sessionState.status === 'unlocked' ? sessionState.header.vaultId : undefined
+  const [generator, setGenerator] = useGeneratorDefault(vaultKey, vaultId)
   const [background, setBackground] = useState(getBackgroundEnabled)
   const [autoBackupEnabled, setAutoBackupOn] = useState(getAutoBackupEnabled)
   const [autoBackupHours, setAutoBackupHoursTo] = useState(getAutoBackupIntervalHours)
@@ -356,11 +358,11 @@ export function Shell() {
             onBackup={() => openSettings('settings-backup')}
           />
         )}
-        {tab === 'vault' && <Vault vault={vault} dueCount={dueCount} onReview={() => setTab('reminders')} request={request} onArrived={onArrived} onImport={() => openSettings('settings-import')} />}
+        {tab === 'vault' && <Vault vault={vault} dueCount={dueCount} onReview={() => setTab('reminders')} request={request} onArrived={onArrived} onImport={() => openSettings('settings-import')} newGenerator={generator} />}
         {tab === 'applications' && <Applications vault={vault} />}
-        {tab === 'generator' && <Generator />}
+        {tab === 'generator' && <Generator initial={generator} />}
         {tab === 'reminders' && <Reminders vault={vault} />}
-        {tab === 'settings' && <Settings vault={vault} vaultKey={vaultKey} vaultId={vaultId} minutes={minutes} onMinutesChange={setMinutes} sessionHours={sessionHours} onSessionHoursChange={setSessionHours} background={background} onBackgroundChange={setBackground} sync={sync} onSynced={vault.reload} autoBackupEnabled={autoBackupEnabled} autoBackupHours={autoBackupHours} onAutoBackupChange={(on) => { setAutoBackupEnabled(on); setAutoBackupOn(on) }} onAutoBackupHoursChange={(hours) => { setAutoBackupIntervalHours(hours); setAutoBackupHoursTo(hours) }} lastBackupAt={lastBackupAt} autoBackupRun={autoBackupRun} onBackupRecorded={markBackup} />}
+        {tab === 'settings' && <Settings vault={vault} vaultKey={vaultKey} vaultId={vaultId} minutes={minutes} onMinutesChange={setMinutes} sessionHours={sessionHours} onSessionHoursChange={setSessionHours} generator={generator} onGeneratorChange={setGenerator} background={background} onBackgroundChange={setBackground} sync={sync} onSynced={vault.reload} autoBackupEnabled={autoBackupEnabled} autoBackupHours={autoBackupHours} onAutoBackupChange={(on) => { setAutoBackupEnabled(on); setAutoBackupOn(on) }} onAutoBackupHoursChange={(hours) => { setAutoBackupIntervalHours(hours); setAutoBackupHoursTo(hours) }} lastBackupAt={lastBackupAt} autoBackupRun={autoBackupRun} onBackupRecorded={markBackup} />}
       </main>
       <CommandPalette
         open={paletteOpen}

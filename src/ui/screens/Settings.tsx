@@ -5,8 +5,8 @@ import { Button, Card, Choice, Screen, StrengthMeter, Toggle } from '../componen
 import { EraseSection } from '../erase/EraseSection'
 import { lockVault } from '../lock'
 import {
-  AUTO_LOCK_CHOICES, CLIPBOARD_CHOICES, SESSION_LIMIT_CHOICES, THEME_OPTIONS, getClipboardSeconds, getGeneratorDefault, getReduceMotion, getTheme,
-  setAutoLockMinutes, setClipboardSeconds, setGeneratorDefault, setReduceMotion, setSessionLimitHours, setTheme, type ThemePref,
+  AUTO_LOCK_CHOICES, CLIPBOARD_CHOICES, SESSION_LIMIT_CHOICES, THEME_OPTIONS, getClipboardSeconds, getReduceMotion, getTheme,
+  setAutoLockMinutes, setClipboardSeconds, setReduceMotion, setSessionLimitHours, setTheme, type ThemePref,
 } from '../prefs'
 import { rateGenerated, type GeneratorSettings } from '../../generator'
 import { GeneratorOptions, ModeSwitch } from '../GeneratorOptions'
@@ -44,6 +44,8 @@ interface Props {
   onMinutesChange: (m: number) => void
   sessionHours: number
   onSessionHoursChange: (h: number) => void
+  generator: GeneratorSettings
+  onGeneratorChange: (next: GeneratorSettings) => void
   background: boolean
   onBackgroundChange: (on: boolean) => void
   sync: SyncService | null
@@ -57,12 +59,10 @@ interface Props {
   onBackupRecorded: () => void
 }
 
-export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, sessionHours, onSessionHoursChange, background, onBackgroundChange, sync, onSynced, autoBackupEnabled, autoBackupHours, onAutoBackupChange, onAutoBackupHoursChange, lastBackupAt, autoBackupRun, onBackupRecorded }: Props) {
+export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, sessionHours, onSessionHoursChange, generator, onGeneratorChange, background, onBackgroundChange, sync, onSynced, autoBackupEnabled, autoBackupHours, onAutoBackupChange, onAutoBackupHoursChange, lastBackupAt, autoBackupRun, onBackupRecorded }: Props) {
   const [theme, setThemeState] = useState<ThemePref>(getTheme)
   const [calm, setCalm] = useState(getReduceMotion)
   const [clipboardSeconds, setClipboardState] = useState(getClipboardSeconds)
-  const [generator, setGenerator] = useState(getGeneratorDefault)
-  const changeGenerator = (next: GeneratorSettings) => { setGeneratorDefault(next); setGenerator(next) }
 
   return (
     <Screen title="Settings">
@@ -119,8 +119,8 @@ export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, s
       <div id="settings-generator" className="scroll-mt-24">
         <Card title="Passwords for new items">
           <p className="text-sm text-muted-foreground">New items and the Generator start with these choices. Items you already have keep their own.</p>
-          <ModeSwitch settings={generator} onChange={changeGenerator} />
-          <GeneratorOptions settings={generator} onChange={changeGenerator} />
+          <ModeSwitch settings={generator} onChange={onGeneratorChange} />
+          <GeneratorOptions settings={generator} onChange={onGeneratorChange} />
           <StrengthMeter strength={rateGenerated(generator)} />
         </Card>
       </div>

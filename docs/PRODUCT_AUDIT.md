@@ -30,6 +30,7 @@ Each defect was reproduced with a failing test or by reading the exact code path
 | Medium | Password health showed a score out of 100 with no basis, and rated secure notes as very weak passwords | No score. Findings apart from suggestions, only for items with a password | `health.test.ts` |
 | Medium | The app promised that the clipboard would be cleared. A browser can refuse | It says what it will try and what it can't promise | `clipboard.test.ts` |
 | Medium | On a computer, opening an item from far down the list left its details out of sight | Details stay beside the list | `entries.spec.ts` |
+| Low | While this version was being made, the password style for new items was saved unencrypted. GitHub's code scan pointed at it | It is encrypted with the vault key, as it is inside each item | `generatorDefault.test.ts`, `items.spec.ts` |
 | Low | Enter in the delete question on Apps deleted at once, with no undo | Cancel is selected first | `a11y.spec.ts` |
 | Low | The Vault tab stayed on Password health | It opens the list | `two-tabs.spec.ts` |
 
@@ -79,8 +80,8 @@ Run on this version, on Linux with Node 22 and Chromium:
 | Check | Result |
 |---|---|
 | Lint, types, actions pinned to a commit | Pass |
-| Unit tests | 490 passed, 51 files |
-| Browser tests, computer and 360 px phone | 164 passed |
+| Unit tests | 492 passed, 52 files |
+| Browser tests, computer and 360 px phone | 166 passed |
 | Layout tests again with a wider font | 20 passed |
 | Accessibility scan (axe, WCAG 2.2 A and AA) of every screen, dark and light | No problems found. A scan finds only part of what a person would |
 | `npm audit`, all and production only | 0 known vulnerabilities |

@@ -4,14 +4,10 @@ import { Button, Card, Field, Screen, StrengthMeter, Toggle } from '../component
 import { secretClipboard } from '../clipboard'
 import { GeneratorOptions, ModeSwitch } from '../GeneratorOptions'
 import { useStrength } from '../hooks'
-import { getGeneratorDefault } from '../prefs'
 import { HashTool } from './HashTool'
 
-export function Generator() {
-  const [state, setState] = useState(() => {
-    const settings = getGeneratorDefault()
-    return { settings, secret: generate(settings).value }
-  })
+export function Generator({ initial }: { initial: GeneratorSettings }) {
+  const [state, setState] = useState(() => ({ settings: initial, secret: generate(initial).value }))
   const [note, setNote] = useState('')
   const [history, setHistory] = useState<string[]>([])
   const [showHistory, setShowHistory] = useState<Record<number, boolean>>({})

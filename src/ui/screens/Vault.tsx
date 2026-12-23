@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { GeneratorSettings } from '../../generator'
 import type { Entry, ItemType } from '../../vault/entry'
 import type { SortKey } from '../../vault/search'
 import { Button, Screen } from '../components'
@@ -16,7 +17,7 @@ export type VaultRequest = { kind: 'detail'; id: string } | { kind: 'health' } |
 
 const UNDO_MS = 10_000
 
-export function Vault({ vault, dueCount, onReview, request, onArrived, onImport }: { vault: VaultApi; dueCount: number; onReview: () => void; request: VaultRequest | null; onArrived: () => void; onImport: () => void }) {
+export function Vault({ vault, dueCount, onReview, request, onArrived, onImport, newGenerator }: { vault: VaultApi; dueCount: number; onReview: () => void; request: VaultRequest | null; onArrived: () => void; onImport: () => void; newGenerator: GeneratorSettings }) {
   const [view, setView] = useState<View>({ kind: 'list' })
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState<string | undefined>(undefined)
@@ -127,7 +128,7 @@ export function Vault({ vault, dueCount, onReview, request, onArrived, onImport 
         onRemoved={onRemoved}
       />
     ) : view.kind === 'form' ? (
-      <EntryForm key={current ? `edit-${current.id}` : 'new'} vault={vault} entry={current} onCancel={() => (current ? toDetail(current.id) : toList())} onSaved={(entry) => toDetail(entry.id)} />
+      <EntryForm key={current ? `edit-${current.id}` : 'new'} vault={vault} entry={current} newGenerator={newGenerator} onCancel={() => (current ? toDetail(current.id) : toList())} onSaved={(entry) => toDetail(entry.id)} />
     ) : view.kind === 'rotate' && current ? (
       <RotateView key={current.id} vault={vault} entry={current} onDone={() => toDetail(current.id)} onCancel={() => toDetail(current.id)} />
     ) : null

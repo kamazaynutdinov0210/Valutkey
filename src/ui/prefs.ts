@@ -1,5 +1,4 @@
 // Non-secret preferences. localStorage is fine here: nothing in it can open the vault.
-import { defaultSettings, parseSettings, type GeneratorSettings } from '../generator'
 import { normalizeAutoBackupRun, type AutoBackupRun } from '../sync/status'
 
 export type ThemePref = 'system' | 'light' | 'dark'
@@ -52,16 +51,6 @@ export function applyMotion(reduce: boolean): void {
   if (reduce) document.documentElement.setAttribute('data-motion', 'reduce')
   else document.documentElement.removeAttribute('data-motion')
 }
-
-/** The generator settings new items start with. They describe a password; they are not one. */
-export function getGeneratorDefault(): GeneratorSettings {
-  try {
-    return parseSettings(JSON.parse(read('vk.generator') ?? ''))
-  } catch {
-    return defaultSettings('password')
-  }
-}
-export const setGeneratorDefault = (settings: GeneratorSettings): void => write('vk.generator', JSON.stringify(settings))
 
 export function getTheme(): ThemePref {
   const v = read('vk.theme')
