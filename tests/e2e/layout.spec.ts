@@ -38,15 +38,23 @@ const labelProblems = (page: Page, own: string[]) =>
 
 /**
  * The app's text uses the device's own font, and some are much wider than others. This spaces letters
- * out until labels are about as wide as in DejaVu Sans, so the result does not depend on this machine's fonts.
+ * out until labels are about as wide as in DejaVu Sans, a very wide one, so the result does not depend on
+ * this machine's fonts. Where the text is already that wide, it adds nothing.
  */
+const WIDE_FONT_EM_PER_LETTER = 0.6115
 const widerFont = (page: Page, on: boolean) =>
-  page.evaluate((on) => {
+  page.evaluate(({ on, target }) => {
     const sheet = new CSSStyleSheet()
-    // The phone tabs are set 0.025em tighter than other text, so they keep that difference.
-    if (on) sheet.replaceSync('* { letter-spacing: 0.09em !important } nav .tracking-tight { letter-spacing: 0.065em !important }')
+    if (on) {
+      const sample = 'Replace vault from a backup Save new master password Overview Reminders Generator Settings'
+      const text = document.createElement('canvas').getContext('2d')!
+      text.font = `600 100px ${getComputedStyle(document.body).fontFamily}`
+      const extra = Math.max(0, target - text.measureText(sample).width / 100 / sample.length)
+      // The phone tabs are set 0.025em tighter than other text, so they keep that difference.
+      sheet.replaceSync(`* { letter-spacing: ${extra}em !important } nav .tracking-tight { letter-spacing: ${extra - 0.025}em !important }`)
+    }
     document.adoptedStyleSheets = [sheet]
-  }, on)
+  }, { on, target: WIDE_FONT_EM_PER_LETTER })
 
 /** Tabs through the whole screen and reports every stop without a visible ring. */
 async function ringProblems(page: Page): Promise<{ stops: number; problems: string[] }> {
