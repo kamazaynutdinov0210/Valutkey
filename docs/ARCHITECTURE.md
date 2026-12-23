@@ -109,7 +109,7 @@ Full type definitions land with M1/M3 in `src/vault/`.
 - **New recovery key**: re-wraps the same Vault Key under a new recovery key. The new header is saved only after the person confirms they stored the key.
 - **New vault key**: `rotateVaultKey` makes a whole new vault (new vault id, key, salt, recovery key) and re-encrypts every record. It refuses if any record is unreadable (it would lose it).
   Header and records are replaced in one IndexedDB transaction (`idbVaultReplacer`). Sync file, sync history and device unlock are cleared, because they belong to the old vault.
-  Other devices bring themselves up to date with "Replace vault from a backup" (`replaceFromText`).
+  Other devices bring themselves up to date with "Replace from backup" (`replaceFromText`).
 - **Device unlock** (`device.ts`, `webauthn.ts`): a platform passkey with the WebAuthn PRF extension produces a secret only that authenticator can reproduce (after fingerprint, face or PIN).
   An HKDF of it encrypts the Vault Key; the result is stored on this device only (`meta.deviceUnlock`), tied to the vault id, never in backups or sync files.
   Turning it on needs the master password (to obtain the Vault Key) and a second passkey prompt (to prove it works). If the device cannot do PRF, nothing is saved and the option is not offered.

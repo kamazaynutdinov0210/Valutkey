@@ -106,7 +106,7 @@ for (const scheme of ['light', 'dark'] as const) {
       'Make a new recovery key',
       'Unlock with this device',
       'Make a new vault key',
-      'Replace vault from a backup',
+      'Replace from backup',
     ]) {
       await page.getByRole('button', { name: panel, exact: true }).click()
       await scan(page, `settings: ${panel}`, found)

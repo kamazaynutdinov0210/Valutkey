@@ -36,6 +36,18 @@ const labelProblems = (page: Page, own: string[]) =>
     return [...out]
   }, own)
 
+/**
+ * The app's text uses the device's own font, and some are much wider than others. This spaces letters
+ * out until labels are about as wide as in DejaVu Sans, so the result does not depend on this machine's fonts.
+ */
+const widerFont = (page: Page, on: boolean) =>
+  page.evaluate((on) => {
+    const sheet = new CSSStyleSheet()
+    // The phone tabs are set 0.025em tighter than other text, so they keep that difference.
+    if (on) sheet.replaceSync('* { letter-spacing: 0.09em !important } nav .tracking-tight { letter-spacing: 0.065em !important }')
+    document.adoptedStyleSheets = [sheet]
+  }, on)
+
 /** Tabs through the whole screen and reports every stop without a visible ring. */
 async function ringProblems(page: Page): Promise<{ stops: number; problems: string[] }> {
   await page.evaluate(() => { document.querySelectorAll('[data-seen]').forEach((e) => e.removeAttribute('data-seen')) })
@@ -69,6 +81,10 @@ test('every screen: no sideways scroll, whole button labels, visible focus ring'
     for (const width of widths) {
       await page.setViewportSize({ width, height: base.height })
       for (const problem of await labelProblems(page, [LONG_TITLE, LONG_USER])) found.push(`${screen} at ${width}px: ${problem}`)
+      if (width > 360) continue
+      await widerFont(page, true)
+      for (const problem of await labelProblems(page, [LONG_TITLE, LONG_USER])) found.push(`${screen} at ${width}px, wide font: ${problem}`)
+      await widerFont(page, false)
     }
     if (rings) {
       const { stops, problems } = await ringProblems(page)
@@ -127,7 +143,7 @@ test('every screen: no sideways scroll, whole button labels, visible focus ring'
   await page.keyboard.press('Escape')
   await tab(page, 'Settings').click()
   await check('settings')
-  for (const panel of ['Change master password', 'Make a new recovery key', 'Unlock with this device', 'Make a new vault key', 'Replace vault from a backup']) {
+  for (const panel of ['Change master password', 'Make a new recovery key', 'Unlock with this device', 'Make a new vault key', 'Replace from backup']) {
     const toggle = page.getByRole('button', { name: panel, exact: true })
     await toggle.click()
     await check(`settings, ${panel}`, { rings: false })
