@@ -85,4 +85,7 @@ desktop.ini
 *.kdbx
 *.keepass
 /screenshots/
-*-screenshot*.pngSHA256SUMS.txt
+*-screenshot*.png
+
+# Written by npm run checksums; attach it to a release instead
+SHA256SUMS.txt
