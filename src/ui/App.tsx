@@ -66,16 +66,17 @@ export function App() {
       ) : erasedElsewhere ? (
         <ErasedElsewhere />
       ) : (
-        <Screens status={state.status} />
+        <Screens status={state.status} onHelp={() => setHelpOpen(true)} />
       )}
       <ClipboardToast />
-      <HelpButton onClick={() => setHelpOpen(true)} aboveTabs={state.status === 'unlocked'} />
+      {/* Once the vault is open, Help is in the navigation, where it covers nothing. */}
+      {(state.status !== 'unlocked' || eraseBusy || erasedElsewhere) && <HelpButton onClick={() => setHelpOpen(true)} />}
       <HelpPanel open={helpOpen} onClose={() => setHelpOpen(false)} />
     </>
   )
 }
 
-function Screens({ status }: { status: ReturnType<typeof useSessionState>['status'] }) {
+function Screens({ status, onHelp }: { status: ReturnType<typeof useSessionState>['status']; onHelp: () => void }) {
   switch (status) {
     case 'loading':
       return (
@@ -88,6 +89,6 @@ function Screens({ status }: { status: ReturnType<typeof useSessionState>['statu
     case 'locked':
       return <Unlock />
     case 'unlocked':
-      return <Shell />
+      return <Shell onHelp={onHelp} />
   }
 }

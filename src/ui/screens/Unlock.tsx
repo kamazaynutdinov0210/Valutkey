@@ -27,7 +27,7 @@ export function Unlock() {
     <AuthLayout
       title={recovering ? 'Use your recovery key' : 'VaultKey is locked'}
       subtitle={recovering ? 'It opens your vault so you can set a new master password.' : 'Enter your master password to open your vault.'}
-      aside={<p className="text-base text-brand-muted">You can also unlock with your fingerprint, face or device PIN. Turn it on in Settings once you are in.</p>}
+      aside={<p className="text-pretty text-base text-brand-muted">You can also unlock with your fingerprint, face or device PIN. Turn it on in Settings once you are in.</p>}
     >
       <div className="flex flex-col gap-5">
         {recovering ? <Recover onBack={() => setRecovering(false)} /> : <PasswordUnlock onForgot={() => setRecovering(true)} />}
@@ -88,7 +88,7 @@ function PasswordUnlock({ onForgot }: { onForgot: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form onSubmit={submit} aria-busy={busy} className="flex flex-col gap-4">
       {hasDevice && <Button disabled={busy} onClick={() => void unlockWithThisDevice()} className="w-full">Unlock with this device</Button>}
       <Field label="Master password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} error={error} autoFocus {...NO_AUTOFILL} />
       <Button type="submit" disabled={!password || busy} className="w-full">{busy ? 'Unlocking…' : 'Unlock'}</Button>
@@ -116,7 +116,7 @@ function Recover({ onBack }: { onBack: () => void }) {
     catch (e) { setError(describeError(e)); setBusy(false) }
   }
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form onSubmit={submit} aria-busy={busy} className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">Enter the recovery key you saved when you set up VaultKey, then choose a new master password.</p>
       <Field label="Recovery key" value={recoveryKey} onChange={(e) => setRecoveryKey(e.target.value)} error={error} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
       <PasswordChoice choice={choice} label="New master password" />

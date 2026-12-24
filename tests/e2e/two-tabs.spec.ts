@@ -26,7 +26,7 @@ test('finishing setup in a second tab never replaces a vault made in the first',
   await page.reload()
   await unlock(page)
   await tab(page, 'Vault').click()
-  await expect(page.getByRole('button', { name: /Must survive/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Must survive/ })).toBeVisible()
 })
 
 test('the Vault tab opens the list again after a visit to Password health', async ({ page }) => {

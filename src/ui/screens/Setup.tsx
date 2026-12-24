@@ -35,7 +35,7 @@ export function Setup() {
 
   return (
     <AuthLayout title="Welcome to VaultKey" subtitle="Create your local, encrypted vault. No account or server is required.">
-      <form onSubmit={create} className="flex flex-col gap-4">
+      <form onSubmit={create} aria-busy={busy} className="flex flex-col gap-4">
         <EraseBanner />
         <Alert role="note">
           <p className="font-bold">Beta, not independently audited</p>

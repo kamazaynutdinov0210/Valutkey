@@ -27,13 +27,13 @@ export function Generator({ initial }: { initial: GeneratorSettings }) {
     <Screen title="Generator">
       <Card className="gap-4">
         <ModeSwitch settings={settings} onChange={apply} />
-        <p data-testid="generated" className="break-all rounded-2xl bg-surface-2 p-4 font-mono text-xl leading-relaxed">{secret}</p>
+        <p data-testid="generated" className="break-all rounded-2xl bg-surface-2 p-4 font-mono text-2xl leading-relaxed">{secret}</p>
         <StrengthMeter strength={rateGenerated(settings)} />
         <div className="flex flex-wrap gap-2">
-          <Button className="flex-1" onClick={() => apply(settings)}>Generate</Button>
-          <CopyButton variant="secondary" className="flex-1" onCopy={() => copy(secret)} />
+          <CopyButton className="flex-1 sm:flex-none sm:px-10" onCopy={() => copy(secret)} />
+          <Button variant="secondary" className="flex-1 sm:flex-none" onClick={() => apply(settings)}>Generate</Button>
         </div>
-        <p role="status" aria-live="polite" className="min-h-6 text-sm">{note}</p>
+        <p role="status" aria-live="polite" className="text-sm empty:-mt-4">{note}</p>
       </Card>
       <Card title="Options"><GeneratorOptions settings={settings} onChange={apply} /></Card>
       {history.length > 0 && (

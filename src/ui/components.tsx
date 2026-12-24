@@ -1,12 +1,14 @@
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import type { Strength } from '../generator'
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' }
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' | 'danger-quiet' }
 
 const BUTTON_STYLES = {
   primary: 'bg-primary text-on-primary shadow-accent hover:bg-primary-hover',
   secondary: 'border border-line bg-surface text-foreground hover:bg-surface-2',
   danger: 'bg-danger text-on-danger shadow-danger hover:bg-danger-hover',
+  // Opens a question; the solid red button is the answer to it.
+  'danger-quiet': 'border border-line bg-surface text-dangertext hover:bg-danger-surface',
 }
 
 /** The label never wraps: put buttons in a `flex flex-wrap` row, so a whole button moves to the next line instead. */
@@ -20,27 +22,68 @@ export function Button({ variant = 'primary', className = '', ...props }: Button
   )
 }
 
-/**
- * A copy button that says so itself: a tick and "Copied" for a moment. `onCopy` returns whether it worked, and the value
- * never reaches this button. Both words share one place, so nothing moves, and the name read aloud stays the same.
- */
-export function CopyButton({ onCopy, label = 'Copy', ...props }: Omit<ButtonProps, 'onClick' | 'children'> & { onCopy: () => Promise<boolean>; label?: string }) {
-  const [times, setTimes] = useState(0) // counts up, so a second copy shows a fresh tick
+const Tick = ({ size = 16, className = '' }: { size?: number; className?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable={false} className={className}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+)
+
+/** Counts copies that worked, and goes back to 0 after a moment. It counts up, so a second copy shows a fresh tick. */
+function useCopied(onCopy: () => Promise<boolean>): [times: number, copy: () => void] {
+  const [times, setTimes] = useState(0)
   useEffect(() => {
     if (times === 0) return
     const timer = window.setTimeout(() => setTimes(0), 1_500)
     return () => window.clearTimeout(timer)
   }, [times])
+  return [times, () => void onCopy().then((ok) => { if (ok) setTimes((n) => n + 1) })]
+}
+
+/**
+ * A copy button that says so itself: a tick and "Copied" for a moment. `onCopy` returns whether it worked, and the value
+ * never reaches this button. Both words share one place, so nothing moves, and the name read aloud stays the same.
+ */
+export function CopyButton({ onCopy, label = 'Copy', ...props }: Omit<ButtonProps, 'onClick' | 'children'> & { onCopy: () => Promise<boolean>; label?: string }) {
+  const [times, copy] = useCopied(onCopy)
   return (
-    <Button aria-label={label} {...props} onClick={() => void onCopy().then((ok) => { if (ok) setTimes((n) => n + 1) })}>
+    <Button aria-label={label} {...props} onClick={copy}>
       <span className="grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
         <span className={times ? 'invisible' : ''}>{label}</span>
         <span aria-hidden="true" className={`flex items-center gap-1.5 ${times ? '' : 'invisible'}`}>
-          <svg key={times} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" focusable={false} className={times ? 'pop' : ''}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+          <Tick key={times} className={times ? 'pop' : ''} />
           Copied
         </span>
       </span>
     </Button>
+  )
+}
+
+/** The same without words, for a row of a list. `label` says what it copies. */
+export function CopyIconButton({ onCopy, label, className = '' }: { onCopy: () => Promise<boolean>; label: string; className?: string }) {
+  const [times, copy] = useCopied(onCopy)
+  return (
+    <button type="button" aria-label={label} title={label} onClick={copy} className={`press grid h-11 w-11 shrink-0 place-items-center rounded-xl hover:bg-accent-soft hover:text-accent ${times ? 'text-accent' : 'text-muted-foreground'} ${className}`}>
+      {times ? <Tick key={times} size={20} className="pop" /> : (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable={false}><rect x="9" y="9" width="12" height="12" rx="2.5" /><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5" /></svg>
+      )}
+    </button>
+  )
+}
+
+/** The search box of a list. */
+export function SearchField({ value, onChange, placeholder }: { value: string; onChange: (value: string) => void; placeholder: string }) {
+  return (
+    <div className="relative min-w-0 flex-1">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" focusable={false} className="pointer-events-none absolute left-3.5 top-3 text-muted-foreground"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
+      <input
+        type="search"
+        aria-label="Search"
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete="off"
+        spellCheck={false}
+        className="min-h-11 w-full min-w-0 rounded-xl border border-edge bg-surface pl-11 pr-3 text-base text-foreground placeholder:text-muted-foreground focus:border-accent"
+      />
+    </div>
   )
 }
 
@@ -96,9 +139,10 @@ export function TextArea({ label, ...input }: { label: string } & TextareaHTMLAt
   )
 }
 
-export function Card({ title, children, className = '' }: { title?: string; children: ReactNode; className?: string }) {
+/** `quiet` drops the surface, for things worth knowing that ask for nothing. The text keeps its column. */
+export function Card({ title, quiet, children, className = '' }: { title?: string; quiet?: boolean; children: ReactNode; className?: string }) {
   return (
-    <section className={`flex min-w-0 flex-col gap-3 break-words rounded-[var(--vk-radius)] bg-surface p-5 shadow-card ${className}`}>
+    <section className={`flex min-w-0 flex-col gap-3 break-words rounded-[var(--vk-radius)] p-5 ${quiet ? '' : 'bg-surface shadow-card'} ${className}`}>
       {title && <h2 className="text-lg font-bold tracking-tight text-foreground">{title}</h2>}
       {children}
     </section>
@@ -122,7 +166,7 @@ export function Alert({ tone = 'warning', role = 'status', children, className =
 export function Toggle({ label, ...input }: { label: string } & Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
   return (
     <label className="flex min-h-11 items-center gap-3 text-foreground">
-      <input type="checkbox" className="press-small h-6 w-6 shrink-0 accent-vivid" {...input} />
+      <input type="checkbox" className="check press-small" {...input} />
       <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
     </label>
   )
@@ -241,8 +285,8 @@ export function Toast({ children }: { children: ReactNode }) {
   )
 }
 
-/** `inSequence` lets the parts of a screen appear one after another instead of all at once. */
-export function Screen({ title, inSequence, children }: { title: string; inSequence?: boolean; children: ReactNode }) {
+/** `inSequence` lets the parts of a screen appear one after another instead of all at once. `actions` sit beside the title. */
+export function Screen({ title, inSequence, actions, children }: { title: string; inSequence?: boolean; actions?: ReactNode; children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null)
   // A new screen replaces the one that had focus. Moving focus to its heading tells screen readers where they are
   // and keeps keyboard users from being dropped back at the top of the page.
@@ -251,11 +295,14 @@ export function Screen({ title, inSequence, children }: { title: string; inSeque
     // The page may still be scrolled from the last screen. Start this one at its top.
     if ((heading.current?.getBoundingClientRect().top ?? 0) < 0) window.scrollTo(0, 0)
   }, [])
+  const h1 = (
+    <h1 ref={heading} tabIndex={-1} className="w-fit max-w-full text-[32px] font-bold leading-tight tracking-tight text-foreground [overflow-wrap:anywhere]">
+      {title}
+    </h1>
+  )
   return (
     <section className={`${inSequence ? 'enter-sequence' : 'enter-page'} flex w-full max-w-4xl flex-col gap-5`}>
-      <h1 ref={heading} tabIndex={-1} className="w-fit max-w-full text-[32px] font-bold leading-tight tracking-tight text-foreground [overflow-wrap:anywhere]">
-        {title}
-      </h1>
+      {actions ? <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">{h1}<div className="flex flex-wrap gap-2">{actions}</div></header> : h1}
       {children}
     </section>
   )

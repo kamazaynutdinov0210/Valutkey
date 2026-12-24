@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ITEM_TYPES, ITEM_TYPE_LABELS, itemType, type ItemType } from '../../vault/entry'
+import { useEffect, useId, useMemo, useState } from 'react'
+import { ITEM_TYPES, ITEM_TYPE_LABELS, itemType, type Entry, type ItemType } from '../../vault/entry'
 import { allCategories, allTags, countTypes, searchEntries, type SortKey } from '../../vault/search'
-import { Alert, Button, EmptyState, Field, Screen, Toggle } from '../components'
+import { secretClipboard } from '../clipboard'
+import { Alert, Button, CopyIconButton, EmptyState, Screen, SearchField } from '../components'
 import type { VaultApi } from '../useVault'
 import { ItemIcon, Star } from './ItemIcon'
 
@@ -13,9 +14,10 @@ interface Props {
   onTag: (t: string | undefined) => void
   onOpen: (id: string) => void
   onAdd: () => void
-  dueCount: number
+  /** What is due, in one sentence, or an empty string. */
+  due: string
   onReview: () => void
-  onHealth?: () => void
+  onHealth: () => void
   sort: SortKey
   onSort: (s: SortKey) => void
   favoritesOnly: boolean
@@ -25,6 +27,8 @@ interface Props {
   type: ItemType | undefined
   onType: (t: ItemType | undefined) => void
   onImport: () => void
+  /** The list is the narrow column next to an open item. */
+  beside: boolean
 }
 
 // Rendering a very large vault all at once makes the list slow. Show batches; every item stays
@@ -32,7 +36,7 @@ interface Props {
 const PAGE_SIZE = 200
 const FIRST_ROWS = 20 // more than fits on a screen
 
-export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, dueCount, onReview, onHealth, sort, onSort, favoritesOnly, onFavoritesOnly, category, onCategory, type, onType, onImport }: Props) {
+export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, due, onReview, onHealth, sort, onSort, favoritesOnly, onFavoritesOnly, category, onCategory, type, onType, onImport, beside }: Props) {
   const tags = useMemo(() => allTags(vault.entries), [vault.entries])
   const categories = useMemo(() => allCategories(vault.entries), [vault.entries])
   const shown = useMemo(() => searchEntries(vault.entries, query, tag, { sort, favoritesOnly, category, type }), [vault.entries, query, tag, sort, favoritesOnly, category, type])
@@ -47,59 +51,69 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
   }, [vault.ready])
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   useEffect(() => { setVisibleCount(PAGE_SIZE) }, [query, tag, sort, favoritesOnly, category, type])
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const filtersId = useId()
+  const isTag = (t: string) => tag?.toLowerCase() === t.toLowerCase()
+  const active = [tag, category, type, favoritesOnly].filter(Boolean).length
+  const showAll = () => { onQuery(''); onTag(undefined); onCategory(undefined); onType(undefined); onFavoritesOnly(false) }
+  const [note, setNote] = useState('')
+  const copyPassword = async (e: Entry): Promise<boolean> => {
+    try { await secretClipboard().copy(e.password); setNote(''); return true }
+    catch { setNote('Couldn’t copy. Open the item, show the password and copy it yourself.'); return false }
+  }
   return (
-    <Screen title="Vault">
-      {dueCount > 0 && (
-        <Alert>
-          <p className="font-medium">{dueCount === 1 ? '1 password is due for a change.' : `${dueCount} passwords are due for a change.`}</p>
-          <Button variant="secondary" onClick={onReview} className="self-start">Review</Button>
+    <Screen
+      title="Vault"
+      actions={<>
+        <Button variant="secondary" onClick={onHealth}>Password health</Button>
+        <Button onClick={onAdd}>Add item</Button>
+      </>}
+    >
+      {due && (
+        <Alert className="!flex-row items-center justify-between !gap-3 !py-2 !pr-2">
+          <p className="min-w-0 flex-1 font-medium">{due}</p>
+          <Button variant="secondary" onClick={onReview}>Review</Button>
         </Alert>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={onAdd} className="flex-auto sm:flex-none">Add item</Button>
-        {onHealth && <Button variant="secondary" onClick={onHealth} className="flex-auto sm:flex-none">Password health</Button>}
-      </div>
 
       {vault.entries.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-[var(--vk-radius)] bg-background-2 p-5">
-          <Field label="Search" type="search" value={query} onChange={(e) => onQuery(e.target.value)} autoComplete="off" spellCheck={false} />
-          <div className="flex flex-wrap gap-2">
-            <label className="flex flex-col gap-1 text-sm font-medium">Sort
-              <select className="select" value={sort} onChange={(e) => onSort(e.target.value as SortKey)}>
-                <option value="title">Title (A–Z)</option>
-                <option value="updated">Recently updated</option>
-                <option value="recent">Recently used</option>
-                <option value="created">Recently added</option>
-              </select>
-            </label>
+        <div className="flex flex-col gap-3">
+          <div className="flex gap-2">
+            <SearchField value={query} onChange={onQuery} placeholder="Search" />
+            <Button variant="secondary" aria-expanded={filtersOpen} aria-controls={filtersId} onClick={() => setFiltersOpen(!filtersOpen)} className={beside ? '' : 'md:hidden'}>{active > 0 ? `Filters (${active})` : 'Filters'}</Button>
+          </div>
+          {/* Behind the button on a phone and in the narrow column, always there on a wide page. */}
+          <div id={filtersId} className={`${filtersOpen ? 'flex' : beside ? 'hidden' : 'hidden md:flex'} flex-wrap gap-2`}>
+            <select aria-label="Sort" className="select" value={sort} onChange={(e) => onSort(e.target.value as SortKey)}>
+              <option value="title">Title (A–Z)</option>
+              <option value="updated">Recently updated</option>
+              <option value="recent">Recently used</option>
+              <option value="created">Recently added</option>
+            </select>
             {(types.size > 1 || type) && (
-              <label className="flex flex-col gap-1 text-sm font-medium">Type
-                <select className="select" value={type ?? ''} onChange={(e) => onType((e.target.value || undefined) as ItemType | undefined)}>
-                  <option value="">All types</option>
-                  {ITEM_TYPES.filter((t) => types.has(t) || t === type).map((t) => <option key={t} value={t}>{ITEM_TYPE_LABELS[t].many} ({types.get(t) ?? 0})</option>)}
-                </select>
-              </label>
+              <select aria-label="Type" className="select" value={type ?? ''} onChange={(e) => onType((e.target.value || undefined) as ItemType | undefined)}>
+                <option value="">All types</option>
+                {ITEM_TYPES.filter((t) => types.has(t) || t === type).map((t) => <option key={t} value={t}>{ITEM_TYPE_LABELS[t].many} ({types.get(t) ?? 0})</option>)}
+              </select>
             )}
             {categories.length > 0 && (
-              <label className="flex flex-col gap-1 text-sm font-medium">Category
-                <select className="select" value={category ?? ''} onChange={(e) => onCategory(e.target.value || undefined)}>
-                  <option value="">All categories</option>
-                  {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </label>
+              <select aria-label="Category" className="select" value={category ?? ''} onChange={(e) => onCategory(e.target.value || undefined)}>
+                <option value="">All categories</option>
+                {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            )}
+            <button type="button" aria-pressed={favoritesOnly} onClick={() => onFavoritesOnly(!favoritesOnly)} className="pill">Favorites only</button>
+            {tags.length > 0 && (
+              <div role="group" aria-label="Filter by tag" className="flex min-w-0 flex-wrap gap-2">
+                {tags.map((t) => (
+                  <button key={t} type="button" aria-pressed={isTag(t)} onClick={() => onTag(isTag(t) ? undefined : t)} className="pill">{t}</button>
+                ))}
+              </div>
             )}
           </div>
-          <Toggle label="Favorites only" checked={favoritesOnly} onChange={(e) => onFavoritesOnly(e.target.checked)} />
-          {tags.length > 0 && (
-            <div role="group" aria-label="Filter by tag" className="flex flex-wrap gap-2">
-              {tags.map((t) => (
-                <button key={t} type="button" aria-pressed={tag?.toLowerCase() === t.toLowerCase()} onClick={() => onTag(tag?.toLowerCase() === t.toLowerCase() ? undefined : t)}
-                  className="min-h-11 max-w-full truncate rounded-full border border-line bg-surface px-4 text-sm font-semibold hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent">{t}</button>
-              ))}
-            </div>
-          )}
         </div>
       )}
+      <p role="status" className="text-sm font-medium empty:-mt-5">{note}</p>
 
       {vault.entries.length === 0 ? (
         <EmptyState className="flex flex-col gap-4">
@@ -114,22 +128,24 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
           <p>This browser will hold the only copy, so save a backup in Settings once you have added something.</p>
         </EmptyState>
       ) : shown.length === 0 ? (
-        <EmptyState><p role="status">Nothing matches your search.</p></EmptyState>
+        <EmptyState className="flex flex-col items-start gap-4">
+          <p role="status">Nothing matches your search.</p>
+          <Button variant="secondary" onClick={showAll}>Show all items</Button>
+        </EmptyState>
       ) : (
         <ul className={`flex flex-col rounded-[var(--vk-radius)] bg-surface px-5 py-2 shadow-card ${opening && query === '' ? 'enter-rows' : ''}`}>
           {shown.slice(0, opening ? FIRST_ROWS : visibleCount).map((e) => (
-            <li key={e.id}>
-              <button type="button" onClick={() => onOpen(e.id)} className="row-link">
-                <span className="flex min-w-0 flex-1 items-center gap-3">
-                  <ItemIcon entry={e} />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2 font-semibold">{e.favorite && <><Star /><span className="sr-only">Favorite:</span></>}<span className="truncate">{e.title}</span></span>
-                    {(e.username || itemType(e) !== 'login') && <span className="block truncate text-sm text-muted-foreground">{e.username || ITEM_TYPE_LABELS[itemType(e)].one}</span>}
-                    {(e.category || e.tags.length > 0) && <span className="mt-1 flex flex-wrap gap-1 text-xs text-muted-foreground">{e.category && <span className="max-w-full truncate rounded-full bg-surface-2 px-2 py-0.5">{e.category}</span>}{e.tags.slice(0,2).map((t)=><span key={t} className="max-w-full truncate rounded-full bg-surface-2 px-2 py-0.5">{t}</span>)}</span>}
-                  </span>
+            // The whole row opens the item; its copy button lies above that. The highlight belongs to the row.
+            <li key={e.id} className="row-link relative">
+              <button type="button" onClick={() => onOpen(e.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left after:absolute after:inset-0 after:rounded-xl">
+                <ItemIcon entry={e} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2 font-semibold">{e.favorite && <><Star /><span className="sr-only">Favorite:</span></>}<span className="truncate">{e.title}</span></span>
+                  {(e.username || itemType(e) !== 'login') && <span className="block truncate text-sm text-muted-foreground">{e.username || ITEM_TYPE_LABELS[itemType(e)].one}</span>}
                 </span>
-                <span aria-hidden="true" className="text-muted-foreground">›</span>
+                {(e.category || e.tags.length > 0) && <span className={`${beside ? 'hidden' : 'hidden sm:flex'} max-w-[40%] shrink-0 gap-1 text-xs text-muted-foreground`}>{[e.category, ...e.tags.slice(0, 2)].filter(Boolean).map((t, i) => <span key={i} className="min-w-0 truncate rounded-full bg-surface-2 px-2 py-0.5">{t}</span>)}</span>}
               </button>
+              {e.password !== '' && <CopyIconButton label={`Copy password for ${e.title}`} onCopy={() => copyPassword(e)} className="relative" />}
             </li>
           ))}
         </ul>

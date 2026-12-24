@@ -146,6 +146,14 @@ export function formatYMD(date: YMD): string {
   return new Date(Date.UTC(date.y, date.m - 1, date.d)).toLocaleDateString(undefined, { dateStyle: 'medium', timeZone: 'UTC' })
 }
 
+/** One sentence for what needs a new password. What is only due soon never sounds overdue. */
+export function describeDueCount(overdue: DueItem[], soon: DueItem[]): string {
+  const many = (n: number) => (n === 1 ? '1 password is' : `${n} passwords are`)
+  if (overdue.length > 0) return `${many(overdue.length)} due for a change${soon.length > 0 ? `, and ${soon.length} more soon` : ''}.`
+  if (soon.length === 1) return `1 password is ${describeDue(soon[0]!.status).toLowerCase()}.`
+  return `${many(soon.length)} due soon.`
+}
+
 export function describeDue(status: RotationStatus): string {
   const n = status.daysUntilDue
   if (n < 0) return `Overdue by ${plural(-n, 'day')}`

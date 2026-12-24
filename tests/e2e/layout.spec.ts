@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createVault, lockNow, tab } from './helpers'
+import { createVault, lockNow, openFilters, tab } from './helpers'
 
 // Design rules that only show on a real screen: nothing scrolls sideways, a button label stays on one
 // line and in full, and every control reached with Tab shows a focus ring. See docs/DESIGN_SYSTEM.md.
@@ -56,12 +56,18 @@ const widerFont = (page: Page, on: boolean) =>
     document.adoptedStyleSheets = [sheet]
   }, { on, target: WIDE_FONT_EM_PER_LETTER })
 
-/** Tabs through the whole screen and reports every stop without a visible ring. */
+/** Tabs through the whole screen, from the top of the page, and reports every stop without a visible ring. */
 async function ringProblems(page: Page): Promise<{ stops: number; problems: string[] }> {
-  await page.evaluate(() => { document.querySelectorAll('[data-seen]').forEach((e) => e.removeAttribute('data-seen')) })
+  await page.evaluate(() => { document.querySelectorAll('[data-seen]').forEach((e) => e.removeAttribute('data-seen'))
+    const top = document.createElement('span')
+    top.tabIndex = -1
+    document.body.prepend(top)
+    top.focus({ preventScroll: true })
+    top.remove() // Tab goes on from where it was
+  })
   const problems: string[] = []
   let stops = 0
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0; i < 200; i++) {
     await page.keyboard.press('Tab')
     const stop = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null
@@ -148,6 +154,7 @@ test('every screen: no sideways scroll, whole button labels, visible focus ring'
   await page.getByRole('button', { name: 'Password health' }).click()
   await check('password health')
   await page.getByRole('button', { name: 'Back to vault' }).click()
+  await openFilters(page)
   await check('vault')
   await tab(page, 'Reminders').click()
   await check('reminders')
@@ -174,7 +181,7 @@ test('every screen: no sideways scroll, whole button labels, visible focus ring'
   await page.getByRole('button', { name: 'Erase all data' }).click()
   await check('erase question', { rings: false })
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Help and about VaultKey' }).click()
+  await page.getByRole('button', { name: 'Help', exact: true }).click()
   await check('help', { rings: false })
   await page.keyboard.press('Escape')
   await lockNow(page)

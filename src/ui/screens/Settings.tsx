@@ -65,18 +65,18 @@ export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, s
   const [clipboardSeconds, setClipboardState] = useState(getClipboardSeconds)
 
   return (
-    <Screen title="Settings" inSequence>
-      <Button onClick={lockVault} className="sm:self-start">Lock now</Button>
-
-      <Card title="Jump to a section" className="gap-2">
-        <nav aria-label="Settings sections" className="flex flex-wrap gap-2">
+    <Screen title="Settings" inSequence actions={<Button variant="secondary" onClick={lockVault}>Lock now</Button>}>
+      {/* Thirteen links would fill the first screen of a phone, so there they start closed. */}
+      <details open={window.matchMedia('(min-width: 768px)').matches} className="enter-panel rounded-[var(--vk-radius)] bg-surface shadow-card">
+        <summary className="min-h-11 cursor-pointer px-5 py-4 text-lg font-bold tracking-tight">Jump to a section</summary>
+        <nav aria-label="Settings sections" className="flex flex-wrap gap-2 px-5 pb-5">
           {SECTIONS.map((s) => (
             <a key={s.id} href={`#${s.id}`} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-surface-2 px-4 text-sm font-semibold text-foreground hover:bg-accent-soft">
               {s.label}
             </a>
           ))}
         </nav>
-      </Card>
+      </details>
 
       <div id="settings-session" className="scroll-mt-24">
         <Card title="Locking and copying" className="gap-4">

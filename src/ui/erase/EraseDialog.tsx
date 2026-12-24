@@ -204,7 +204,7 @@ export function EraseDialog({ open, onClose, source, onConfirm, onExport, lastBa
 
           {lockScreen && (
             <label className="flex min-h-11 items-start gap-3 rounded-2xl bg-surface-2 p-4 text-sm">
-              <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-accent" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />
+              <input type="checkbox" className="check" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />
               <span>I understand that this device’s vault cannot be recovered, and I have no backup I still need.</span>
             </label>
           )}

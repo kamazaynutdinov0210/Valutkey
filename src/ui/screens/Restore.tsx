@@ -46,7 +46,7 @@ export function Restore({ onBack }: { onBack: () => void }) {
 
   const ready = Boolean(text) && (useRecovery ? recoveryKey !== '' : password !== '')
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form onSubmit={submit} aria-busy={busy} className="flex flex-col gap-4">
       <p>Choose the backup or sync file, then enter the master password you used when it was made. If you have changed your master password since, use your recovery key instead.</p>
       <Field label="Backup file" type="file" accept=".vaultkey,application/json" onChange={(e) => void choose(e.target.files?.[0])} />
       {useRecovery ? <Field label="Recovery key" value={recoveryKey} onChange={(e) => setRecoveryKey(e.target.value)} {...PRIVATE} /> : <Field label="Master password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} {...PRIVATE} />}

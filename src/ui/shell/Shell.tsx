@@ -5,7 +5,7 @@ import { createAutoBackupRunner } from '../../sync/autoBackup'
 import { openSyncTarget } from '../../sync/target'
 import { createIdleLock } from '../../vault/idleLock'
 import { notificationPermission, shouldNotify, showDueNotification, todayKey } from '../../reminders/notify'
-import { dueEntries } from '../../reminders/schedule'
+import { describeDueCount, dueEntries } from '../../reminders/schedule'
 import { lockVault } from '../lock'
 import { describeError } from '../messages'
 import { secretClipboard } from '../clipboard'
@@ -36,6 +36,10 @@ const TABS: { id: Tab; label: string }[] = [
 
 const SHORTCUT = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K'
 
+const HELP_ICON = (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable={false} className="shrink-0"><circle cx="12" cy="12" r="9.5" /><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4M12 17.4h.01" /></svg>
+)
+
 function LockIcon() {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable={false} className="shrink-0">
@@ -63,7 +67,7 @@ function TabIcon({ id }: { id: Tab }) {
   )
 }
 
-export function Shell() {
+export function Shell({ onHelp }: { onHelp: () => void }) {
   const [tab, setTab] = useState<Tab>('vault')
   const [request, setRequest] = useState<VaultRequest | null>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -181,6 +185,8 @@ export function Shell() {
   }, [])
   const { overdue, soon } = dueEntries(vault.entries, Date.now())
   const dueCount = overdue.length + soon.length
+  // Red is kept for what is late.
+  const badge = overdue.length > 0 ? 'bg-danger text-on-danger' : 'bg-warning-surface text-warningtext'
 
   // If closed-app reminders are on, keep the device-local "next reminder date" up to date. It holds a date and nothing else.
   useEffect(() => {
@@ -276,7 +282,7 @@ export function Shell() {
               <span className="flex-1">{t.label}</span>
               {t.id === 'reminders' && dueCount > 0 && (
                 <>
-                  <span aria-hidden="true" className="rounded-full bg-danger px-2 py-0.5 text-xs font-bold text-on-danger">
+                  <span aria-hidden="true" className={`rounded-full px-2 py-0.5 text-xs font-bold ${badge}`}>
                     {dueCount} due
                   </span>
                   <span className="sr-only">, {dueCount} due</span>
@@ -291,6 +297,14 @@ export function Shell() {
           >
             <LockIcon />
             <span>Lock</span>
+          </button>
+          <button
+            type="button"
+            onClick={onHelp}
+            className="-mx-3 mt-auto flex min-h-11 shrink-0 items-center gap-3 rounded-xl px-3 text-left text-base font-semibold text-muted-foreground hover:bg-surface hover:text-foreground"
+          >
+            {HELP_ICON}
+            <span>Help</span>
           </button>
         </div>
         {/* Tabs are as wide as their labels need, so all six names fit in full on a 320px phone. */}
@@ -309,7 +323,7 @@ export function Shell() {
               <TabIcon id={t.id} />
               <span className="text-[11px] leading-tight tracking-tight min-[360px]:text-xs min-[360px]:tracking-normal">{t.label}</span>
               {t.id === 'reminders' && dueCount > 0 && (
-                <span aria-hidden="true" className="absolute top-1 rounded-full bg-danger px-1.5 text-[11px] font-bold leading-4 text-on-danger">
+                <span aria-hidden="true" className={`absolute top-1 rounded-full px-1.5 text-[11px] font-bold leading-4 ${badge}`}>
                   {dueCount} due
                 </span>
               )}
@@ -323,25 +337,28 @@ export function Shell() {
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-card text-brand-accent">
             <ShieldMark size={16} />
           </span>
-          VaultKey
+          <span className="max-[359px]:sr-only">VaultKey</span>
         </p>
-        <div className="flex shrink-0 gap-2">
+        <div className="flex shrink-0 gap-1">
+          <button type="button" aria-label="Help" onClick={onHelp} className="grid h-11 w-11 place-items-center rounded-xl text-brand-foreground hover:bg-brand-card">
+            {HELP_ICON}
+          </button>
           <button type="button" aria-label="Quick find" onClick={() => setPaletteOpen(true)} className="grid h-11 w-11 place-items-center rounded-xl text-brand-foreground hover:bg-brand-card">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" focusable={false}><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
           </button>
           <button
             type="button"
             onClick={lockVault}
-            className="flex min-h-11 items-center gap-2 rounded-xl bg-brand-accent px-3.5 text-sm font-semibold text-brand shadow-brand hover:bg-brand-accent-2"
+            className="ml-1 flex min-h-11 items-center gap-2 rounded-xl bg-brand-accent px-3.5 text-sm font-semibold text-brand shadow-brand hover:bg-brand-accent-2"
           >
             <LockIcon />
             <span>Lock</span>
           </button>
         </div>
       </header>
-      <main id="main-content" className="min-w-0 flex-1 px-4 pb-40 pt-3 sm:px-6 md:px-10 md:pb-24">
-        {/* Keeps its line free, so "All changes saved." never pushes the page down. */}
-        <div className="min-h-6 w-full">
+      <main id="main-content" className="relative min-w-0 flex-1 px-4 pb-32 pt-6 sm:px-6 md:px-10 md:pb-16 md:pt-9">
+        {/* In the margin above the title, so "All changes saved." never pushes the page down. */}
+        <div className="absolute inset-x-4 top-0.5 sm:inset-x-6 md:inset-x-10 md:top-2.5">
           <SaveStatus state={vault.saveState} />
         </div>
         {tab === 'dashboard' && (
@@ -351,14 +368,13 @@ export function Shell() {
             vaultId={vaultId}
             lockMinutes={minutes}
             onAdd={() => show({ kind: 'form' })}
-            onOpenVault={() => setTab('vault')}
             onHealth={() => show({ kind: 'health' })}
             onOpenEntry={openEntry}
             onReview={() => setTab('reminders')}
             onBackup={() => openSettings('settings-backup')}
           />
         )}
-        {tab === 'vault' && <Vault vault={vault} dueCount={dueCount} onReview={() => setTab('reminders')} request={request} onArrived={onArrived} onImport={() => openSettings('settings-import')} newGenerator={generator} />}
+        {tab === 'vault' && <Vault vault={vault} due={dueCount > 0 ? describeDueCount(overdue, soon) : ''} onReview={() => setTab('reminders')} request={request} onArrived={onArrived} onImport={() => openSettings('settings-import')} newGenerator={generator} />}
         {tab === 'applications' && <Applications vault={vault} />}
         {tab === 'generator' && <Generator initial={generator} />}
         {tab === 'reminders' && <Reminders vault={vault} />}

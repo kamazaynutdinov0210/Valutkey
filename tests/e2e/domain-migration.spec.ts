@@ -81,7 +81,7 @@ test('a vault moves between origins by backup, but the passkey stays behind', as
   await page.getByRole('button', { name: 'Restore my vault' }).click()
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible({ timeout: 30_000 })
 
-  await page.getByRole('button', { name: /Cross-origin entry/ }).click()
+  await page.getByRole('button', { name: /^Cross-origin entry/ }).click()
   await page.getByRole('button', { name: 'Show password' }).click()
   await expect(page.getByTestId('password-value')).toHaveText('cross-origin-pass-1')
 

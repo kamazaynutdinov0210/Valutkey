@@ -5,15 +5,14 @@ import { Alert, Button } from './components'
 
 const docs = (path: string) => `${sourceRepoUrl}/blob/main/${path}`
 
-/** A small, always-available entry point to Help, shown on every screen including setup and unlock.
-    On phones it moves up while the tab bar is there, which is only once the vault is open. */
-export function HelpButton({ onClick, aboveTabs = false }: { onClick: () => void; aboveTabs?: boolean }) {
+/** The way to Help on the screens without navigation: setup, unlock and erase. */
+export function HelpButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label="Help and about VaultKey"
-      className={`fixed right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-surface text-lg font-bold text-foreground shadow-lg hover:bg-surface-2 md:bottom-6 md:right-6 ${aboveTabs ? 'bottom-24' : 'bottom-5'}`}
+      className="fixed bottom-5 right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-surface text-lg font-bold text-foreground shadow-lg hover:bg-surface-2 md:bottom-6 md:right-6"
     >
       <span aria-hidden="true">?</span>
     </button>

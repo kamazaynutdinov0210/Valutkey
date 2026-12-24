@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createVault, lockNow, unlock } from './helpers'
+import { createVault, lockNow, openFilters, unlock } from './helpers'
 
 async function addEntry(page: Page, title: string, username: string, tags: string) {
   await page.getByRole('button', { name: 'Add item', exact: true }).click()
@@ -25,7 +25,7 @@ test('save, find, reveal, copy, edit and delete a password', async ({ page, cont
   await page.getByRole('button', { name: 'Show password' }).click()
   const password = (await value.textContent()) ?? ''
   expect(password).toHaveLength(20)
-  await page.getByRole('button', { name: 'Copy password' }).click()
+  await page.getByRole('button', { name: 'Copy password', exact: true }).click()
   await expect(page.getByText(/Copied\. VaultKey will clear the clipboard in \d+s\./)).toBeVisible()
   // The countdown starts at the real 30 seconds, never above it.
   const seconds = Number((await page.getByText(/Copied\. VaultKey will clear the clipboard in \d+s\./).textContent())?.match(/(\d+)s/)?.[1])
@@ -42,18 +42,19 @@ test('save, find, reveal, copy, edit and delete a password', async ({ page, cont
   await page.getByLabel('Search').fill('nothing like this')
   await expect(page.getByText('Nothing matches your search.')).toBeVisible()
   await page.getByLabel('Search').fill('bank')
-  await expect(page.getByRole('button', { name: /Example bank/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: /Work email/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Example bank/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Work email/ })).toHaveCount(0)
   await page.getByLabel('Search').fill('')
+  await openFilters(page)
   await page.getByRole('button', { name: 'work', exact: true }).click()
-  await expect(page.getByRole('button', { name: /Example bank/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Example bank/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'work', exact: true }).click()
 
   // survives lock + reload, and the password is the same
   await lockNow(page)
   await page.reload()
   await unlock(page)
-  await page.getByRole('button', { name: /Example bank/ }).click()
+  await page.getByRole('button', { name: /^Example bank/ }).click()
   await page.getByRole('button', { name: 'Show password' }).click()
   await expect(page.getByTestId('password-value')).toHaveText(password)
 
@@ -84,19 +85,54 @@ test('save, find, reveal, copy, edit and delete a password', async ({ page, cont
   await expect(dialog).toBeVisible()
   await dialog.getByRole('button', { name: 'Yes, delete' }).click()
   await expect(dialog).not.toBeVisible()
-  await expect(page.getByRole('button', { name: /Example bank/ })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /Work email/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Example bank/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Work email/ })).toBeVisible()
 
   // a delete can be undone for a few seconds
   await expect(page.getByText('Deleted “Example bank (joint)”.')).toBeVisible()
   await page.getByRole('button', { name: 'Undo' }).click()
-  await expect(page.getByRole('button', { name: /Example bank/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Example bank/ })).toBeVisible()
 
   // deleting again and leaving the undo alone removes it for good
-  await page.getByRole('button', { name: /Example bank/ }).click()
+  await page.getByRole('button', { name: /^Example bank/ }).click()
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await page.getByRole('dialog', { name: 'Delete item' }).getByRole('button', { name: 'Yes, delete' }).click()
-  await expect(page.getByRole('button', { name: /Example bank/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Example bank/ })).toHaveCount(0)
+})
+
+test('a password can be copied from the list, without opening the item', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await createVault(page)
+  await addEntry(page, 'Example bank', 'sam@example.com', 'money')
+  await page.getByRole('button', { name: 'Show password' }).click()
+  const password = (await page.getByTestId('password-value').textContent()) ?? ''
+  await page.getByRole('button', { name: 'Back to vault' }).click()
+
+  const copy = page.getByRole('button', { name: 'Copy password for Example bank' })
+  await copy.click()
+  await expect(page.getByText(/Copied\. VaultKey will clear the clipboard in \d+s\./)).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(password)
+  expect(await page.content()).not.toContain(password)
+  await expect(page.getByRole('heading', { name: 'Example bank' })).toHaveCount(0) // the list is still there
+
+  // When the browser refuses, the list says so and what to do.
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('refused')) })
+  await copy.click()
+  await expect(page.getByText('Couldn’t copy. Open the item', { exact: false })).toBeVisible()
+})
+
+test('filters show how many are on, and one button shows everything again', async ({ page }) => {
+  await createVault(page)
+  await addEntry(page, 'Example bank', 'sam@example.com', 'money')
+  await page.getByRole('button', { name: 'Back to vault' }).click()
+  await openFilters(page)
+  await page.getByRole('button', { name: 'money', exact: true }).click()
+  await page.getByRole('button', { name: 'Favorites only' }).click()
+  await expect(page.getByText('Nothing matches your search.')).toBeVisible()
+  if (page.viewportSize()!.width < 768) await expect(page.getByRole('button', { name: 'Filters (2)' })).toBeVisible()
+  await page.getByRole('button', { name: 'Show all items' }).click()
+  await expect(page.getByRole('button', { name: /^Example bank/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Favorites only' })).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('a title is required', async ({ page }) => {
@@ -162,7 +198,7 @@ test('a large vault reveals the rest of the list on demand', async ({ page }) =>
   // Opening an item far down the list shows it from its top, on a phone and beside the list on a computer.
   await page.getByText('Bulk 99', { exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Bulk 99' })).toBeInViewport()
-  await expect(page.getByRole('button', { name: 'Copy password' })).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Copy password', exact: true })).toBeInViewport()
 })
 
 test('hash tool: SHA-256 of "abc" and the plain-language notice', async ({ page }) => {

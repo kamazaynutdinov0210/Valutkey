@@ -31,6 +31,22 @@ function Assurance({ title, children, icon }: { title: string; children: ReactNo
   )
 }
 
+const TICKS = Array.from({ length: 40 }, (_, i) => i * 9)
+
+/** The front of a safe, drawn from the same parts as the Vault icon. It turns while a password is being checked (see `.dial`).
+    A quarter turn looks the same, so it can stop there without a jump. */
+function Dial({ className }: { className: string }) {
+  return (
+    <svg viewBox="-100 -100 200 200" fill="none" stroke="currentColor" strokeLinecap="round" aria-hidden="true" focusable={false} className={`dial pointer-events-none absolute text-brand-line ${className}`}>
+      <circle r="96" strokeWidth="2" />
+      {TICKS.map((a) => <path key={a} d={a % 45 === 0 ? 'M0-88V-74' : 'M0-88V-81'} strokeWidth="2.5" transform={`rotate(${a})`} />)}
+      <circle r="58" strokeWidth="2" />
+      {[0, 90, 180, 270].map((a) => <path key={a} d="M0-20V-46" strokeWidth="9" transform={`rotate(${a})`} />)}
+      <circle r="17" strokeWidth="9" />
+    </svg>
+  )
+}
+
 // On page load the browser itself announces the page, so the first screen leaves focus alone.
 let firstScreen = true
 
@@ -47,50 +63,54 @@ export function AuthLayout({ brand, title, subtitle, children, aside }: { brand?
     else heading.current?.focus({ preventScroll: true })
   }, [title])
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <div className="auth min-h-svh bg-background text-foreground">
       <div className="grid min-h-svh lg:grid-cols-2">
         {/* Brand panel: always deep forest, in both themes, so the identity is unmistakable. */}
-        <aside className="brand-panel on-brand hidden text-brand-foreground lg:block">
+        <aside className="brand-panel on-brand relative hidden text-brand-foreground lg:block">
           {/* Stays in view while a long form scrolls beside it. */}
-          <div className="sticky top-0 ml-auto flex min-h-svh max-w-xl flex-col justify-between gap-12 p-10 xl:p-14">
-            <div>
-              <p className="flex items-center gap-3 text-lg font-bold tracking-tight">
-                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand-card text-brand-accent">
-                  <ShieldMark size={22} />
-                </span>
-                {brand ?? 'VaultKey'}
-              </p>
-              <h2 className="mt-14 text-balance text-[52px] font-bold leading-[1.02] tracking-tight">Your vault, on this device.</h2>
-              <p className="mt-5 max-w-md text-lg leading-relaxed text-brand-muted">Encrypted locally. No account, no server. Recovery is yours alone.</p>
-              <div className="mt-8 max-w-xs">
-                <ThemeSelect value={theme} onChange={onTheme} />
+          <div className="sticky top-0 min-h-svh overflow-hidden">
+            <Dial className="bottom-[-7vw] right-[-15vw] w-[34vw] xl:right-[-13vw] max-w-[40rem]" />
+            <div className="relative flex min-h-svh max-w-xl flex-col justify-between gap-12 p-10 xl:p-14">
+              <div>
+                <p className="flex items-center gap-3 text-lg font-bold tracking-tight">
+                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand-card text-brand-accent">
+                    <ShieldMark size={22} />
+                  </span>
+                  {brand ?? 'VaultKey'}
+                </p>
+                <h2 className="mt-14 text-balance text-[52px] font-bold leading-[1.02] tracking-tight">Your vault, on this device.</h2>
+                <p className="mt-5 max-w-md text-lg leading-relaxed text-brand-muted">Encrypted locally. No account, no server. Recovery is yours alone.</p>
+                <div className="mt-8 max-w-xs">
+                  <ThemeSelect value={theme} onChange={onTheme} />
+                </div>
               </div>
-            </div>
-            <div className="enter-welcome flex max-w-md flex-col gap-6 text-sm">
-              {aside ?? (
-                <>
-                  <Assurance title="Encrypted on this device" icon={<><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>}>
-                    Decryption happens only here. VaultKey has no server to send your data to.
-                  </Assurance>
-                  <Assurance title="Works offline, with backups" icon={<><rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9" /><path d="M10 13h4" /></>}>
-                    No connection needed. Encrypted backups and a recovery key get you back in.
-                  </Assurance>
-                </>
-              )}
+              <div className="enter-welcome flex max-w-[17rem] flex-col gap-6 text-sm">
+                {aside ?? (
+                  <>
+                    <Assurance title="Encrypted on this device" icon={<><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>}>
+                      Decryption happens only here. VaultKey has no server to send your data to.
+                    </Assurance>
+                    <Assurance title="Works offline, with backups" icon={<><rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9" /><path d="M10 13h4" /></>}>
+                      No connection needed. Encrypted backups and a recovery key get you back in.
+                    </Assurance>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </aside>
         <main className="flex min-w-0 items-center justify-center px-4 pb-24 pt-8 sm:px-8 lg:py-12">
           <div className="enter-welcome w-full min-w-0 max-w-md">
             {/* Mobile/tablet brand band: same always-dark forest panel, so phones get the identity too. */}
-            <div className="brand-panel on-brand mb-5 flex flex-col gap-4 rounded-3xl p-5 text-brand-foreground shadow-card lg:hidden">
-              <p className="flex items-center gap-3 text-lg font-bold tracking-tight">
+            <div className="brand-panel on-brand relative mb-5 flex flex-col gap-4 overflow-hidden rounded-3xl p-5 text-brand-foreground shadow-card lg:hidden">
+              <Dial className="-right-8 -top-12 w-40" />
+              <p className="relative flex items-center gap-3 text-lg font-bold tracking-tight">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-card text-brand-accent">
                   <ShieldMark />
                 </span>
                 {brand ?? 'VaultKey'}
               </p>
-              <ThemeSelect value={theme} onChange={onTheme} />
+              <div className="relative"><ThemeSelect value={theme} onChange={onTheme} /></div>
             </div>
             <div className="rounded-3xl bg-surface p-6 shadow-card sm:p-8">
               <div className="mb-6">
