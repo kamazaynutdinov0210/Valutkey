@@ -36,7 +36,7 @@ test('save a backup, then restore it on a device with nothing', async ({ page, b
   await other.getByLabel('Master password').fill(MASTER)
   await other.getByRole('button', { name: 'Restore my vault' }).click()
   await expect(other.getByRole('navigation', { name: 'Main' })).toBeVisible({ timeout: 30_000 })
-  await other.getByRole('button', { name: /Backup bank/ }).click()
+  await other.getByRole('button', { name: /^Backup bank/ }).click()
   await other.getByRole('button', { name: 'Show password' }).click()
   await expect(other.getByTestId('password-value')).toHaveText('backup-pass-123')
   await fresh.close()
@@ -100,13 +100,13 @@ test('merging a backup into the same vault changes nothing the second time', asy
   await page.getByLabel('Merge a backup file').setInputFiles(path)
   await expect(page.getByText('Everything was already up to date.')).toBeVisible({ timeout: 30_000 })
   await tab(page, 'Vault').click()
-  await expect(page.getByRole('button', { name: /Only one/ })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: /^Only one/ })).toHaveCount(1)
 })
 
 test('an item changed on two devices keeps both versions', async ({ page, browser, baseURL }, testInfo) => {
   const writeNotes = async (p: Page, text: string) => {
     await tab(p, 'Vault').click()
-    await p.getByRole('button', { name: /Shared shop/ }).first().click()
+    await p.getByRole('button', { name: /^Shared shop/ }).first().click()
     await p.getByRole('button', { name: 'Edit', exact: true }).click()
     await p.getByLabel('Notes').fill(text)
     await p.getByRole('button', { name: 'Save', exact: true }).click()

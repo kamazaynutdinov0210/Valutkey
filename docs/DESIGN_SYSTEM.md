@@ -1,7 +1,7 @@
 # VaultKey design system
 
 The look of KAMAZAY: deep forest green on near-black, calm and restrained. **Dark is the main look**
-and the default; light is the alternative. The brand panel is the one bold thing; everything around it stays plain. The theme is driven by CSS custom properties in
+and the default; light is the alternative. The brand panel with its dial is the one bold thing; everything around it stays plain. The theme is driven by CSS custom properties in
 `src/index.css` and used through the semantic class names in `tailwind.config.ts`
 (`bg-surface`, `text-muted-foreground`, `border-line`, …).
 
@@ -16,7 +16,7 @@ light device with “Match my device”, and must match **(tested)**.
 | Token | Class | Use |
 |---|---|---|
 | `--vk-bg` | `background` | Page |
-| `--vk-bg-2` | `background-2` | Navigation, filter bar, alternate bands |
+| `--vk-bg-2` | `background-2` | Navigation, alternate bands |
 | `--vk-surface` | `surface` | Cards, fields, secondary buttons |
 | `--vk-surface-2` | `surface-2` | Boxes inside a card, hover |
 | `--vk-elevated` | `elevated` | Dialogs and notices that float above the page |
@@ -58,6 +58,8 @@ light device with “Match my device”, and must match **(tested)**.
   dividers, stripes or rules between sections; use space.
 - **Shadows are tinted** with the colour that casts them or lies under them: `shadow-accent`,
   `shadow-danger`, `shadow-brand`. Never neutral grey.
+- **A surface means “you act on this”.** `Card` with `quiet` has none, and is for what is only worth knowing:
+  suggestions, past activity, limits. A screen of equal cards has no order, so don't build one.
 - **One gradient**, on `.brand-panel`: radial, with eased stops. No linear gradients **(tested)**.
 - A highlight reaches 12 px past its text (`.row-link` and the navigation), so the text itself
   stays on the column's edge.
@@ -81,6 +83,19 @@ light device with “Match my device”, and must match **(tested)**.
   such as a title, may end in an ellipsis. The interface uses the device's own font, and some are far
   wider than Inter, so labels are also checked at 320 px with letters spaced out to match.
 
+- **One strong button per task.** Filled green is for the thing most people came to do: Copy on an item and in the
+  Generator, Add item in the Vault. A chosen tab or filter is `accent-soft`, so it does not look like a second one.
+- A button that opens a delete question is `danger-quiet`. Solid red is the answer inside the question.
+
+## Page order
+
+- **The Vault is for finding and copying.** Search comes first, then the items. Filters are behind a button on a phone
+  and beside an open item, with the number that is on. Each item with a password has its own copy button, and it
+  copies without showing anything.
+- Actions for a whole screen sit beside its title (`Screen` with `actions`). Actions for one value sit beside that value.
+- Help is in the navigation once the vault is open. The round button is only for screens without navigation.
+- A notice says exactly what is due: “1 password is due tomorrow” is not yet late, so it is amber. Red is for late.
+
 ## Layout and motion
 
 - Full-height screens use `svh`, not `dvh` or `vh`, so nothing jumps when a phone's address bar hides **(tested)**.
@@ -99,6 +114,7 @@ light device with “Match my device”, and must match **(tested)**.
   | dialogs | 240 ms | Grow from 97%, from the button that opened them. Closing is immediate |
   | `enter-page` | 260 ms | A new screen |
   | `enter-welcome` | 520 ms, 60 ms apart | First screens only, because they are seen rarely |
+  | `dial` | 1800 ms at most, once | The safe dial on the first screens turns while a password is checked. The vault opens as soon as it can, wherever the dial is |
 
 - Nothing moves at a constant speed, nothing loops, and everything can be used from the first frame.
 - A password is never faded, moved or kept for an animation. Showing and hiding one is immediate.
@@ -108,13 +124,13 @@ light device with “Match my device”, and must match **(tested)**.
 
 | Rule | In VaultKey |
 |---|---|
-| Exaggeration | Only a small spring on the star and the copy tick. A security warning never bounces, so it can't be taken for decoration |
+| Exaggeration | The large dial on the first screens, and a small spring on the star and the copy tick. A security warning never bounces, so it can't be taken for decoration |
 | Connection to the source | A dialog grows from its button, an opened panel comes from its heading, quick find from the top of the screen |
 | Staggered appearance | Parts of Overview and Settings, the first 8 vault rows, the first screens. Not search results: they change with every key |
 | Compression and expansion | Buttons and checkboxes give while held. Nothing that shows a password is ever stretched |
 | Elastic bounce | `--vk-ease-spring`, one small overshoot, on the star and the copy tick only |
 | Interaction thresholds | Deleting asks first and can be undone; erasing needs a typed word. Hover only changes colour |
-| Anticipation | The press on the button. Nothing waits for it, and unlocking never does |
+| Anticipation | The press on the button, and the dial that turns while a key is worked out. Nothing waits for it, and unlocking never does |
 | Fitts's law | Controls are at least 44 px high; the main ones sit at the bottom on phones |
 | Acceleration and deceleration | `--vk-ease-out` everywhere; no movement at a constant speed |
 | Natural smoothness | Only `transform` and `opacity`; no layout moves, so nothing flickers or jumps |
@@ -126,13 +142,15 @@ light device with “Match my device”, and must match **(tested)**.
 | Interruptible animation | Everything works from the first frame. Escape closes a dialog while it is still opening |
 | Follow-through | A short notice after saving, copying and deleting, never before the work is done |
 | Volume and depth | Surface steps and tinted shadows, the same in both themes. No glass effect |
-| Frequency of use | A press takes 120 ms, a screen 260 ms, the welcome screens 520 ms |
+| Frequency of use | A press takes 120 ms, a screen 260 ms, the welcome screens 520 ms, the dial as long as unlocking takes |
 | Peak and ending | Every movement runs once and ends at rest. Nothing loops |
 
 Dragging and swiping are not used either: VaultKey has nothing to reorder, and a swipe is too easy to make by accident for an action on a password.
 
 ## Icons and images
 
+- The dial (`AuthLayout.tsx`) uses the parts of the Vault icon, in `brand-line`, always cropped by the panel's edge and never behind text.
+- Checkboxes are drawn in CSS (`.check`), because the browser's empty one is neutral grey.
 - Inline SVG marks only (no icon dependency); one outline style, 2px stroke, decorative icons `aria-hidden`, icon-only controls get an accessible name. Emoji are never structural icons — favorites use an SVG star.
 - The favicon, app icons and `public/preview.png` are drawn from `ShieldMark.tsx` and the tokens by
   `node scripts/render-brand-images.mjs`. Run it after changing either.

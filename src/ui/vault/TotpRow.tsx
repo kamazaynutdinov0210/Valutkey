@@ -37,15 +37,15 @@ export function TotpRow({ config, onCopy }: { config: TotpConfig; onCopy: (value
   // Made again at the moment of the click, in case the page was asleep a moment ago.
   const copy = async () => onCopy((await totpCode(config, Date.now())).code, 'One-time code')
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-sm font-medium text-muted-foreground">One-time code</span>
-      <span data-testid="totp-code" className="min-h-8 whitespace-nowrap font-mono text-2xl">{code && split(code)}</span>
-      <span className={`text-sm ${left <= 5 ? 'font-semibold text-warningtext' : 'text-muted-foreground'}`}>
-        {left <= 5 ? 'This code is about to change.' : `New code in ${left} seconds.`}
-      </span>
-      <div className="flex flex-wrap gap-2 pt-1">
-        <CopyButton aria-label="Copy one-time code" disabled={!code} onCopy={copy} />
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex min-w-0 flex-1 basis-36 flex-col">
+        <span className="text-sm font-medium text-muted-foreground">One-time code</span>
+        <span data-testid="totp-code" className="min-h-8 whitespace-nowrap font-mono text-2xl">{code && split(code)}</span>
+        <span className={`text-sm ${left <= 5 ? 'font-semibold text-warningtext' : 'text-muted-foreground'}`}>
+          {left <= 5 ? 'This code is about to change.' : `New code in ${left} seconds.`}
+        </span>
       </div>
+      <CopyButton aria-label="Copy one-time code" disabled={!code} onCopy={copy} />
     </div>
   )
 }

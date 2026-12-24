@@ -7,6 +7,7 @@ import {
   daysBetween,
   daysInMonth,
   describeDue,
+  describeDueCount,
   describeRotation,
   dueCount,
   dueDate,
@@ -172,6 +173,14 @@ describe('plain-language text', () => {
     expect(at(1, 'soon')).toBe('Due tomorrow')
     expect(at(4, 'soon')).toBe('Due in 4 days')
     expect(at(40, 'later').startsWith('Due on ')).toBe(true)
+  })
+  it('sums up what is due, and never calls something late that is only due soon', () => {
+    const item = (daysUntilDue: number) => ({ entry: {} as Entry, status: { state: daysUntilDue < 0 ? 'overdue' as const : 'soon' as const, due: ymd(2026, 6, 20), daysUntilDue } })
+    expect(describeDueCount([item(-2)], [])).toBe('1 password is due for a change.')
+    expect(describeDueCount([item(-2), item(-1)], [item(1)])).toBe('2 passwords are due for a change, and 1 more soon.')
+    expect(describeDueCount([], [item(1)])).toBe('1 password is due tomorrow.')
+    expect(describeDueCount([], [item(0)])).toBe('1 password is due today.')
+    expect(describeDueCount([], [item(1), item(3)])).toBe('2 passwords are due soon.')
   })
 })
 

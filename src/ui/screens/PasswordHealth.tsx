@@ -32,7 +32,7 @@ export function PasswordHealth({ entries, onOpen, onBack }: { entries: Entry[]; 
         ) : (
           <p>{report.withFindings} of {report.checked} items with a password {report.withFindings === 1 ? 'has' : 'have'} something to fix.</p>
         )}
-        <Stats label="Problems found" items={[['Weak', report.weak], ['Reused', report.reused], ['No password', report.missingPassword], ['Address without encryption', report.insecureUrls]]} />
+        {pending === 0 && report.checked > 0 && <Stats label="Problems found" items={[['Weak', report.weak], ['Reused', report.reused], ['No password', report.missingPassword], ['Address without encryption', report.insecureUrls]]} />}
         <Items items={report.findings} kind="finding" onOpen={onOpen} />
       </Card>
       {report.reusedGroups.length > 0 && (
@@ -51,7 +51,7 @@ export function PasswordHealth({ entries, onOpen, onBack }: { entries: Entry[]; 
           <Items items={advice} kind="advice" onOpen={onOpen} />
         </Card>
       )}
-      <Card title="What this can’t tell you">
+      <Card title="What this can’t tell you" quiet>
         <p className="text-sm text-muted-foreground">
           VaultKey looks only at what is saved here, on this device. It does not check whether a password has leaked, whether a website is safe, or whether an account uses two-step verification. Strength is an estimate. An empty list does not prove that your accounts are secure.
         </p>

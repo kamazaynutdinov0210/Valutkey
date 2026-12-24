@@ -1,5 +1,5 @@
 import { defaultSettings, type GeneratorSettings } from '../generator'
-import { Button, Toggle } from './components'
+import { Toggle } from './components'
 
 const SEPARATORS = [
   { value: '-', label: 'Dash ( - )' },
@@ -17,17 +17,17 @@ interface Props<S> {
 
 export function ModeSwitch({ settings, onChange }: Props<GeneratorSettings>) {
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Type of secret">
+    <div className="flex gap-1 rounded-2xl bg-surface-2 p-1" role="group" aria-label="Type of secret">
       {(['password', 'passphrase'] as const).map((mode) => (
-        <Button
+        <button
           key={mode}
-          variant={settings.mode === mode ? 'primary' : 'secondary'}
+          type="button"
           aria-pressed={settings.mode === mode}
           onClick={() => settings.mode !== mode && onChange(defaultSettings(mode))}
-          className="flex-1"
+          className="min-h-11 flex-1 rounded-xl px-3 text-base font-semibold text-muted-foreground hover:text-foreground aria-pressed:bg-accent-soft aria-pressed:text-accent"
         >
           {mode === 'password' ? 'Password' : 'Passphrase'}
-        </Button>
+        </button>
       ))}
     </div>
   )

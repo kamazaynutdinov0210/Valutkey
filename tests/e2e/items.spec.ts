@@ -32,7 +32,7 @@ test('a card keeps its number out of sight until asked, and survives a lock', as
   await page.getByLabel('Search').fill('4000')
   await expect(page.getByText('Nothing matches your search.')).toBeVisible()
   await page.getByLabel('Search').fill('harbour')
-  await expect(page.getByRole('button', { name: /Everyday card/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Everyday card/ })).toBeVisible()
 
   await tab(page, 'Overview').click()
   await expect(page.getByText('1 card has expired or will within two months.')).toBeVisible()
@@ -40,7 +40,7 @@ test('a card keeps its number out of sight until asked, and survives a lock', as
 
   await lockNow(page)
   await unlock(page)
-  await page.getByRole('button', { name: /Everyday card/ }).click()
+  await page.getByRole('button', { name: /^Everyday card/ }).click()
   await page.getByRole('button', { name: 'Show card number' }).click()
   await expect(page.getByText(CARD)).toBeVisible()
 })

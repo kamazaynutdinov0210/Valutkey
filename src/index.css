@@ -69,9 +69,11 @@
     --vk-time-dialog: 240ms;
     --vk-time-page: 260ms;
     --vk-time-welcome: 520ms;
+    --vk-time-dial: 1800ms;
     --vk-stagger: 60ms;
     --vk-stagger-small: 20ms;
     --vk-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --vk-ease-turn: cubic-bezier(0.65, 0, 0.35, 1);
     --vk-ease-spring: cubic-bezier(0.3, 1.35, 0.5, 1);
     --vk-move-small: 4px;
     --vk-move: 10px;
@@ -192,6 +194,37 @@
     @apply -mx-3 flex min-h-14 items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-surface-2;
     width: calc(100% + 1.5rem);
   }
+  /* A checkbox in the app's own greens: the browser's empty one is neutral grey. The tick is cut out of a
+     square, so it takes its colour from the tokens and needs no picture. */
+  .check {
+    @apply grid h-6 w-6 shrink-0 appearance-none place-items-center rounded-md border-2 border-edge bg-surface;
+  }
+  .check::before {
+    content: '';
+    width: 0.875rem;
+    height: 0.875rem;
+    background: rgb(var(--vk-on-accent));
+    clip-path: polygon(8% 52%, 22% 38%, 40% 56%, 79% 15%, 93% 29%, 40% 84%);
+    opacity: 0;
+  }
+  .check:checked {
+    @apply border-primary bg-primary;
+  }
+  .check:checked::before {
+    opacity: 1;
+  }
+  .check:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+  @media (forced-colors: active) {
+    .check {
+      appearance: auto;
+    }
+  }
+  /* A choice that is on or off, such as a tag to filter by. */
+  .pill {
+    @apply min-h-11 max-w-full truncate rounded-full border border-line bg-surface px-4 text-sm font-semibold hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent;
+  }
   /* The command palette opens near the top, so its results grow downwards and the box stays put. */
   .palette {
     width: 36rem;
@@ -245,7 +278,7 @@
     animation-delay: calc(2 * var(--vk-stagger));
   }
   /* The parts of a screen, or the first rows of a list, one shortly after the other. All are usable at once. */
-  .enter-sequence > :not(h1) {
+  .enter-sequence > :not(h1, header) {
     animation: vk-rise var(--vk-time-small) var(--vk-ease-out) calc(var(--vk-place, 7) * var(--vk-stagger-small)) backwards;
   }
   .enter-rows > :nth-child(-n + 8) {
@@ -293,6 +326,11 @@
   .press-small:active:not(:disabled) {
     transform: scale(0.88);
   }
+  /* The dial on the first screens turns once, like a combination, while the key is being worked out. The vault
+     opens as soon as the key is ready, wherever the dial is. */
+  .auth:has(form[aria-busy='true']) .dial {
+    animation: vk-turn var(--vk-time-dial) var(--vk-ease-turn);
+  }
   .pop {
     animation: vk-pop var(--vk-time-small) var(--vk-ease-spring) backwards;
   }
@@ -312,6 +350,12 @@
 }
 @keyframes vk-pop {
   from { transform: scale(0.8); }
+}
+@keyframes vk-turn {
+  0% { transform: rotate(0deg); }
+  45% { transform: rotate(150deg); }
+  75% { transform: rotate(60deg); }
+  100% { transform: rotate(90deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -57,7 +57,7 @@ export function ImportSection({ vault, vaultKey, vaultId }: { vault: VaultApi; v
           {preview.errors.map((e) => <p key={e} className="text-warningtext" role="status">{e}</p>)}
           <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto" aria-label="Import preview">
             {preview.records.slice(0, visibleCount).map((r, i) => (
-              <li key={i}><label className={`flex gap-2 rounded p-1 ${r.invalid ? 'cursor-not-allowed opacity-80' : 'cursor-pointer hover:bg-surface'}`}><input type="checkbox" checked={r.selected} disabled={r.invalid} onChange={() => toggle(i)} /><span className="min-w-0"><span className="font-medium">{r.title}</span> {r.username ? <span className="text-muted-foreground">({r.username})</span> : ''} {r.duplicateOf ? <em className="text-muted-foreground">— {r.duplicateOf}</em> : ''} {r.errors.length ? <em className="text-warningtext">— {r.invalid ? 'Can’t be imported: ' : ''}{r.errors.join(' ')}</em> : ''}</span></label></li>
+              <li key={i}><label className={`flex gap-2 rounded p-1 ${r.invalid ? 'cursor-not-allowed opacity-80' : 'cursor-pointer hover:bg-surface'}`}><input type="checkbox" className="check" checked={r.selected} disabled={r.invalid} onChange={() => toggle(i)} /><span className="min-w-0"><span className="font-medium">{r.title}</span> {r.username ? <span className="text-muted-foreground">({r.username})</span> : ''} {r.duplicateOf ? <em className="text-muted-foreground">— {r.duplicateOf}</em> : ''} {r.errors.length ? <em className="text-warningtext">— {r.invalid ? 'Can’t be imported: ' : ''}{r.errors.join(' ')}</em> : ''}</span></label></li>
             ))}
           </ul>
           {preview.records.length > visibleCount && (

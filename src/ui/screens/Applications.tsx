@@ -3,7 +3,7 @@ import { safeHttpUrl } from '../../vault/entry'
 import type { Entry, EntryInput } from '../../vault/entry'
 import { buildApplicationGroups, isAccount, isDueSoon, isOverdue, nextReminderEnabled } from '../../vault/applications'
 import { effectiveRotationStatus, formatYMD } from '../../reminders/schedule'
-import { Button, Card, Screen, Skeleton, Stats, Toast, Toggle } from '../components'
+import { Button, Card, Screen, SearchField, Skeleton, Toast, Toggle } from '../components'
 import { Dialog } from '../Dialog'
 import type { VaultApi } from '../useVault'
 import { useSessionState } from '../hooks'
@@ -128,20 +128,13 @@ export function Applications({ vault }: Props) {
     <Screen title="Applications & Accounts">
       {toast && <Toast>{toast}</Toast>}
 
-      <Card>
-        <Stats label="Account summary" items={[['Applications', stats.totalApps], ['Accounts', stats.totalAccounts], ['Due or overdue', stats.due + stats.overdue], ['Archived', stats.archived]]} />
-      </Card>
+      <p>
+        {stats.totalAccounts} {stats.totalAccounts === 1 ? 'account' : 'accounts'} in {stats.totalApps} {stats.totalApps === 1 ? 'application' : 'applications'}, {stats.due + stats.overdue === 0 ? 'none due' : `${stats.due + stats.overdue} due or overdue`}{stats.archived > 0 && `, ${stats.archived} archived`}.
+      </p>
       <p className="text-sm text-muted-foreground">VaultKey cannot change a password on a website. Change it there first, then save the new one here.</p>
 
       <div className="flex flex-wrap gap-2">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search applications or accounts"
-          className="min-h-11 min-w-0 flex-1 basis-64 rounded-xl border border-edge bg-surface px-3 text-base text-foreground"
-          aria-label="Search"
-        />
+        <div className="flex min-w-0 flex-1 basis-64"><SearchField value={query} onChange={setQuery} placeholder="Search accounts" /></div>
         <select aria-label="Filter applications" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className="select">
           <option value="all">All active</option>
           <option value="active">Active</option>
@@ -194,15 +187,13 @@ export function Applications({ vault }: Props) {
                   {e.lastPasswordChangeAt ? ` Last: ${new Date(e.lastPasswordChangeAt).toLocaleDateString()}.` : ''}
                   {e.snoozedUntil && e.snoozedUntil > Date.now() ? ` Snoozed until ${new Date(e.snoozedUntil).toLocaleDateString()}.` : ''}
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <Toggle label={`Reminders for ${e.username || e.email || e.title}`} checked={e.reminderEnabled !== false} disabled={busyId === e.id} onChange={() => void toggleReminder(e)} />
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="secondary" disabled={busyId === e.id} onClick={() => { setChangeTarget(e); setNewPassword(''); setConfirm(false) }}>
+                    Change password
+                  </Button>
                   <Button variant="secondary" disabled={busyId === e.id} onClick={() => void toggleFavorite(e)}>
                     {e.favorite ? 'Unfavorite' : 'Favorite'}
-                  </Button>
-                  <Toggle label={`Reminders for ${e.username || e.email || e.title}`} checked={e.reminderEnabled !== false} disabled={busyId === e.id} onChange={() => void toggleReminder(e)} />
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button disabled={busyId === e.id} onClick={() => { setChangeTarget(e); setNewPassword(''); setConfirm(false) }}>
-                    Change password
                   </Button>
                   <Button variant="secondary" disabled={busyId === e.id} onClick={() => void snooze(e, 7)}>
                     Snooze 7d
@@ -212,7 +203,7 @@ export function Applications({ vault }: Props) {
                   ) : (
                     <Button variant="secondary" disabled={busyId === e.id} onClick={() => void archive(e)}>Archive</Button>
                   )}
-                  <Button variant="danger" disabled={busyId === e.id} onClick={() => setConfirmDelete(e)}>
+                  <Button variant="danger-quiet" disabled={busyId === e.id} onClick={() => setConfirmDelete(e)}>
                     Delete
                   </Button>
                 </div>
@@ -249,10 +240,7 @@ export function Applications({ vault }: Props) {
                 data-autofocus
               />
             </label>
-            <label className="mt-2 flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
-              I confirmed this password works on the provider
-            </label>
+            <div className="mt-2"><Toggle label="I confirmed this password works on the provider" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} /></div>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button disabled={!newPassword || !confirm || busyId === changeTarget.id} onClick={() => void submitChange()} className="flex-1">
                 {busyId === changeTarget.id ? 'Saving…' : 'Save new password'}

@@ -15,16 +15,19 @@ const date = (ts: number) => new Date(ts).toLocaleString(undefined, { dateStyle:
 
 function Row({ label, children, action }: { label: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-sm font-medium text-muted-foreground">{label}</span>
-      <div className="break-all text-base">{children}</div>
-      {action && <div className="flex flex-wrap gap-2 pt-1">{action}</div>}
+    // The buttons sit beside their value, and move under it when it needs the width.
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="min-w-0 flex-1 basis-36">
+        <span className="text-sm font-medium text-muted-foreground">{label}</span>
+        <div className="text-base [overflow-wrap:anywhere]">{children}</div>
+      </div>
+      {action && <div className="flex flex-wrap gap-2">{action}</div>}
     </div>
   )
 }
 
 /** One value with its own copy button. A secret one starts hidden, and its value is not in the page until asked for. */
-function ValueRow({ label, value, secret, onCopy, more, testId }: { label: string; value: string; secret?: boolean; onCopy: (value: string, label: string) => Promise<boolean>; more?: ReactNode; testId?: string }) {
+function ValueRow({ label, value, secret, onCopy, testId }: { label: string; value: string; secret?: boolean; onCopy: (value: string, label: string) => Promise<boolean>; testId?: string }) {
   const [show, setShow] = useState(false)
   const name = label.charAt(0).toLowerCase() + label.slice(1)
   return (
@@ -34,11 +37,10 @@ function ValueRow({ label, value, secret, onCopy, more, testId }: { label: strin
         <>
           {secret && <Button variant="secondary" aria-pressed={show} aria-label={`${show ? 'Hide' : 'Show'} ${name}`} onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</Button>}
           <CopyButton variant={secret ? 'primary' : 'secondary'} aria-label={`Copy ${name}`} onCopy={() => onCopy(value, label)} />
-          {more}
         </>
       }
     >
-      <span data-testid={testId} className={secret ? 'whitespace-pre-wrap font-mono text-lg' : 'whitespace-pre-wrap'}>{secret && !show ? '••••••••••' : value}</span>
+      <span data-testid={testId} className={secret ? 'whitespace-pre-wrap break-all font-mono text-lg' : 'whitespace-pre-wrap'}>{secret && !show ? '••••••••••' : value}</span>
     </Row>
   )
 }
@@ -97,8 +99,9 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
   return (
     <Screen title={entry.title}>
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" onClick={onBack}>Back to vault</Button>
+        <Button variant="secondary" aria-label="Back to vault" onClick={onBack}>Back</Button>
         <Button variant="secondary" onClick={() => void vault.toggleFavorite(entry.id)} aria-pressed={Boolean(entry.favorite)} className="inline-flex items-center gap-2"><Star key={String(entry.favorite)} filled={Boolean(entry.favorite)} size={15} />{entry.favorite ? 'Favorited' : 'Favorite'}</Button>
+        <Button variant="secondary" onClick={onEdit}>Edit</Button>
       </div>
 
       <Card className="!gap-6">
@@ -106,7 +109,7 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
         {entry.username && <ValueRow label="Username" value={entry.username} onCopy={copy} />}
         {entry.email && <ValueRow label="Email" value={entry.email} onCopy={copy} />}
         {withPassword && (entry.password
-          ? <ValueRow label="Password" value={entry.password} secret testId="password-value" onCopy={copy} more={<Button variant="secondary" onClick={onRotate}>Change password</Button>} />
+          ? <ValueRow label="Password" value={entry.password} secret testId="password-value" onCopy={copy} />
           : <Row label="Password">No password saved.</Row>)}
         {entry.fields?.map((f, i) => <FieldValue key={`${i}-${f.label}`} field={f} onCopy={copy} />)}
         {entry.url && <Row label="Website">{link ? <a href={link} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2">{entry.url}</a> : entry.url}</Row>}
@@ -139,7 +142,7 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
       )}
 
       <p className="text-sm text-muted-foreground">Saved {date(entry.createdAt)}. Last changed {date(entry.updatedAt)}{entry.lastAccessedAt ? `. Last used ${date(entry.lastAccessedAt)}.` : '.'}</p>
-      <p role="status" aria-live="polite" className="min-h-6 text-sm">{note}</p>
+      <p role="status" aria-live="polite" className="text-sm empty:-mt-5">{note}</p>
 
       <Dialog open={confirming} onClose={() => setConfirming(false)} label="Delete item">
         <div className="flex w-full max-w-md flex-col gap-3">
@@ -160,9 +163,9 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
         </div>
       </Dialog>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={onEdit} className="flex-1">Edit</Button>
-        <Button variant="secondary" onClick={() => void duplicate()} disabled={busy} className="flex-1">Duplicate</Button>
-        <Button variant="secondary" onClick={() => setConfirming(true)} className="flex-1">Delete</Button>
+        {withPassword && entry.password && <Button variant="secondary" onClick={onRotate}>Change password</Button>}
+        <Button variant="secondary" onClick={() => void duplicate()} disabled={busy}>Duplicate</Button>
+        <Button variant="danger-quiet" onClick={() => setConfirming(true)}>Delete</Button>
       </div>
     </Screen>
   )

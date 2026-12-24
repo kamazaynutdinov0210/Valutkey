@@ -96,7 +96,7 @@ test('a new vault key keeps the passwords and retires the old recovery key', asy
 
   await lockNow(page)
   await unlock(page)
-  await page.getByRole('button', { name: /Keep this/ }).click()
+  await page.getByRole('button', { name: /^Keep this/ }).click()
   await page.getByRole('button', { name: 'Show password' }).click()
   await expect(page.getByTestId('password-value')).toHaveText('keep-this-pass-1')
 
@@ -153,7 +153,7 @@ test('another device can be brought up to date after a new vault key', async ({ 
   await other.getByRole('button', { name: 'Replace this vault', exact: true }).click()
   await expect(other.getByText('This device now has the vault from the file.')).toBeVisible({ timeout: 60_000 })
   await tab(other, 'Vault').click()
-  await expect(other.getByRole('button', { name: /Shared entry/ })).toBeVisible()
+  await expect(other.getByRole('button', { name: /^Shared entry/ })).toBeVisible()
   await fresh.close()
 })
 

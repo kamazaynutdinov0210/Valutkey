@@ -17,7 +17,7 @@ export type VaultRequest = { kind: 'detail'; id: string } | { kind: 'health' } |
 
 const UNDO_MS = 10_000
 
-export function Vault({ vault, dueCount, onReview, request, onArrived, onImport, newGenerator }: { vault: VaultApi; dueCount: number; onReview: () => void; request: VaultRequest | null; onArrived: () => void; onImport: () => void; newGenerator: GeneratorSettings }) {
+export function Vault({ vault, due, onReview, request, onArrived, onImport, newGenerator }: { vault: VaultApi; due: string; onReview: () => void; request: VaultRequest | null; onArrived: () => void; onImport: () => void; newGenerator: GeneratorSettings }) {
   const [view, setView] = useState<View>({ kind: 'list' })
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState<string | undefined>(undefined)
@@ -89,7 +89,7 @@ export function Vault({ vault, dueCount, onReview, request, onArrived, onImport,
 
   if (view.kind === 'health') return <><PasswordHealth entries={vault.entries} onOpen={toDetail} onBack={toList} />{undoBanner}</>
 
-  const listPane = (
+  const listPane = (beside: boolean) => (
     <EntryList
       vault={vault}
       query={query}
@@ -98,7 +98,7 @@ export function Vault({ vault, dueCount, onReview, request, onArrived, onImport,
       onTag={setTag}
       onOpen={(id) => { void vault.markAccessed(id); toDetail(id) }}
       onAdd={() => setView({ kind: 'form' })}
-      dueCount={dueCount}
+      due={due}
       onReview={onReview}
       onHealth={() => setView({ kind: 'health' })}
       sort={sort}
@@ -110,6 +110,7 @@ export function Vault({ vault, dueCount, onReview, request, onArrived, onImport,
       type={type}
       onType={setType}
       onImport={onImport}
+      beside={beside}
     />
   )
 
@@ -137,7 +138,7 @@ export function Vault({ vault, dueCount, onReview, request, onArrived, onImport,
     return (
       <>
         <div className={wide ? 'lg:grid lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] lg:items-start lg:gap-6' : undefined}>
-          {wide && <div className="min-w-0">{listPane}</div>}
+          {wide && <div className="min-w-0">{listPane(true)}</div>}
           {/* Beside a long list the details stay in view and scroll on their own. The padding leaves room for focus rings. */}
           <div className={wide ? 'min-w-0 lg:sticky lg:top-0 lg:-mx-3 lg:-my-4 lg:max-h-svh lg:overflow-y-auto lg:px-3 lg:py-4' : 'min-w-0'}>{detailPane}</div>
         </div>
@@ -149,7 +150,7 @@ export function Vault({ vault, dueCount, onReview, request, onArrived, onImport,
   return (
     <>
       {undoBanner}
-      {listPane}
+      {listPane(false)}
     </>
   )
 }

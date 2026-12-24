@@ -41,7 +41,7 @@ test('a reminder becomes overdue, and confirming a new password resets it', asyn
 
   // the old password is kept in history
   await tab(page, 'Vault').click()
-  await page.getByRole('button', { name: /Example bank/ }).click()
+  await page.getByRole('button', { name: /^Example bank/ }).click()
   await expect(page.getByText('1 earlier password is kept.')).toBeVisible()
 })
 

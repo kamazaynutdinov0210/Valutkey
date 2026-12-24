@@ -27,6 +27,12 @@ export async function proveSavedRecoveryKey(page: Page, key: string): Promise<vo
 
 export const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name })
 
+/** Opens the filters of the vault list, which are behind a button on a phone and always there on a wide page. */
+export async function openFilters(page: Page) {
+  const filters = page.getByRole('button', { name: /^Filters/ })
+  if (await filters.isVisible()) await filters.click()
+}
+
 export async function lockNow(page: Page) {
   await tab(page, 'Settings').click()
   await page.getByRole('button', { name: 'Lock now' }).click()

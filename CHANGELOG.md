@@ -32,6 +32,13 @@ The next version, 1.0.0-beta.3. The owner sets its date when it is released.
 - **Password health has no score any more.** The number out of 100 could not be justified. It now lists what is wrong and, apart from that, what you might improve.
 - Overview shows what is wrong, what is due, your favorites and what you used last, all from your own items.
 - *Add password* is now **Add item**.
+- **The Vault starts with search and your items.** Sorting and filters moved behind one *Filters* button on phones and beside an open item, so the first item shows without scrolling.
+- **Copy a password straight from the list**, without opening the item or showing the password.
+- An open item has each Copy button beside its value. *Change password*, *Duplicate* and *Delete* are together at the end.
+- The first screens show the dial of a safe. It turns while your password is being checked and never makes you wait.
+- Overview puts what needs work first and leaves the rest quieter. Password health shows its counts only once the check is done.
+- A password that is only due soon is now called that, in amber. Red is kept for what is late.
+- Help is in the navigation once the vault is open, so its button no longer covers anything.
 - Copy buttons show a tick and *Copied* for a moment. Dialogs grow from the button that opened them, and the parts of a screen appear shortly after one another. *Reduce motion* switches all movement off.
 - In the delete question on Apps, Cancel is selected first, so Enter cannot delete by accident.
 

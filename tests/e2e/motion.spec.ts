@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createVault, tab } from './helpers'
+import { createVault, lockNow, tab } from './helpers'
 
 const animationsOf = (selector: string) => `[...document.querySelectorAll(${JSON.stringify(selector)})].map((e) => getComputedStyle(e).animationName + ' ' + getComputedStyle(e).animationDelay)`
 
@@ -52,6 +52,17 @@ test('screens and rows appear in sequence on opening, never while searching', as
   await page.getByLabel('Search', { exact: true }).fill('')
   await expect(rows).toHaveCount(2)
   await expect(page.locator('.enter-rows')).toHaveCount(0)
+})
+
+test('the dial on the locked screen turns only while the password is being checked', async ({ page }) => {
+  await createVault(page)
+  await lockNow(page)
+  const running = () => page.evaluate(() => [...document.querySelectorAll('.dial')].filter((d) => d.getAnimations().length > 0 && d.checkVisibility()).length)
+  expect(await running()).toBe(0)
+  await page.evaluate(() => document.querySelector('form')!.setAttribute('aria-busy', 'true'))
+  expect(await running()).toBe(1)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await running()).toBe(0)
 })
 
 test('a dialog grows from the button that opened it', async ({ page }) => {
