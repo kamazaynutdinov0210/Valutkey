@@ -18,7 +18,7 @@ const headersFile = (): Plugin => ({
 // Link previews need full addresses, which are only known when the site is built. See docs/DEPLOYMENT.md.
 const linkPreview = (): Plugin => ({
   name: 'vaultkey-link-preview',
-  transformIndexHtml: (html) => absoluteLinkPreview(html, linkPreviewSites(process.env)),
+  transformIndexHtml: (html, { path }) => absoluteLinkPreview(html.replaceAll('%VERSION%', version), linkPreviewSites(process.env), path),
 })
 
 export default defineConfig(({ mode }) => ({
@@ -40,8 +40,8 @@ export default defineConfig(({ mode }) => ({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#081a12',
-        theme_color: '#081a12',
+        background_color: '#0b100e',
+        theme_color: '#0b100e',
         categories: ['security', 'utilities'],
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
@@ -51,7 +51,8 @@ export default defineConfig(({ mode }) => ({
       },
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,wasm,webmanifest,woff2}'],
-        globIgnores: ['preview.png'], // only link previews use it, never the app
+        // The link preview image and the public pages are not part of the app, so they are not kept for offline use.
+        globIgnores: ['preview.png', '{about,privacy,terms}/**', 'assets/site-*'],
         // the typed-password dictionaries are one big chunk; cache it so the meter works offline
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
@@ -70,9 +71,14 @@ export default defineConfig(({ mode }) => ({
     chunkSizeWarningLimit: 1300,
     // Only `vite build --mode e2e` includes the crypto check page used by Playwright.
     // The normal production build never ships it.
-    rollupOptions:
-      mode === 'e2e'
-        ? { input: { main: 'index.html', cryptoCheck: 'e2e-fixtures/crypto-check.html' } }
-        : {},
+    rollupOptions: {
+      input: {
+        main: 'index.html',
+        about: 'about/index.html',
+        privacy: 'privacy/index.html',
+        terms: 'terms/index.html',
+        ...(mode === 'e2e' ? { cryptoCheck: 'e2e-fixtures/crypto-check.html' } : {}),
+      },
+    },
   },
 }))

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { safeHttpUrl } from '../../vault/entry'
 import type { Entry, EntryInput } from '../../vault/entry'
-import { buildApplicationGroups, isDueSoon, isOverdue, nextReminderEnabled } from '../../vault/applications'
+import { buildApplicationGroups, isAccount, isDueSoon, isOverdue, nextReminderEnabled } from '../../vault/applications'
 import { effectiveRotationStatus, formatYMD } from '../../reminders/schedule'
 import { Button, Card, Screen, Skeleton, Stats, Toast, Toggle } from '../components'
 import { Dialog } from '../Dialog'
@@ -49,7 +49,7 @@ export function Applications({ vault }: Props) {
   )
 
   const stats = useMemo(() => {
-    const accounts = vault.entries.filter((e) => e.deletedAt === undefined && e.archivedAt === undefined)
+    const accounts = vault.entries.filter((e) => e.deletedAt === undefined && e.archivedAt === undefined && isAccount(e))
     return {
       totalApps: new Set(accounts.map((e) => (e.application || e.title || 'Unnamed').trim() || 'Unnamed')).size,
       totalAccounts: accounts.length,
@@ -131,7 +131,7 @@ export function Applications({ vault }: Props) {
       <Card>
         <Stats label="Account summary" items={[['Applications', stats.totalApps], ['Accounts', stats.totalAccounts], ['Due or overdue', stats.due + stats.overdue], ['Archived', stats.archived]]} />
       </Card>
-      <p className="text-sm text-muted-foreground">VaultKey never changes a password at a provider. Change passwords only after you confirm the new one on the website.</p>
+      <p className="text-sm text-muted-foreground">VaultKey cannot change a password on a website. Change it there first, then save the new one here.</p>
 
       <div className="flex flex-wrap gap-2">
         <input
@@ -139,7 +139,7 @@ export function Applications({ vault }: Props) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search applications or accounts"
-          className="min-h-11 min-w-0 flex-1 basis-64 rounded-xl border border-line bg-surface px-3 text-base text-foreground"
+          className="min-h-11 min-w-0 flex-1 basis-64 rounded-xl border border-edge bg-surface px-3 text-base text-foreground"
           aria-label="Search"
         />
         <select aria-label="Filter applications" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className="select">
@@ -267,10 +267,10 @@ export function Applications({ vault }: Props) {
       <Dialog open={confirmDelete !== null} onClose={() => setConfirmDelete(null)} label="Confirm delete">
         {confirmDelete && (
           <div className="flex flex-col gap-3">
-            <p className="[overflow-wrap:anywhere]">Permanently delete “{confirmDelete.title}”? This cannot be undone.</p>
+            <p className="[overflow-wrap:anywhere]">Delete “{confirmDelete.title}”? This screen has no undo. To hide it but keep the password, archive it instead.</p>
             <div className="flex gap-2">
               <Button variant="danger" disabled={busyId === confirmDelete.id} onClick={() => void permanentDelete(confirmDelete)}>Delete</Button>
-              <Button variant="secondary" onClick={() => setConfirmDelete(null)}>Cancel</Button>
+              <Button data-autofocus variant="secondary" onClick={() => setConfirmDelete(null)}>Cancel</Button>
             </div>
           </div>
         )}

@@ -1,12 +1,7 @@
 import type { Config } from 'tailwindcss'
 
 export default {
-  content: ['./index.html', './src/**/*.{ts,tsx}'],
-  // Dark when the device is dark (unless the person chose Light), or when they chose Dark.
-  darkMode: [
-    'variant',
-    ['@media (prefers-color-scheme: dark) { &:not([data-theme="light"] *) }', '&:is([data-theme="dark"] *)'],
-  ],
+  content: ['./index.html', './{about,privacy,terms}/index.html', './src/**/*.{ts,tsx}'],
   theme: {
     // Semantic colours are backed by the --vk-* custom properties in src/index.css,
     // so a single token change re-skins every screen in both themes.
@@ -14,8 +9,9 @@ export default {
     colors: {
       transparent: 'transparent',
       current: 'currentColor',
-      white: '#fff',
       background: 'rgb(var(--vk-bg) / <alpha-value>)',
+      'background-2': 'rgb(var(--vk-bg-2) / <alpha-value>)',
+      elevated: 'rgb(var(--vk-elevated) / <alpha-value>)',
       surface: 'rgb(var(--vk-surface) / <alpha-value>)',
       'surface-2': 'rgb(var(--vk-surface-2) / <alpha-value>)',
       foreground: 'rgb(var(--vk-text) / <alpha-value>)',
@@ -23,7 +19,11 @@ export default {
         foreground: 'rgb(var(--vk-text-muted) / <alpha-value>)',
       },
       line: 'rgb(var(--vk-border) / <alpha-value>)',
+      edge: 'rgb(var(--vk-field-edge) / <alpha-value>)',
       accent: 'rgb(var(--vk-accent) / <alpha-value>)',
+      vivid: 'rgb(var(--vk-accent-vivid) / <alpha-value>)',
+      'on-primary': 'rgb(var(--vk-on-accent) / <alpha-value>)',
+      'on-danger': 'rgb(var(--vk-on-danger) / <alpha-value>)',
       primary: 'rgb(var(--vk-accent-strong) / <alpha-value>)',
       'primary-hover': 'rgb(var(--vk-accent-stronger) / <alpha-value>)',
       'accent-soft': 'rgb(var(--vk-accent-soft) / <alpha-value>)',
@@ -40,6 +40,7 @@ export default {
       'brand-foreground': 'rgb(var(--vk-brand-text) / <alpha-value>)',
       'brand-muted': 'rgb(var(--vk-brand-muted) / <alpha-value>)',
       'brand-accent': 'rgb(var(--vk-brand-accent) / <alpha-value>)',
+      'brand-accent-2': 'rgb(var(--vk-brand-accent-2) / <alpha-value>)',
     },
     boxShadow: {
       none: 'none',
@@ -48,7 +49,6 @@ export default {
       lg: 'var(--vk-shadow-lg)',
       accent: 'var(--vk-shadow-accent)',
       danger: 'var(--vk-shadow-danger)',
-      warning: 'var(--vk-shadow-warning)',
       brand: 'var(--vk-shadow-brand)',
     },
     extend: {

@@ -6,7 +6,7 @@ label = **"Beta, not independently audited"**.
 
 ## 1. Versioning
 
-- The version of record is `version` in `package.json` (`1.0.0-beta.2` today) and
+- The version of record is `version` in `package.json` (`1.0.0-beta.3` today) and
   it is shown in the app footer.
 - Git tags are annotated and named `v<version>` (for example `v1.0.0-beta.1`).
 - Pre-release suffixes: `-beta.N` for public betas, `-rc.N` for release
@@ -18,8 +18,6 @@ label = **"Beta, not independently audited"**.
 - `main` is deployable at all times.
 - Work happens on branches (`feat/…`, `fix/…`, `docs/…`) and lands on `main`
   through a pull request.
-- `release/beta-erase` is the current release branch; it merges to `main` once
-  the gates below pass.
 - **Never force-push** shared branches and never rewrite published history.
 - Never commit secrets. The app needs none at runtime.
 
@@ -44,8 +42,8 @@ Expected at this revision:
 
 | Gate | Expected |
 |---|---|
-| `npm test` | 431 passing, 48 files |
-| `npx playwright test` | 128 passing (desktop + 360 px phone) |
+| `npm test` | 539 passing, 55 files |
+| `npx playwright test` | 186 passing (desktop + 360 px phone) |
 | `npm audit` / `audit:prod` | 0 vulnerabilities |
 | `check:headers:file` | all checks pass |
 
@@ -64,13 +62,17 @@ tagging:
 2. Rename `Unreleased` to the version and date, or add a new section.
 3. Call out breaking changes, data/format notes, and security fixes first.
 
-## 5. Tag and release notes
+## 5. Checksums, tag and release notes
+
+`npm run checksums` lists the SHA-256 of every file in `dist/` in `SHA256SUMS.txt`. Attach it to the
+release. The same commit, dependencies and `SITE_URL` give the same files, so anyone can build and compare.
+
 
 ```powershell
 git switch main
 git pull --ff-only
-git tag -a v1.0.0-beta.2 -m "VaultKey 1.0.0-beta.2 (beta)"
-git push origin v1.0.0-beta.2
+git tag -a v1.0.0-beta.3 -m "VaultKey 1.0.0-beta.3 (beta)"
+git push origin v1.0.0-beta.3
 ```
 
 Create a GitHub Release from the tag with notes in this shape:
@@ -137,8 +139,8 @@ Never put secrets, tokens or personal data in release notes.
       address-change notice is visible in setup, Settings and Help, and
       `docs/DOMAIN_MIGRATION.md` is current. A final domain is **not** required
       for the beta (see [DEPLOYMENT.md](DEPLOYMENT.md)).
-- [ ] `SECURITY.md` uses GitHub private vulnerability reporting; no security
-      email placeholder remains.
+- [ ] GitHub private vulnerability reporting is **switched on** (repository settings,
+      Security). It was off on 2026-12-23, although `SECURITY.md` and the site rely on it.
 - [ ] Cloudflare account 2FA on; members limited.
 - [ ] Branch protection on `main` (required CI, no force-push).
 - [ ] Clean-checkout gate run recorded.

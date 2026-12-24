@@ -12,8 +12,8 @@ for (const width of [320, 360, 1280]) {
     const buttons = nav.getByRole('button')
     // On phones Lock lives in the top bar, so the bottom bar carries only the six destinations.
     const mobile = width < 768
-    await expect(buttons).toHaveCount(mobile ? 6 : 7)
-    expect(await buttons.evaluateAll((els) => els.map((el) => (el.getAttribute('aria-label') || el.textContent || '').trim()))).toEqual(mobile ? NAMES : [...NAMES, 'Lock'])
+    await expect(buttons).toHaveCount(mobile ? 6 : 8)
+    expect(await buttons.evaluateAll((els) => els.map((el) => (el.getAttribute('aria-label') || el.textContent || '').trim()))).toEqual(mobile ? NAMES : ['Quick findCtrl K', ...NAMES, 'Lock'])
     if (mobile) {
       const lock = page.getByRole('button', { name: 'Lock' })
       await expect(lock).toBeVisible()
@@ -42,7 +42,7 @@ for (const width of [320, 360, 1280]) {
 test('reminder badge is announced and does not cover the mobile icon', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 })
   await createVault(page)
-  await page.getByRole('button', { name: 'Add password' }).click()
+  await page.getByRole('button', { name: 'Add item', exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill('Due soon')
   await page.getByLabel('Password', { exact: true }).fill('a-typed-password-1')
   await page.getByLabel('Remind me to change this password').check()

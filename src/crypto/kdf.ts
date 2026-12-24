@@ -25,6 +25,7 @@ export function assertKdfParams(p: KdfParams): void {
     p.memKiB <= KDF_LIMITS.maxMemKiB &&
     p.iterations >= KDF_LIMITS.minIterations &&
     p.iterations <= KDF_LIMITS.maxIterations &&
+    typeof p.salt === 'string' &&
     fromB64(p.salt).length >= 16
   if (!ok) throw new CryptoError('invalid-header')
 }

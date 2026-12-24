@@ -41,6 +41,22 @@ describe('searchEntries', () => {
   it('never matches the password itself', () => {
     expect(searchEntries(entries, 'hunter2')).toEqual([])
   })
+  it('never matches or reveals a hidden field, but finds it by name', () => {
+    const card = make({ title: 'Everyday', type: 'card', password: '', fields: [{ label: 'Card number', value: '4000123412341234', secret: true }, { label: 'Branch', value: 'Harbour street' }] })
+    expect(searchEntries([card], '4000')).toEqual([])
+    expect(searchEntries([card], 'card number')).toHaveLength(1)
+    expect(searchEntries([card], 'harbour')).toHaveLength(1)
+  })
+  it('matches the email and application, which used to be left out', () => {
+    const e = make({ title: 'X', email: 'pat@mail.example', application: 'Ledger' })
+    expect(searchEntries([e], 'pat@')).toHaveLength(1)
+    expect(searchEntries([e], 'ledger')).toHaveLength(1)
+  })
+  it('filters by type, and treats older secure notes as notes', () => {
+    const list = [make({ title: 'A' }), make({ title: 'B', type: 'note', password: '' }), make({ title: 'C', category: 'Secure note', password: '' }), make({ title: 'D', category: 'Secure note', password: 'has one' })]
+    expect(searchEntries(list, '', undefined, { type: 'note' }).map((e) => e.title)).toEqual(['B', 'C'])
+    expect(searchEntries(list, '', undefined, { type: 'login' }).map((e) => e.title)).toEqual(['A', 'D'])
+  })
   it('filters by tag, ignoring case, and combines with the search', () => {
     expect(searchEntries(entries, '', 'work').map((e) => e.title)).toEqual(['Zeta mail'])
     expect(searchEntries(entries, 'bank', 'work')).toEqual([])

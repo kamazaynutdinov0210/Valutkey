@@ -46,18 +46,30 @@ VaultKey needs at least 12 characters and a strength rating of "Okay" or better.
 
 ## Everyday use
 
-### Add a password
-1. In the **Vault** tab, tap **Add password**.
+### Add an item
+1. In the **Vault** tab, tap **Add item** and pick what it is: a login, secure note, card, identity or Wi-Fi network. The steps below are for a login; the other types show the fields that fit them.
 2. Give it a **Title**. Fill in the username and website if you like.
 3. Tap **Generate** to make a strong password, or type your own. A meter shows how strong it is.
 4. Optional: choose **Remind me to change this password** and how often. Add tags (like "work") separated by commas.
-5. Tap **Save**.
+5. Optional: tap **Add a field** for anything else, such as a PIN. Tick **Hide this value** to keep it covered until you ask for it.
+6. Tap **Save**.
 
 ### Find and use a password
-- Type in **Search**, or tap a tag to filter.
+- Type in **Search**, or filter by type, category or tag. Passwords and hidden fields are never searched.
+- **Quick find** works from any screen: press Ctrl K (⌘K on a Mac) or tap the magnifying glass. Enter opens an item, Shift Enter copies its password.
 - Tap an entry. The password is hidden: tap **Show password** to see it, **Copy password** to copy it.
-- A copied password is removed from your clipboard after 30 seconds, and when VaultKey locks. A small banner counts the seconds down.
+- VaultKey clears a copied value from the clipboard after 30 seconds, or the time you choose in Settings, and when it locks. It can’t promise this: the browser may refuse while you are in another app, and other apps may keep a copy.
 - **Edit** changes it. **Delete** asks you to confirm, then shows **Undo** for a few seconds in case you change your mind.
+
+### One-time codes
+Some sites ask for a 6-digit code after your password. VaultKey can show it.
+1. On the site, turn on sign-in with an authenticator app. When it shows a QR code, choose the link that gives you the key as text, often called "Can't scan the code?".
+2. In VaultKey, open the login, tap **Edit**, paste the key under **One-time codes** and tap **Save**.
+3. Type the code VaultKey shows into the site to finish. **Save the backup codes the site gives you** somewhere outside VaultKey.
+
+- Anyone who opens your vault then has both the password and the code. For your most important accounts, such as your email, use a separate authenticator app.
+- If a site refuses a code, check that your device sets its date and time automatically. Codes depend on the clock.
+- If you change the key on two devices before they sync, the newest is used and the other is kept as **Earlier one-time code secret**.
 
 ### The Generator tab
 Make a password or a passphrase of any length, choose which kinds of characters to use, avoid look-alike characters, and tap **Generate** then **Copy**.
@@ -69,7 +81,13 @@ Under it, **Check a password** rates one you type (it is not saved), and **Hash 
 - Settings has **Tell me when passwords are due** for a short notification (it never names a password).
 
 ### Locking
-VaultKey locks by itself after a few minutes of no use (change this in Settings) and when you close it. Use **Lock** in the navigation, or **Lock now** in Settings, to lock immediately.
+VaultKey locks by itself after a few minutes without use, after 12 hours however much you use it (change both in Settings), and when you close it. A computer that wakes from sleep counts the time it slept. Use **Lock** in the navigation, or **Lock now** in Settings, to lock immediately.
+
+### Password health
+**Password health** lists problems it found (weak, reused and missing passwords) apart from suggestions, such as an old password or a card about to expire. It looks only at what you saved. It can’t tell whether a password has leaked, and it never changes anything for you.
+
+### Look and movement
+VaultKey starts in dark. Choose **Light** or **Match my device** under **Appearance** in Settings, where you can also turn off movement with **Reduce motion**.
 
 ### Erase this device
 If you want to remove VaultKey from this browser completely:
@@ -99,12 +117,17 @@ The **?** button is on every screen, including setup and the lock screen. It exp
 ### Save a backup file
 Tap **Save a backup file**. Put the file somewhere you trust, such as your cloud drive. It is locked with your master password and recovery key. Anyone who gets it could try to guess your master password, so keep it private.
 
+### Move to another password manager
+**Export as CSV** in Settings writes every item to a file that other apps can read. **The file is not encrypted**, so VaultKey asks for your master password first. Delete the file, and empty the bin, as soon as you have imported it. For keeping a copy, use an encrypted backup instead.
+
 ### Use a new phone or computer, or recover after your browser cleared its data
 1. Install and open VaultKey. On the first screen tap **Restore from a backup**.
 2. Choose the file and enter the master password you used when it was made. If you have changed it since, tick **Use my recovery key instead**.
 
 ### Keep two devices in step
 - **On Chrome or Edge on a computer:** tap **Choose sync file** and pick a file inside your cloud folder (Dropbox, OneDrive, iCloud Drive, Google Drive). Tap **Sync now** whenever you want. Sync one device at a time, and let your cloud finish uploading before you sync another.
+- **If you changed the same item on both devices,** the newest version stays. If the older one had different notes, or a different title, user name, website or extra field, it is saved next to it as **… (other version)**. Copy over what you need, then delete it.
+- **Update VaultKey on every device before you sync.** Version 1.0.0-beta.2 doesn’t know item types or extra fields, and saving such an item there removes them.
 - **Anywhere else:** save a backup into your cloud folder, and on the other device use **Merge a backup file**. Newer changes win, deletions carry over, and if the same password was changed on both devices, the older one is kept in that entry's history.
 
 ### Automatic backups

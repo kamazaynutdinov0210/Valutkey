@@ -146,6 +146,104 @@ describe('two devices sharing one file', () => {
     expect(a.vault.get(entry.id)?.history.map((h) => h.password)).toContain('from-a')
   })
 
+  it('a change made on both devices loses no notes, and later syncs make no more copies', async () => {
+    const a = await device('a')
+    const b = await device('b')
+    const entry = await a.vault.create(input())
+    const target = memoryTarget()
+    await a.sync.syncWith(target)
+    await b.sync.syncWith(target)
+    await b.vault.load()
+    await a.vault.update(entry.id, input({ notes: 'from a' }))
+    await b.vault.update(entry.id, input({ notes: 'from b' }))
+    await a.sync.syncWith(target)
+    expect(merged(await b.sync.syncWith(target)).stats.keptBoth).toBe(1)
+    for (const d of [a, b, a]) expect(merged(await d.sync.syncWith(target)).stats.keptBoth).toBe(0)
+    for (const d of [a, b]) {
+      expect(await titles(d)).toEqual(['Bank', 'Bank (other version)'])
+      expect(d.vault.list().map((e) => e.notes).sort()).toEqual(['from a', 'from b'])
+    }
+  })
+
+  it('works the same with backup files passed by hand, starting from a restored device', async () => {
+    const a = await device('a')
+    const b = await device('b')
+    const one = await a.vault.create(input({ title: 'One' }))
+    const two = await a.vault.create(input({ title: 'Two' }))
+    await restoreFromText({ text: await a.sync.exportFile(), secret: { password: PASSWORD }, argon2: argon2idRaw, records: b.records, state: b.state, session: { adoptVault: async () => undefined } })
+    await b.vault.load()
+
+    // Only one side changed each item: plain updates, however often they are passed on.
+    await a.vault.update(one.id, input({ title: 'One', notes: 'first' }))
+    expect(merged(await b.sync.mergeText(await a.sync.exportFile())).stats.keptBoth).toBe(0)
+    await a.vault.update(one.id, input({ title: 'One', notes: 'second' }))
+    expect(merged(await b.sync.mergeText(await a.sync.exportFile())).stats.keptBoth).toBe(0)
+
+    // Both sides changed it.
+    await b.vault.load()
+    await b.vault.update(two.id, input({ title: 'Two', notes: 'from b' }))
+    await a.vault.update(two.id, input({ title: 'Two', notes: 'from a' }))
+    expect(merged(await b.sync.mergeText(await a.sync.exportFile())).stats.keptBoth).toBe(1)
+    expect(await titles(b)).toEqual(['One', 'Two', 'Two (other version)'])
+    expect(b.vault.list().map((e) => e.notes).sort()).toEqual(['from a', 'from b', 'second'])
+  })
+
+  it('keeps both versions when each device saves a backup first and then merges the other one', async () => {
+    const a = await device('a')
+    const b = await device('b')
+    const entry = await a.vault.create(input())
+    await restoreFromText({ text: await a.sync.exportFile(), secret: { password: PASSWORD }, argon2: argon2idRaw, records: b.records, state: b.state, session: { adoptVault: async () => undefined } })
+    await b.vault.load()
+    await a.vault.update(entry.id, input({ notes: 'from a' }))
+    await b.vault.update(entry.id, input({ notes: 'from b' }))
+    const [fromA, fromB] = [await a.sync.exportFile(), await b.sync.exportFile()]
+    await a.sync.mergeText(fromB)
+    await b.sync.mergeText(fromA)
+    for (const d of [a, b]) {
+      expect(await titles(d)).toEqual(['Bank', 'Bank (other version)'])
+      expect(d.vault.list().map((e) => e.notes).sort()).toEqual(['from a', 'from b'])
+    }
+    // Both made the same copy, so passing the files on again adds nothing.
+    await a.sync.mergeText(await b.sync.exportFile())
+    expect(await titles(a)).toEqual(['Bank', 'Bank (other version)'])
+  })
+
+  it('merging an old backup makes no copies', async () => {
+    const a = await device('a')
+    const entry = await a.vault.create(input({ notes: 'old' }))
+    const backup = await a.sync.exportFile()
+    await a.vault.update(entry.id, input({ notes: 'new' }))
+    await a.sync.syncWith(memoryTarget())
+    const outcome = merged(await a.sync.mergeText(backup, { acceptOlder: true }))
+    expect(outcome.stats.keptBoth).toBe(0)
+    expect(await titles(a)).toEqual(['Bank'])
+  })
+
+  it('saving a backup between two syncs does not hide a conflict', async () => {
+    const a = await device('a')
+    const b = await device('b')
+    const entry = await a.vault.create(input())
+    const target = memoryTarget()
+    await a.sync.syncWith(target)
+    await b.sync.syncWith(target)
+    await b.vault.load()
+    await a.vault.update(entry.id, input({ notes: 'from a' }))
+    await a.sync.exportFile()
+    await b.vault.update(entry.id, input({ notes: 'from b' }))
+    await b.sync.syncWith(target)
+    expect(merged(await a.sync.syncWith(target)).stats.keptBoth).toBe(1)
+  })
+
+  it('refuses a merge that would pass the item limit before writing anything', async () => {
+    const a = await device('a')
+    const b = await device('b')
+    await a.vault.create(input())
+    const filler = Array.from({ length: MAX_RECORDS }, (_, i): EncryptedRecord => ({ id: `r${i}`, v: 1, iv: 'AAAAAAAAAAAAAAAA', ct: 'AAAA' }))
+    await b.records.putMany(filler)
+    expect(await codeOf(b.sync.mergeText(await a.sync.exportFile()))).toBe('too-many-records')
+    expect(b.records.map.size).toBe(MAX_RECORDS)
+  })
+
   it('merging the same file twice changes nothing the second time', async () => {
     const a = await device('a')
     const b = await device('b')
@@ -387,7 +485,7 @@ describe('restoring a backup onto a device with nothing', () => {
     await restoreFromText({ text, secret: { password: PASSWORD }, argon2: argon2idRaw, records, state, session, newId: () => 'new-device' })
 
     expect(records.map.size).toBe(1)
-    expect(state.data).toEqual({ deviceId: 'new-device', revision: 0, lastSyncedAt: null })
+    expect(state.data).toEqual({ deviceId: 'new-device', revision: 0, lastSyncedAt: null, sharedAt: expect.any(Number) })
     const record = [...records.map.values()][0]
     if (!record || !seen.key || !seen.header) throw new Error('nothing restored')
     expect((await openRecord<{ password: string }>(seen.key, seen.header.vaultId, record)).password).toBe('pw-from-backup')

@@ -5,7 +5,7 @@ test.describe('applications module', () => {
   test('archive, restore and permanent delete', async ({ page }) => {
     await createVault(page)
     await tab(page, 'Vault').click()
-    await page.getByRole('button', { name: 'Add password' }).click()
+    await page.getByRole('button', { name: 'Add item', exact: true }).click()
     await page.getByLabel('Title', { exact: true }).fill('Example bank')
     await page.getByLabel('Username or email').fill('sam@example.com')
     await page.getByLabel('Website').fill('bank.example.com')
@@ -31,7 +31,7 @@ test.describe('applications module', () => {
     const dialog = page.getByRole('dialog', { name: 'Confirm delete' })
     await deleteButton.click()
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByText(/Permanently delete/)).toBeVisible()
+    await expect(dialog.getByText('This screen has no undo.')).toBeVisible()
     await dialog.getByRole('button', { name: 'Cancel' }).click()
     await expect(dialog).not.toBeVisible()
     await expect(page.getByText('Example bank')).toBeVisible()
@@ -48,7 +48,7 @@ test.describe('applications module', () => {
   test('a newer toast dismisses on its own timer, not the previous one', async ({ page }) => {
     await createVault(page)
     await tab(page, 'Vault').click()
-    await page.getByRole('button', { name: 'Add password' }).click()
+    await page.getByRole('button', { name: 'Add item', exact: true }).click()
     await page.getByLabel('Title', { exact: true }).fill('Example bank')
     await page.getByLabel('Password', { exact: true }).fill('a-typed-password-1')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -73,7 +73,7 @@ test.describe('applications module', () => {
   test('assisted change modal preserves old password until confirmation', async ({ page }) => {
     await createVault(page)
     await tab(page, 'Vault').click()
-    await page.getByRole('button', { name: 'Add password' }).click()
+    await page.getByRole('button', { name: 'Add item', exact: true }).click()
     await page.getByLabel('Title', { exact: true }).fill('Example bank')
     await page.getByLabel('Username or email').fill('sam@example.com')
     await page.getByLabel('Website').fill('bank.example.com')

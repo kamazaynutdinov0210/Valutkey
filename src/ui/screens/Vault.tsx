@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Entry } from '../../vault/entry'
+import type { GeneratorSettings } from '../../generator'
+import type { Entry, ItemType } from '../../vault/entry'
 import type { SortKey } from '../../vault/search'
 import { Button, Screen } from '../components'
 import { PasswordHealth } from './PasswordHealth'
@@ -11,15 +12,19 @@ import type { VaultApi } from '../useVault'
 
 type View = { kind: 'list' } | { kind: 'health' } | { kind: 'detail'; id: string } | { kind: 'form'; id?: string } | { kind: 'rotate'; id: string }
 
+/** What another part of the app asked the Vault to show. It counts once: coming back later shows the list. */
+export type VaultRequest = { kind: 'detail'; id: string } | { kind: 'health' } | { kind: 'form' }
+
 const UNDO_MS = 10_000
 
-export function Vault({ vault, dueCount, onReview, focusEntryId, healthSignal }: { vault: VaultApi; dueCount: number; onReview: () => void; focusEntryId?: string; healthSignal?: number }) {
+export function Vault({ vault, dueCount, onReview, request, onArrived, onImport, newGenerator }: { vault: VaultApi; dueCount: number; onReview: () => void; request: VaultRequest | null; onArrived: () => void; onImport: () => void; newGenerator: GeneratorSettings }) {
   const [view, setView] = useState<View>({ kind: 'list' })
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState<string | undefined>(undefined)
   const [sort, setSort] = useState<SortKey>('title')
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [category, setCategory] = useState<string | undefined>(undefined)
+  const [type, setType] = useState<ItemType | undefined>(undefined)
   const [undo, setUndo] = useState<Entry | null>(null)
   const undoTimer = useRef<number | undefined>(undefined)
   // The list pane is only mounted beside the detail on wide screens; on narrow screens
@@ -38,11 +43,10 @@ export function Vault({ vault, dueCount, onReview, focusEntryId, healthSignal }:
   }, [])
 
   useEffect(() => {
-    if (focusEntryId) setView({ kind: 'detail', id: focusEntryId })
-  }, [focusEntryId])
-  useEffect(() => {
-    if (healthSignal) setView({ kind: 'health' })
-  }, [healthSignal])
+    if (!request) return
+    setView(request)
+    onArrived()
+  }, [request, onArrived])
 
   if (vault.error) {
     return (
@@ -54,7 +58,7 @@ export function Vault({ vault, dueCount, onReview, focusEntryId, healthSignal }:
   if (!vault.ready) {
     return (
       <Screen title="Vault">
-        <p aria-busy="true">Opening your passwords…</p>
+        <p aria-busy="true">Opening your vault…</p>
       </Screen>
     )
   }
@@ -77,7 +81,7 @@ export function Vault({ vault, dueCount, onReview, focusEntryId, healthSignal }:
   }
 
   const undoBanner = undo && (
-    <div role="status" aria-live="polite" className="fixed inset-x-4 bottom-36 z-30 mx-auto flex max-w-md flex-wrap items-center gap-3 rounded-2xl bg-surface p-4 shadow-lg md:bottom-6">
+    <div role="status" aria-live="polite" className="enter-small fixed inset-x-4 bottom-36 z-30 mx-auto flex max-w-md flex-wrap items-center gap-3 rounded-2xl bg-elevated p-4 shadow-lg md:bottom-6">
       <p className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">Deleted “{undo.title || 'item'}”.</p>
       <Button variant="secondary" onClick={() => void undoDelete()}>Undo</Button>
     </div>
@@ -103,6 +107,9 @@ export function Vault({ vault, dueCount, onReview, focusEntryId, healthSignal }:
       onFavoritesOnly={setFavoritesOnly}
       category={category}
       onCategory={setCategory}
+      type={type}
+      onType={setType}
+      onImport={onImport}
     />
   )
 
@@ -121,7 +128,7 @@ export function Vault({ vault, dueCount, onReview, focusEntryId, healthSignal }:
         onRemoved={onRemoved}
       />
     ) : view.kind === 'form' ? (
-      <EntryForm key={current ? `edit-${current.id}` : 'new'} vault={vault} entry={current} onCancel={() => (current ? toDetail(current.id) : toList())} onSaved={(entry) => toDetail(entry.id)} />
+      <EntryForm key={current ? `edit-${current.id}` : 'new'} vault={vault} entry={current} newGenerator={newGenerator} onCancel={() => (current ? toDetail(current.id) : toList())} onSaved={(entry) => toDetail(entry.id)} />
     ) : view.kind === 'rotate' && current ? (
       <RotateView key={current.id} vault={vault} entry={current} onDone={() => toDetail(current.id)} onCancel={() => toDetail(current.id)} />
     ) : null
@@ -131,7 +138,8 @@ export function Vault({ vault, dueCount, onReview, focusEntryId, healthSignal }:
       <>
         <div className={wide ? 'lg:grid lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] lg:items-start lg:gap-6' : undefined}>
           {wide && <div className="min-w-0">{listPane}</div>}
-          <div className="min-w-0">{detailPane}</div>
+          {/* Beside a long list the details stay in view and scroll on their own. The padding leaves room for focus rings. */}
+          <div className={wide ? 'min-w-0 lg:sticky lg:top-0 lg:-mx-3 lg:-my-4 lg:max-h-svh lg:overflow-y-auto lg:px-3 lg:py-4' : 'min-w-0'}>{detailPane}</div>
         </div>
         {undoBanner}
       </>

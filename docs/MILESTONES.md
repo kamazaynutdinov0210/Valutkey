@@ -37,6 +37,6 @@
 | M32 | Entry list renders in batches of 200; further code-splitting reviewed and not adopted (heavy paths already lazy-loaded and precached) | `tests/e2e/entries.spec.ts`, `docs/COMPATIBILITY.md` |
 | M33 | Final local-only hardening: axe coverage for all major screens and key dialogs, auth-screen heading focus, shared entry-delete dialog, named Applications controls, AA danger colors, cancellable toast timers, direct vault-load state coverage, stronger delete/count E2E assertions, dead-code cleanup, and basic social metadata | `tests/e2e/a11y.spec.ts`, `tests/e2e/applications.spec.ts`, `tests/e2e/entries.spec.ts`, `tests/unit/vault-load.test.ts`, `tests/e2e/crypto-csp.spec.ts`, `tests/unit/metadata.test.ts`, `CHANGELOG.md` |
 
-Current verification: **375 unit tests in 41 files** and **110 browser tests** (desktop + phone-360), typecheck/lint/lint:actions/build/audit:prod PASS.
+The current test counts are in [RELEASE.md](RELEASE.md), and the latest results in [PRODUCT_AUDIT.md](PRODUCT_AUDIT.md).
 
 Not built, by decision: a server, accounts, an Electron/Tauri wrapper (the PWA installs on desktop; revisit only if a native feature is needed).

@@ -194,10 +194,10 @@ describe('editing', () => {
 
   it('cannot edit a missing or deleted entry', async () => {
     const { service } = await setup()
-    expect(await code(service.update('nope', input()))).toBe('That password no longer exists.')
+    expect(await code(service.update('nope', input()))).toBe('That item no longer exists.')
     const entry = await service.create(input())
     await service.remove(entry.id)
-    expect(await code(service.update(entry.id, input()))).toBe('That password no longer exists.')
+    expect(await code(service.update(entry.id, input()))).toBe('That item no longer exists.')
   })
 })
 
@@ -230,7 +230,7 @@ describe('deleting', () => {
 describe('input checks', () => {
   it('needs a title and trims whitespace', async () => {
     const { service } = await setup()
-    expect(await code(service.create(input({ title: '   ' })))).toBe('Give this password a title.')
+    expect(await code(service.create(input({ title: '   ' })))).toBe('Give this item a title.')
     expect((await service.create(input({ title: '  Padded  ', username: ' u ' }))).title).toBe('Padded')
   })
 
@@ -315,7 +315,7 @@ describe('reminders on entries', () => {
     const entry = await service.create(input())
     expect(await code(service.rotate(entry.id, ''))).toBe('Enter the new password.')
     expect(await code(service.rotate(entry.id, 'SuperSecret-123'))).toBe('That is the same password as before.')
-    expect(await code(service.rotate('nope', 'x'))).toBe('That password no longer exists.')
+    expect(await code(service.rotate('nope', 'x'))).toBe('That item no longer exists.')
   })
 
   it('survives a reload', async () => {
@@ -388,3 +388,37 @@ describe('write limits (DATA-001): refuse to create entries past MAX_RECORDS, co
   })
 })
 
+
+describe('item types and extra fields', () => {
+  it('saves, reloads and edits them', async () => {
+    const { service, storage, vaultKey, vaultId } = await setup()
+    const card = await service.create(input({ type: 'card', password: '', fields: [{ label: ' Card number ', value: '4000 1234', secret: true }, { label: 'Empty', value: '  ' }] }))
+    expect(card.fields).toEqual([{ label: 'Card number', value: '4000 1234', secret: true }])
+    expect(JSON.stringify([...storage.records.values()])).not.toContain('4000')
+    await service.patch(card.id, { favorite: true })
+    const again = createVaultService({ vaultKey, vaultId, storage })
+    expect(await again.load()).toEqual({ damaged: 0 })
+    expect(again.get(card.id)).toMatchObject({ type: 'card', favorite: true, fields: card.fields })
+    await again.update(card.id, input({ type: 'card', fields: [] }))
+    expect(again.get(card.id)).not.toHaveProperty('fields')
+  })
+
+  it('refuses a value without a name, and too much of anything', async () => {
+    const { service } = await setup()
+    expect(await code(service.create(input({ fields: [{ label: ' ', value: 'x' }] })))).toBe('Give each extra field a name.')
+    expect(await code(service.create(input({ fields: Array.from({ length: LIMITS.fields + 1 }, () => ({ label: 'a', value: 'b' })) })))).toMatch(/up to 40/)
+    expect(await code(service.create(input({ fields: [{ label: 'a', value: 'x'.repeat(LIMITS.fieldValue + 1) }] })))).toMatch(/too long/)
+  })
+
+  it('carries data from a newer version through an edit instead of deleting it', async () => {
+    const { service, storage, vaultKey, vaultId } = await setup()
+    const entry = await service.create(input())
+    const newer = { ...entry, type: 'passkey', somethingNew: { nested: [1, 2] } }
+    await storage.put(await sealRecord(vaultKey, vaultId, entry.id, newer))
+    expect(await service.load()).toEqual({ damaged: 0 })
+    await service.patch(entry.id, { title: 'Renamed' })
+    await service.toggleFavorite(entry.id)
+    await service.load()
+    expect(service.get(entry.id)).toMatchObject({ title: 'Renamed', favorite: true, type: 'passkey', somethingNew: { nested: [1, 2] } })
+  })
+})

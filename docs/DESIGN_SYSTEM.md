@@ -1,7 +1,7 @@
 # VaultKey design system
 
-Deep forest green on quiet, green-tinted neutrals. The always-dark brand panel is the one bold
-thing; everything around it stays plain. The theme is driven by CSS custom properties in
+The look of KAMAZAY: deep forest green on near-black, calm and restrained. **Dark is the main look**
+and the default; light is the alternative. The brand panel is the one bold thing; everything around it stays plain. The theme is driven by CSS custom properties in
 `src/index.css` and used through the semantic class names in `tailwind.config.ts`
 (`bg-surface`, `text-muted-foreground`, `border-line`, …).
 
@@ -10,26 +10,42 @@ source and `tests/e2e/layout.spec.ts` checks every screen at 320, 360, 768 and 1
 
 ## Color tokens
 
-Light values are in `:root`. Dark values are written twice, for a device set to dark and for Dark
-chosen in Settings, and must match **(tested)**.
+Dark values are in `:root`. Light values are written twice, for Light chosen in Settings and for a
+light device with “Match my device”, and must match **(tested)**.
 
 | Token | Class | Use |
 |---|---|---|
 | `--vk-bg` | `background` | Page |
+| `--vk-bg-2` | `background-2` | Navigation, filter bar, alternate bands |
 | `--vk-surface` | `surface` | Cards, fields, secondary buttons |
-| `--vk-surface-2` | `surface-2` | Boxes inside a card, navigation, hover |
-| `--vk-border` | `line` | Edges of fields and secondary buttons |
+| `--vk-surface-2` | `surface-2` | Boxes inside a card, hover |
+| `--vk-elevated` | `elevated` | Dialogs and notices that float above the page |
+| `--vk-border` | `line` | Quiet edges: secondary buttons, filter pills |
+| `--vk-field-edge` | `edge` | Edge of a field, 3:1 against its surroundings |
 | `--vk-text`, `--vk-text-muted` | `foreground`, `muted-foreground` | Text |
-| `--vk-accent` | `accent` | Links, focus ring, icons |
-| `--vk-accent-strong`, `--vk-accent-stronger` | `primary`, `primary-hover` | Main button |
+| `--vk-accent` | `accent` | Links, icons, small green text |
+| `--vk-accent-vivid` | `vivid` | Focus ring, meters, checkboxes |
+| `--vk-accent-strong`, `--vk-accent-stronger`, `--vk-on-accent` | `primary`, `primary-hover`, `on-primary` | Main button and its text |
 | `--vk-accent-soft` | `accent-soft` | Selected items, success |
-| `--vk-danger`, `--vk-danger-hover` | `danger`, `danger-hover` | Destructive button |
+| `--vk-danger`, `--vk-danger-hover`, `--vk-on-danger` | `danger`, `danger-hover`, `on-danger` | Destructive button and its text |
 | `--vk-danger-text`, `--vk-danger-surface` | `dangertext`, `danger-surface` | Errors |
 | `--vk-warning-text`, `--vk-warning-surface` | `warningtext`, `warning-surface` | Warnings |
-| `--vk-brand-*` | `brand`, `brand-card`, `brand-line`, `brand-foreground`, `brand-muted`, `brand-accent` | Always-dark brand surfaces, the same in both themes |
+| `--vk-brand-*` | `brand`, `brand-card`, `brand-line`, `brand-foreground`, `brand-muted`, `brand-accent`, `brand-accent-2` | Always-dark brand surfaces, the same in both themes |
 
-- **One hue per family (tested).** Greens and neutrals sit on OKLCH hue 165, amber on 70, red on 27.
+- **One hue per family (tested).** Greens and neutrals sit on OKLCH hue 158, amber on 74, red on 22.
   To add a shade, change lightness and chroma, never the hue.
+- **Contrast (tested).** Text reaches 4.5:1 on every surface it is used on, field edges and the focus ring 3:1.
+  Where a brand colour is too pale for that, it stays as a fill and small text gets a darker shade of the same hue:
+
+  | Brand colour | On white | Where it stays | Shade used for text |
+  |---|---|---|---|
+  | Accent `#168B59` | 4.31 | focus ring, meters | `#036E43`; main button `#128152` with white text |
+  | Secondary text `#66736A` | 4.30 on `#EBF0EA` | not used | `#5B6860` |
+  | Error `#BD5353` | 4.02 on `#EBF0EA` | destructive button | `#9A3135` |
+  | Warning `#AD7B36` | 3.71 | not used | `#795215` |
+  | Muted `#718076` (dark) | 4.07 on `#141F19` | field edges | `#A0AEA4` |
+
+  Buttons in dark have near-black text, because white on `#36B879` reaches only 2.53:1.
 - **Tokens only (tested).** Tailwind's own palette is switched off, so `amber-*` or `zinc-*` does nothing.
 - **Say it in words.** Colour never carries a message alone: "2 due", "Overdue by 3 days".
 - For a callout use `Alert`, with `tone` and the fitting `role`.
@@ -41,7 +57,7 @@ chosen in Settings, and must match **(tested)**.
 - Lines belong to things a person can operate: fields, secondary buttons, filter pills. No
   dividers, stripes or rules between sections; use space.
 - **Shadows are tinted** with the colour that casts them or lies under them: `shadow-accent`,
-  `shadow-danger`, `shadow-warning`, `shadow-brand`. Never neutral grey.
+  `shadow-danger`, `shadow-brand`. Never neutral grey.
 - **One gradient**, on `.brand-panel`: radial, with eased stops. No linear gradients **(tested)**.
 - A highlight reaches 12 px past its text (`.row-link` and the navigation), so the text itself
   stays on the column's edge.
@@ -71,13 +87,61 @@ chosen in Settings, and must match **(tested)**.
 - Nothing scrolls sideways at any width, whatever a person types **(tested)**. Fix the cause; never hide the overflow.
 - **Animate `transform` and `opacity` only (tested).** The browser draws them apart from page scripts, so
   they hold their frame rate (24 FPS is the floor) on a slow phone. Colours change at once. No blur.
-- Reduced motion is respected globally.
+- **Motion presets** live in `src/index.css` as tokens. Use a class, never a new number:
+
+  | Class | Time | For |
+  |---|---|---|
+  | `press`, `press-small` | 120 ms | A button or a checkbox gives slightly while held |
+  | `enter-small`, `enter-drop`, `enter-panel` | 180 ms | Notices, opened panels; `drop` and `panel` come from above, where they belong |
+  | `enter-sequence`, `enter-rows` | 180 ms, 20 ms apart | Parts of Overview and Settings; the first 8 items of the vault list, never while searching |
+  | `pop` | 180 ms, slight spring | A star that was just switched on, the tick after copying |
+  | `meter-step` | 180 ms | Strength meter |
+  | dialogs | 240 ms | Grow from 97%, from the button that opened them. Closing is immediate |
+  | `enter-page` | 260 ms | A new screen |
+  | `enter-welcome` | 520 ms, 60 ms apart | First screens only, because they are seen rarely |
+
+- Nothing moves at a constant speed, nothing loops, and everything can be used from the first frame.
+- A password is never faded, moved or kept for an animation. Showing and hiding one is immediate.
+- Movement stops when the device asks for less, or when “Reduce motion” is on in Settings.
+
+### The twenty motion rules of the product brief
+
+| Rule | In VaultKey |
+|---|---|
+| Exaggeration | Only a small spring on the star and the copy tick. A security warning never bounces, so it can't be taken for decoration |
+| Connection to the source | A dialog grows from its button, an opened panel comes from its heading, quick find from the top of the screen |
+| Staggered appearance | Parts of Overview and Settings, the first 8 vault rows, the first screens. Not search results: they change with every key |
+| Compression and expansion | Buttons and checkboxes give while held. Nothing that shows a password is ever stretched |
+| Elastic bounce | `--vk-ease-spring`, one small overshoot, on the star and the copy tick only |
+| Interaction thresholds | Deleting asks first and can be undone; erasing needs a typed word. Hover only changes colour |
+| Anticipation | The press on the button. Nothing waits for it, and unlocking never does |
+| Fitts's law | Controls are at least 44 px high; the main ones sit at the bottom on phones |
+| Acceleration and deceleration | `--vk-ease-out` everywhere; no movement at a constant speed |
+| Natural smoothness | Only `transform` and `opacity`; no layout moves, so nothing flickers or jumps |
+| Inertia and momentum | The browser's own scrolling, unchanged |
+| Secondary actions | The tick on a copy button, the star, the strength meter |
+| Arc-based movement | Not used. There are no illustrations or floating objects that travel |
+| Background effects | Still. Depth comes from surface colours |
+| Timing | The `--vk-time-*` tokens in the table above |
+| Interruptible animation | Everything works from the first frame. Escape closes a dialog while it is still opening |
+| Follow-through | A short notice after saving, copying and deleting, never before the work is done |
+| Volume and depth | Surface steps and tinted shadows, the same in both themes. No glass effect |
+| Frequency of use | A press takes 120 ms, a screen 260 ms, the welcome screens 520 ms |
+| Peak and ending | Every movement runs once and ends at rest. Nothing loops |
+
+Dragging and swiping are not used either: VaultKey has nothing to reorder, and a swipe is too easy to make by accident for an action on a password.
 
 ## Icons and images
 
 - Inline SVG marks only (no icon dependency); one outline style, 2px stroke, decorative icons `aria-hidden`, icon-only controls get an accessible name. Emoji are never structural icons — favorites use an SVG star.
 - The favicon, app icons and `public/preview.png` are drawn from `ShieldMark.tsx` and the tokens by
   `node scripts/render-brand-images.mjs`. Run it after changing either.
+
+## Voice and claims
+
+- Say what VaultKey does, then what it can't. Never “unhackable”, “military-grade”, “zero-knowledge” or a security score.
+- A finding is something wrong with a saved item. A suggestion is advice. Never mix the two.
+- “VaultKey” is the product, “KAMAZAY” the brand that makes it: “VaultKey by KAMAZAY”.
 
 ## Accessibility
 

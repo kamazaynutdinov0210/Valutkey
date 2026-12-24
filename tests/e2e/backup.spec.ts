@@ -3,7 +3,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import { createVault, MASTER, tab } from './helpers'
 
 async function addEntry(page: Page, title: string, password: string) {
-  await page.getByRole('button', { name: 'Add password' }).click()
+  await page.getByRole('button', { name: 'Add item', exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -101,4 +101,42 @@ test('merging a backup into the same vault changes nothing the second time', asy
   await expect(page.getByText('Everything was already up to date.')).toBeVisible({ timeout: 30_000 })
   await tab(page, 'Vault').click()
   await expect(page.getByRole('button', { name: /Only one/ })).toHaveCount(1)
+})
+
+test('an item changed on two devices keeps both versions', async ({ page, browser, baseURL }, testInfo) => {
+  const writeNotes = async (p: Page, text: string) => {
+    await tab(p, 'Vault').click()
+    await p.getByRole('button', { name: /Shared shop/ }).first().click()
+    await p.getByRole('button', { name: 'Edit', exact: true }).click()
+    await p.getByLabel('Notes').fill(text)
+    await p.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(p.getByText(text)).toBeVisible()
+  }
+  await createVault(page)
+  await addEntry(page, 'Shared shop', 'shared-pass-123')
+  const first = await saveBackup(page, testInfo)
+  const fresh = await browser.newContext({ baseURL })
+  const other = await fresh.newPage()
+  await other.goto('/')
+  await other.getByRole('button', { name: 'Restore from a backup' }).click()
+  await other.getByLabel('Backup file').setInputFiles(first)
+  await other.getByLabel('Master password').fill(MASTER)
+  await other.getByRole('button', { name: 'Restore my vault' }).click()
+  await expect(other.getByRole('navigation', { name: 'Main' })).toBeVisible({ timeout: 30_000 })
+
+  await writeNotes(page, 'Note from the first device')
+  await writeNotes(other, 'Note from the second device')
+  const second = await saveBackup(page, testInfo)
+  await tab(other, 'Settings').click()
+  await other.getByLabel('Merge a backup file').setInputFiles(second)
+  await expect(other.getByText('1 older version is saved as its own item', { exact: false })).toBeVisible()
+
+  await tab(other, 'Vault').click()
+  for (const [title, note] of [['Shared shop', 'Note from the second device'], ['Shared shop (other version)', 'Note from the first device']] as const) {
+    await other.getByRole('main').getByText(title, { exact: true }).first().click()
+    await expect(other.getByRole('heading', { name: title, exact: true })).toBeVisible()
+    await expect(other.getByText(note)).toBeVisible()
+    await other.getByRole('button', { name: 'Back to vault' }).click()
+  }
+  await fresh.close()
 })

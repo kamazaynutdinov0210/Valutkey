@@ -1,3 +1,5 @@
+import { getClipboardSeconds } from './prefs'
+
 export const CLIPBOARD_CLEAR_MS = 30_000
 
 export interface ClipboardLike {
@@ -6,7 +8,8 @@ export interface ClipboardLike {
 
 export interface CleanerDeps {
   clipboard: ClipboardLike
-  delayMs?: number
+  /** How long a copy stays. Read at each copy, so a changed setting counts from the next one. */
+  delayMs?: () => number
   setTimer?: (fn: () => void, ms: number) => unknown
   clearTimer?: (id: unknown) => void
   now?: () => number
@@ -29,18 +32,18 @@ function onPageReturn(retry: () => void): () => void {
   }
 }
 
-/**
- * Copies a secret and overwrites the clipboard after a delay. We never read the clipboard
- * (that triggers permission prompts), so if the person copies something else from another
- * app within the window it is overwritten too. Clearing only works while the app is open.
- */
 /** When the copied secret will be wiped, so the UI can show a real countdown. */
 export interface ClipboardState {
   expiresAt: number | null
 }
 
+/**
+ * Copies a secret and overwrites the clipboard after a delay. We never read the clipboard
+ * (that triggers permission prompts), so if the person copies something else from another
+ * app within the window it is overwritten too. Clearing only works while the app is open.
+ */
 export function createClipboardCleaner(deps: CleanerDeps) {
-  const delayMs = deps.delayMs ?? CLIPBOARD_CLEAR_MS
+  const delay = deps.delayMs ?? (() => CLIPBOARD_CLEAR_MS)
   const setTimer = deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms))
   const clearTimer = deps.clearTimer ?? ((id) => clearTimeout(id as ReturnType<typeof setTimeout>))
   const now = deps.now ?? (() => Date.now())
@@ -81,6 +84,7 @@ export function createClipboardCleaner(deps: CleanerDeps) {
       cancelRetry() // the old secret was just overwritten
       if (pending) clearTimer(timer)
       pending = true
+      const delayMs = delay()
       expiresAt = now() + delayMs
       emit()
       timer = setTimer(() => void wipe(), delayMs)
@@ -105,6 +109,6 @@ export function createClipboardCleaner(deps: CleanerDeps) {
 
 let shared: ReturnType<typeof createClipboardCleaner> | undefined
 export function secretClipboard() {
-  shared ??= createClipboardCleaner({ clipboard: navigator.clipboard })
+  shared ??= createClipboardCleaner({ clipboard: navigator.clipboard, delayMs: () => getClipboardSeconds() * 1000 })
   return shared
 }

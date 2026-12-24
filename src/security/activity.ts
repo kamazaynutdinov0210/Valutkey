@@ -1,4 +1,4 @@
-﻿export type SecurityEventType = 'vault-created'|'unlock-success'|'unlock-failed'|'vault-locked'|'password-changed'|'recovery-rotated'|'backup-created'|'backup-restored'|'device-unlock-enabled'|'device-unlock-disabled'|'vault-key-rotated'|'entry-created'|'entry-updated'|'entry-deleted'|'rotation-confirmed'|'import-completed'
+﻿export type SecurityEventType = 'vault-created'|'unlock-success'|'unlock-failed'|'vault-locked'|'password-changed'|'recovery-rotated'|'backup-created'|'backup-restored'|'device-unlock-enabled'|'device-unlock-disabled'|'vault-key-rotated'|'entry-created'|'entry-updated'|'entry-deleted'|'rotation-confirmed'|'import-completed'|'plaintext-exported'
 export interface SecurityEvent { id: string; type: SecurityEventType; at: number; detail?: string }
 export const MAX_EVENTS = 200
 

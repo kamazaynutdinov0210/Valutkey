@@ -52,6 +52,12 @@ describe('KDF policy', () => {
   const salt = 'AAAAAAAAAAAAAAAAAAAAAA' // 16 zero bytes, base64url
   const params = (memKiB: number, iterations: number): KdfParams => ({ alg: 'argon2id', salt, memKiB, iterations, parallelism: 1 })
 
+  it('refuses a missing or wrong salt from a damaged file with its own error', () => {
+    for (const bad of [undefined, null, 5, {}, [], '', 'AAAA']) {
+      expect(() => assertKdfParams({ ...params(65536, 3), salt: bad as string })).toThrow(expect.objectContaining({ code: 'invalid-header' }))
+    }
+  })
+
   it('rejects settings below the absolute limits', () => {
     expect(() => assertKdfParams(params(1024, 2))).toThrow()
     expect(() => assertKdfParams(params(65536, 1))).toThrow()

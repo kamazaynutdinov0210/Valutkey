@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { syncHint } from '../../pwa/background'
 import { recordActivity } from '../../security/activityStore'
 import { createAutoBackupRunner } from '../../sync/autoBackup'
@@ -8,16 +8,19 @@ import { notificationPermission, shouldNotify, showDueNotification, todayKey } f
 import { dueEntries } from '../../reminders/schedule'
 import { lockVault } from '../lock'
 import { describeError } from '../messages'
+import { secretClipboard } from '../clipboard'
+import { CommandPalette, type Command } from '../CommandPalette'
 import { SaveStatus } from '../components'
 import { ShieldMark } from './ShieldMark'
-import { getAutoBackupEnabled, getAutoBackupIntervalHours, getAutoBackupRun, getAutoLockMinutes, getBackgroundEnabled, getLastBackupAt, getLastNotifiedDay, getNotifyEnabled, setAutoBackupEnabled, setAutoBackupIntervalHours, setAutoBackupRun, setLastBackupAt, setLastNotifiedDay } from '../prefs'
+import { getAutoBackupEnabled, getAutoBackupIntervalHours, getAutoBackupRun, getAutoLockMinutes, getBackgroundEnabled, getLastBackupAt, getLastNotifiedDay, getNotifyEnabled, getSessionLimitHours, setAutoBackupEnabled, setAutoBackupIntervalHours, setAutoBackupRun, setLastBackupAt, setLastNotifiedDay } from '../prefs'
 import { useSessionState } from '../hooks'
 import { Generator } from '../screens/Generator'
 import { Reminders } from '../screens/Reminders'
 import { Settings } from '../screens/Settings'
-import { Vault } from '../screens/Vault'
+import { Vault, type VaultRequest } from '../screens/Vault'
 import { Dashboard } from '../screens/Dashboard'
 import { Applications } from '../screens/Applications'
+import { useGeneratorDefault } from '../useGeneratorDefault'
 import { useSync } from '../useSync'
 import { useVault } from '../useVault'
 
@@ -30,6 +33,8 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'applications', label: 'Apps' },
   { id: 'settings', label: 'Settings' },
 ]
+
+const SHORTCUT = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K'
 
 function LockIcon() {
   return (
@@ -60,13 +65,16 @@ function TabIcon({ id }: { id: Tab }) {
 
 export function Shell() {
   const [tab, setTab] = useState<Tab>('vault')
-  const [focusEntryId, setFocusEntryId] = useState<string | undefined>(undefined)
-  const [healthSignal, setHealthSignal] = useState(0)
+  const [request, setRequest] = useState<VaultRequest | null>(null)
+  const [paletteOpen, setPaletteOpen] = useState(false)
   const [minutes, setMinutes] = useState(getAutoLockMinutes)
+  const [sessionHours, setSessionHours] = useState(getSessionLimitHours)
+  const [unlockedAt] = useState(Date.now) // the Shell exists only while the vault is open
   const vault = useVault() // lives here so entries stay loaded while switching tabs
   const sessionState = useSessionState()
   const vaultKey = sessionState.status === 'unlocked' ? sessionState.vaultKey : undefined
   const vaultId = sessionState.status === 'unlocked' ? sessionState.header.vaultId : undefined
+  const [generator, setGenerator] = useGeneratorDefault(vaultKey, vaultId)
   const [background, setBackground] = useState(getBackgroundEnabled)
   const [autoBackupEnabled, setAutoBackupOn] = useState(getAutoBackupEnabled)
   const [autoBackupHours, setAutoBackupHoursTo] = useState(getAutoBackupIntervalHours)
@@ -75,6 +83,8 @@ export function Shell() {
   const sync = useSync()
   const reload = useRef(vault.reload)
   reload.current = vault.reload
+  const markAccessed = useRef(vault.markAccessed)
+  markAccessed.current = vault.markAccessed
 
   const markBackup = useCallback((): void => {
     const ts = Date.now()
@@ -142,6 +152,33 @@ export function Shell() {
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [vault.ready, sync, autoBackupEnabled, autoBackupHours, vaultKey, vaultId, markBackup])
+  const onArrived = useCallback(() => setRequest(null), [])
+  const show = useCallback((next: VaultRequest) => { setRequest(next); setTab('vault') }, [])
+  const openEntry = useCallback((id: string) => { void markAccessed.current(id); show({ kind: 'detail', id }) }, [show])
+  /** Settings is one long page, so a section is brought into view after it is drawn. */
+  const openSettings = useCallback((section: string) => {
+    setTab('settings')
+    requestAnimationFrame(() => document.getElementById(section)?.scrollIntoView())
+  }, [])
+  const commands = useMemo<Command[]>(() => [
+    { id: 'add', label: 'Add item', run: () => show({ kind: 'form' }) },
+    { id: 'health', label: 'Password health', run: () => show({ kind: 'health' }) },
+    ...TABS.map((t) => ({ id: `tab-${t.id}`, label: `Go to ${t.label}`, run: () => setTab(t.id) })),
+    { id: 'backup', label: 'Save a backup', run: () => openSettings('settings-backup') },
+    { id: 'import', label: 'Import a file', run: () => openSettings('settings-import') },
+    { id: 'lock', label: 'Lock now', run: lockVault },
+  ], [show, openSettings])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return
+      e.preventDefault() // some browsers use it for their own search box
+      // Never on top of another dialog: it may be waiting for an answer.
+      setPaletteOpen((on) => !on && !document.querySelector('dialog[open]'))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const { overdue, soon } = dueEntries(vault.entries, Date.now())
   const dueCount = overdue.length + soon.length
 
@@ -164,6 +201,20 @@ export function Shell() {
     }
   }, [vault.ready, dueCount])
 
+  // A vault in constant use still locks after the longest time allowed. Same clock, but nothing pokes it.
+  useEffect(() => {
+    if (sessionHours === 0) return
+    const limit = createIdleLock({ timeoutMs: Math.max(1, unlockedAt + sessionHours * 3_600_000 - Date.now()), onLock: lockVault })
+    const onVisible = () => limit.check()
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', limit.check)
+    return () => {
+      limit.stop()
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', limit.check)
+    }
+  }, [sessionHours, unlockedAt])
+
   // Auto-lock: after inactivity, when coming back to a long-hidden app, and when the page is closed.
   useEffect(() => {
     const idle = createIdleLock({ timeoutMs: minutes * 60_000, onLock: lockVault })
@@ -174,11 +225,13 @@ export function Shell() {
     const events = ['pointerdown', 'keydown', 'touchstart', 'scroll'] as const
     for (const name of events) window.addEventListener(name, poke, { passive: true })
     document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', idle.check)
     window.addEventListener('pagehide', lockVault)
     return () => {
       idle.stop()
       for (const name of events) window.removeEventListener(name, poke)
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', idle.check)
       window.removeEventListener('pagehide', lockVault)
     }
   }, [minutes])
@@ -188,14 +241,22 @@ export function Shell() {
       {/* One nav element: a bottom tab bar on phones, a sidebar from tablet width up. */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-20 flex bg-surface-2 pb-[env(safe-area-inset-bottom)] shadow-lg md:sticky md:top-0 md:h-svh md:w-64 md:shrink-0 md:flex-col md:p-6 md:pr-5 md:shadow-none"
+        className="fixed inset-x-0 bottom-0 z-20 flex bg-background-2 pb-[env(safe-area-inset-bottom)] shadow-lg md:sticky md:top-0 md:h-svh md:w-64 md:shrink-0 md:flex-col md:p-6 md:pr-5 md:shadow-none"
       >
         <p className="mb-7 hidden items-center gap-3 text-lg font-bold tracking-tight md:flex">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-white shadow-accent">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-card text-brand-accent">
             <ShieldMark size={18} />
           </span>
           VaultKey
         </p>
+        <button
+          type="button"
+          onClick={() => setPaletteOpen(true)}
+          className="mb-4 hidden min-h-11 items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-muted-foreground hover:border-accent hover:text-foreground md:flex"
+        >
+          <span>Quick find</span>
+          <kbd className="font-sans text-xs">{SHORTCUT}</kbd>
+        </button>
         {/* The highlight on a row reaches 12px past its icon and label, which stay in line with the logo.
             The list is wider than that again, so scrolling never clips the highlight or the focus ring. */}
         <div className="-mx-4 hidden flex-1 flex-col gap-1 overflow-y-auto px-4 py-1 md:flex">
@@ -215,7 +276,7 @@ export function Shell() {
               <span className="flex-1">{t.label}</span>
               {t.id === 'reminders' && dueCount > 0 && (
                 <>
-                  <span aria-hidden="true" className="rounded-full bg-danger px-2 py-0.5 text-xs font-bold text-white">
+                  <span aria-hidden="true" className="rounded-full bg-danger px-2 py-0.5 text-xs font-bold text-on-danger">
                     {dueCount} due
                   </span>
                   <span className="sr-only">, {dueCount} due</span>
@@ -248,7 +309,7 @@ export function Shell() {
               <TabIcon id={t.id} />
               <span className="text-[11px] leading-tight tracking-tight min-[360px]:text-xs min-[360px]:tracking-normal">{t.label}</span>
               {t.id === 'reminders' && dueCount > 0 && (
-                <span aria-hidden="true" className="absolute top-1 rounded-full bg-danger px-1.5 text-[11px] font-bold leading-4 text-white">
+                <span aria-hidden="true" className="absolute top-1 rounded-full bg-danger px-1.5 text-[11px] font-bold leading-4 text-on-danger">
                   {dueCount} due
                 </span>
               )}
@@ -259,19 +320,24 @@ export function Shell() {
       {/* Mobile top bar: brand + Lock live here so the bottom bar only carries destinations. */}
       <header className="on-brand sticky top-0 z-10 flex items-center justify-between gap-3 bg-brand px-4 py-2 shadow-card md:hidden">
         <p className="flex min-w-0 items-center gap-2.5 text-base font-bold tracking-tight text-brand-foreground">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary text-white">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-card text-brand-accent">
             <ShieldMark size={16} />
           </span>
           VaultKey
         </p>
-        <button
-          type="button"
-          onClick={lockVault}
-          className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-primary px-3.5 text-sm font-semibold text-white shadow-brand hover:bg-primary-hover"
-        >
-          <LockIcon />
-          <span>Lock</span>
-        </button>
+        <div className="flex shrink-0 gap-2">
+          <button type="button" aria-label="Quick find" onClick={() => setPaletteOpen(true)} className="grid h-11 w-11 place-items-center rounded-xl text-brand-foreground hover:bg-brand-card">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" focusable={false}><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
+          </button>
+          <button
+            type="button"
+            onClick={lockVault}
+            className="flex min-h-11 items-center gap-2 rounded-xl bg-brand-accent px-3.5 text-sm font-semibold text-brand shadow-brand hover:bg-brand-accent-2"
+          >
+            <LockIcon />
+            <span>Lock</span>
+          </button>
+        </div>
       </header>
       <main id="main-content" className="min-w-0 flex-1 px-4 pb-40 pt-3 sm:px-6 md:px-10 md:pb-24">
         {/* Keeps its line free, so "All changes saved." never pushes the page down. */}
@@ -281,20 +347,31 @@ export function Shell() {
         {tab === 'dashboard' && (
           <Dashboard
             vault={vault}
-            dueCount={dueCount}
+            vaultKey={vaultKey}
+            vaultId={vaultId}
+            lockMinutes={minutes}
+            onAdd={() => show({ kind: 'form' })}
             onOpenVault={() => setTab('vault')}
-            onHealth={() => { setHealthSignal((n) => n + 1); setTab('vault') }}
-            onOpenEntry={(id) => { setFocusEntryId(id); setTab('vault') }}
+            onHealth={() => show({ kind: 'health' })}
+            onOpenEntry={openEntry}
             onReview={() => setTab('reminders')}
-            onBackup={() => setTab('settings')}
+            onBackup={() => openSettings('settings-backup')}
           />
         )}
-        {tab === 'vault' && <Vault vault={vault} dueCount={dueCount} onReview={() => setTab('reminders')} focusEntryId={focusEntryId} healthSignal={healthSignal} />}
+        {tab === 'vault' && <Vault vault={vault} dueCount={dueCount} onReview={() => setTab('reminders')} request={request} onArrived={onArrived} onImport={() => openSettings('settings-import')} newGenerator={generator} />}
         {tab === 'applications' && <Applications vault={vault} />}
-        {tab === 'generator' && <Generator />}
+        {tab === 'generator' && <Generator initial={generator} />}
         {tab === 'reminders' && <Reminders vault={vault} />}
-        {tab === 'settings' && <Settings vault={vault} vaultKey={vaultKey} vaultId={vaultId} minutes={minutes} onMinutesChange={setMinutes} background={background} onBackgroundChange={setBackground} sync={sync} onSynced={vault.reload} autoBackupEnabled={autoBackupEnabled} autoBackupHours={autoBackupHours} onAutoBackupChange={(on) => { setAutoBackupEnabled(on); setAutoBackupOn(on) }} onAutoBackupHoursChange={(hours) => { setAutoBackupIntervalHours(hours); setAutoBackupHoursTo(hours) }} lastBackupAt={lastBackupAt} autoBackupRun={autoBackupRun} onBackupRecorded={markBackup} />}
+        {tab === 'settings' && <Settings vault={vault} vaultKey={vaultKey} vaultId={vaultId} minutes={minutes} onMinutesChange={setMinutes} sessionHours={sessionHours} onSessionHoursChange={setSessionHours} generator={generator} onGeneratorChange={setGenerator} background={background} onBackgroundChange={setBackground} sync={sync} onSynced={vault.reload} autoBackupEnabled={autoBackupEnabled} autoBackupHours={autoBackupHours} onAutoBackupChange={(on) => { setAutoBackupEnabled(on); setAutoBackupOn(on) }} onAutoBackupHoursChange={(hours) => { setAutoBackupIntervalHours(hours); setAutoBackupHoursTo(hours) }} lastBackupAt={lastBackupAt} autoBackupRun={autoBackupRun} onBackupRecorded={markBackup} />}
       </main>
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        entries={vault.entries}
+        commands={commands}
+        onOpenEntry={openEntry}
+        onCopyPassword={(entry) => void secretClipboard().copy(entry.password).catch(() => openEntry(entry.id))}
+      />
     </div>
   )
 }

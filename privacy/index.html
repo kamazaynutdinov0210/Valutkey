@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0b100e" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content="What VaultKey stores, where it stores it, and what it never collects." />
+    <meta property="og:site_name" content="VaultKey" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Privacy: VaultKey" />
+    <meta property="og:description" content="What VaultKey stores, where it stores it, and what it never collects." />
+    <meta property="og:image" content="/preview.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="VaultKey, a green shield, and the words: Your vault, on this device." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Privacy: VaultKey" />
+    <meta name="twitter:description" content="What VaultKey stores, where it stores it, and what it never collects." />
+    <meta name="twitter:image" content="/preview.png" />
+    <meta name="twitter:image:alt" content="VaultKey, a green shield, and the words: Your vault, on this device." />
+    <title>Privacy: VaultKey</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script type="module" src="/src/site/site.ts"></script>
+  </head>
+  <body>
+    <a href="#main" class="skip-link">Skip to the content</a>
+    <header class="on-brand bg-brand text-brand-foreground">
+      <div class="site-width flex flex-wrap items-center justify-between gap-3 py-4">
+        <a href="/about/" class="flex min-h-11 items-center gap-3 rounded-lg text-lg font-bold tracking-tight">
+          <span class="grid h-10 w-10 place-items-center rounded-xl bg-brand-card text-brand-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" /><path d="M9 12l2 2 4-4" /></svg></span>
+          <span>VaultKey<span class="block text-xs font-medium text-brand-muted">by KAMAZAY</span></span>
+        </a>
+        <nav aria-label="Page" class="flex items-center gap-6 text-sm font-semibold">
+          <a href="/about/#protection" class="site-nav">How it protects you</a>
+          <a href="/about/#limits" class="site-nav">What it can’t do</a>
+          <a href="/about/#questions" class="site-nav">Questions</a>
+          <a href="/" class="press inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl bg-brand-accent px-5 font-semibold text-brand shadow-brand hover:bg-brand-accent-2">Open VaultKey</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="site-width py-14 md:py-20">
+      <article class="site-article">
+        <h1 class="site-heading">Privacy</h1>
+        <p>VaultKey has no accounts, no analytics and no server that stores your data. This page describes version %VERSION%.</p>
+        <h2>What stays on your device</h2>
+        <p>Your items, their history, your reminders and your activity list are encrypted and kept in this browser’s storage. Your master password and recovery key are never stored.</p>
+        <p>A few settings are kept unencrypted, such as the theme, the lock time and the date of your last backup. If you turn on reminders for when the app is closed, the date of the next one is too. None of these contain anything from your items.</p>
+        <h2>What leaves your device</h2>
+        <p>Nothing from your vault, unless you choose it: a backup file you save, a sync file you put in a cloud folder, or a CSV file you export. Backups and sync files are encrypted. A CSV file is not, and VaultKey asks for your master password before making one.</p>
+        <p>When you copy a password, it goes to your device’s clipboard, where other apps may read it.</p>
+        <h2>What the website sees</h2>
+        <p>Your browser asks our web host for the app’s files. Like any website, the host can see your IP address, your browser type and the time. It never receives your vault, master password or recovery key. VaultKey sets no cookies and loads nothing from other companies.</p>
+        <h2>Deleting your data</h2>
+        <p>Choose “Erase all data” in Settings. That clears this browser only. Backups, exported files and copies on other devices are yours to delete. We have no copy.</p>
+        <h2>Questions and changes</h2>
+        <p>Ask on <a class="site-text-link" href="https://github.com/kamazaynutdinov0210/Valutkey/issues">GitHub</a>. Issues are public, so leave out anything private. If data handling changes, the <a class="site-text-link" href="https://github.com/kamazaynutdinov0210/Valutkey/blob/main/CHANGELOG.md">changelog</a> will say so.</p>
+      </article>
+    </main>
+    <footer class="on-brand bg-brand text-brand-foreground">
+      <div class="site-width flex flex-wrap items-start justify-between gap-8 py-10 text-sm">
+        <p class="max-w-sm text-brand-muted">VaultKey %VERSION%, a beta by KAMAZAY. Free and open source under the MIT licence. It has not been independently audited.</p>
+        <nav aria-label="More" class="flex flex-wrap gap-x-6 font-semibold">
+          <a class="site-link" href="/privacy/">Privacy</a>
+          <a class="site-link" href="/terms/">Terms</a>
+          <a class="site-link" href="https://github.com/kamazaynutdinov0210/Valutkey/blob/main/CHANGELOG.md">Changelog</a>
+          <a class="site-link" href="https://github.com/kamazaynutdinov0210/Valutkey">Source code</a>
+          <a class="site-link" href="https://github.com/kamazaynutdinov0210/Valutkey/issues">Support</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

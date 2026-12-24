@@ -31,7 +31,7 @@ describe('dashboard', () => {
 
     expect(data.total).toBe(1)
     expect(data.recentlyUpdated.map((entry) => entry.id)).toEqual(['active'])
-    expect(data.recommendations.length).toBeGreaterThan(0)
+    expect(data.types).toEqual(new Map([['login', 1]]))
   })
 
   it('R3 inverted: overdueCount ignores disabled and snoozed reminders', () => {
@@ -46,18 +46,30 @@ describe('dashboard', () => {
     expect(data.upcoming.map((u) => u.entry.id)).toEqual(['a'])
   })
 
+  it('separates security findings from suggestions', () => {
+    const data = buildDashboard([e({ id: 'a', password: '' }), e({ id: 'b', username: '' })], Date.now(), Date.now())
+    expect(data.findings).toEqual(['1 item has no password saved.'])
+    expect(data.suggestions).toEqual(['1 login has no username.'])
+  })
+
+  it('lists recently used items by last use, and leaves out items never opened', () => {
+    const data = buildDashboard([e({ id: 'never' }), e({ id: 'old', lastAccessedAt: 1 }), e({ id: 'new', lastAccessedAt: 2 })])
+    expect(data.recentlyUsed.map((x) => x.id)).toEqual(['new', 'old'])
+  })
+
   it('flags a backup older than 30 days, but not a recent one', () => {
     const now = Date.now()
     const stale = buildDashboard([], now, now - 31 * 86_400_000)
     expect(stale.backupStale).toBe(true)
-    expect(stale.recommendations).toContain('Your last backup was over 30 days ago. Save a fresh one.')
+    expect(stale.suggestions).toContain('Your last backup was over 30 days ago. Save a fresh one.')
 
     const recent = buildDashboard([], now, now - 2 * 86_400_000)
     expect(recent.backupStale).toBe(false)
-    expect(recent.recommendations.join(' ')).not.toContain('over 30 days')
+    expect(recent.suggestions.join(' ')).not.toContain('over 30 days')
 
     const never = buildDashboard([], now, null)
     expect(never.backupStale).toBe(false)
-    expect(never.recommendations).toContain('You haven’t saved a backup from this device yet.')
+    expect(never.suggestions).toEqual([]) // nothing to back up yet
+    expect(buildDashboard([e({})], now, null).suggestions).toContain('You haven’t saved a backup from this device yet.')
   })
 })

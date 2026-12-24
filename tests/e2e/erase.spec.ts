@@ -4,7 +4,7 @@ import { MASTER, createVault, lockNow, tab } from './helpers'
 const ERASE_BUTTON = 'Erase everything'
 
 async function addEntry(page: Page, title = 'Erase test entry'): Promise<void> {
-  await page.getByRole('button', { name: 'Add password' }).click()
+  await page.getByRole('button', { name: 'Add item', exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Password', { exact: true }).fill('a-typed-password-1')
   await page.getByRole('button', { name: 'Save', exact: true }).click()

@@ -42,7 +42,7 @@ export function Setup() {
           <p>Don’t store anything you can’t afford to lose yet. If you lose both your master password and your recovery key, this vault cannot be recovered.</p>
           {isTemporaryAddress && <p>This address may change. Use fake data only, and keep an up-to-date backup of anything you would miss.</p>}
         </Alert>
-        <details className="rounded-2xl bg-surface-2 px-4 py-1">
+        <details className="enter-panel rounded-2xl bg-surface-2 px-4 py-1">
           <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">How VaultKey works</summary>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
             <li><strong className="text-foreground">Master password:</strong> the one password you remember. A few random words is best, and never reuse it.</li>

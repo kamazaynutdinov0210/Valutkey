@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test'
-import { createVault, tab } from './helpers'
+import { createVault, tab, unlock } from './helpers'
 
 test('a reminder becomes overdue, and confirming a new password resets it', async ({ page }) => {
   await page.clock.install()
   await createVault(page)
 
   // a password with a reminder every 2 weeks
-  await page.getByRole('button', { name: 'Add password' }).click()
+  await page.getByRole('button', { name: 'Add item', exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill('Example bank')
   await page.getByLabel('Password', { exact: true }).fill('old-password-123')
   await page.getByLabel('Remind me to change this password').check()
@@ -19,8 +19,8 @@ test('a reminder becomes overdue, and confirming a new password resets it', asyn
 
   // 16 days later it is overdue: the banner and the badge both say so
   await page.clock.setSystemTime(new Date(Date.now() + 16 * 24 * 60 * 60 * 1000))
-  await tab(page, 'Generator').click()
-  await tab(page, 'Vault').click()
+  await page.keyboard.press('Shift')
+  await unlock(page) // nobody used it for 16 days, so it is locked
   await expect(page.getByText('1 password is due for a change.')).toBeVisible()
   await expect(tab(page, 'Reminders')).toContainText('1')
   await page.getByRole('button', { name: 'Review' }).click()
@@ -47,7 +47,7 @@ test('a reminder becomes overdue, and confirming a new password resets it', asyn
 
 test('turning the reminder off removes it', async ({ page }) => {
   await createVault(page)
-  await page.getByRole('button', { name: 'Add password' }).click()
+  await page.getByRole('button', { name: 'Add item', exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill('Gym')
   await page.getByLabel('Remind me to change this password').check()
   await page.getByRole('button', { name: 'Save', exact: true }).click()

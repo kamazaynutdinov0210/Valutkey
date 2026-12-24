@@ -48,7 +48,7 @@
 | C3 | Destructive actions need an explicit confirmation | **Pass** | Delete item (dialog + undo), replace vault (warning + checkbox + danger button), import (preview + explicit “Import selected”) |
 | C4 | Losing the recovery key is explained before it is too late | **Pass** | Recovery panel warning, Setup explainer, Help, user guide, README, `SECURITY.md` |
 | C5 | No plaintext export exists | **Pass (nothing to warn about)** | Backups/sync are encrypted `.vaultkey`; CSV is import-only; README states this |
-| C6 | Clipboard exposure is visible and time-limited | **Pass** | 30-second clear, live countdown, cleared on lock; `clipboard.test.ts` |
+| C6 | Clipboard exposure is visible and time-limited | **Pass** | Clear after a chosen time (30 s by default), live countdown, cleared on lock; `clipboard.test.ts` |
 | C7 | Locking is reachable and automatic | **Pass** | Lock in navigation, “Lock now” in Settings, 5-minute default, check on return, `pagehide`; `vault-flow.spec.ts`, `idleLock.test.ts` |
 | C8 | Save and load failures are shown honestly | **Pass** | `SaveStatus`, vault error screen, import/backup error text; no silent success |
 | C9 | Accessibility holds after the changes | **Pass** | axe green on every screen, both widths, light and dark; 44 px targets; focus/dialog tests |
@@ -106,7 +106,7 @@ implemented:
 
 - The address is temporary; people who ignore the notices can lose local data if
   they clear the old address without a backup.
-- A copied password can be read by another app before the 30-second clear.
+- A copied password can be read by another app before it is cleared.
 - Browser memory cannot be reliably wiped; the app drops references and wipes
   what it can.
 - A device that has never seen a newer sync file may not detect an older but

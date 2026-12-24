@@ -38,3 +38,11 @@ export async function unlock(page: Page, password = MASTER) {
   await page.getByRole('button', { name: 'Unlock' }).click()
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible({ timeout: 30_000 })
 }
+
+/** Waits until movements have finished: until then text has less contrast and boxes are a little smaller than they
+ *  end up. A movement that never ends (a loading placeholder) is not waited for. */
+export async function settle(page: Page) {
+  await page.evaluate(() =>
+    Promise.allSettled(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)),
+  )
+}

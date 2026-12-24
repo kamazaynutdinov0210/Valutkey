@@ -56,18 +56,21 @@ Full type definitions land with M1/M3 in `src/vault/`.
 - `vault/session.ts` the only holder of the unlocked Vault Key. States: loading, no-vault, locked, unlocked. `lock()` drops the key.
   A new vault lives in memory until the recovery key is confirmed, then the header is saved.
 - `vault/storage.ts` IndexedDB `meta` store holds only the vault header (salts, wrapped keys, verifier).
-- `vault/idleLock.ts` inactivity timer plus a clock check for frozen background pages.
-- `ui/clipboard.ts` copy with a 30 s overwrite; cleared on lock.
-- `ui/prefs.ts` non-secret preferences in localStorage (auto-lock minutes, theme).
+- `vault/idleLock.ts` locks by the wall clock. It checks whether time is up before it counts new activity, so a computer that slept wakes to a locked vault. `Shell.tsx` adds a longest session time.
+- `ui/clipboard.ts` copy, then overwrite after the chosen time (30 s by default); cleared on lock. Best effort: a browser may refuse.
+- `ui/prefs.ts` non-secret preferences in localStorage. A saved number that was never offered is ignored.
 - `ui/App.tsx` picks the screen from the session state. `ui/shell/Shell.tsx` is one `<nav>`: bottom bar on phones, sidebar from 768 px.
-- Dark mode follows the device with no JavaScript; choosing Light or Dark sets `data-theme` on `<html>`.
+- The styles are dark on their own. `data-theme` on `<html>` is `light`, or `system` to follow the device.
 
 ## M3b vault entries (`src/vault/`, `src/ui/vault/`)
+- `totp.ts` one-time codes (RFC 6238 and 4226) with the browser's own HMAC. The secret is the extra field named in `itemFields.ts`, so the record format is unchanged. It returns null for anything it cannot read, never a guess.
 - `entry.ts` the `Entry` type, input checks and limits, safe web links (http/https only), and `parseEntry`, which validates every
   decrypted record because decryption proves who wrote it, not that its shape is sane.
 - `entries.ts` create / update / remove over encrypted records. Editing a password pushes the old one onto history (max 20).
   Deleting writes an empty tombstone, so no secret remains in storage and deletes can sync later.
-- `search.ts` case-insensitive, every word must match, searches title / username / website / notes / tags, never passwords.
+- `search.ts` case-insensitive, every word must match, searches names, addresses, notes, tags, the item type and visible extra fields, never passwords or hidden fields.
+- `itemFields.ts` which fields each item type offers. `type` and `fields` are optional keys inside the encrypted record, so the
+  record format is still version 1. `parseEntry` keeps keys it does not know, so an edit never removes data from a newer version.
 - `storage.ts` IndexedDB version 2 adds a `records` store (ciphertext only). Existing version 1 databases upgrade in place.
 - `ui/useVault.ts` keeps decrypted entries in the Shell, so they are dropped on lock. A damaged record is counted and skipped.
 - The hash tool lives in the Generator screen. The current shell has six navigation destinations, listed in "Current navigation" below.
@@ -96,7 +99,7 @@ Full type definitions land with M1/M3 in `src/vault/`.
 - **Manifest** (encrypted with the Vault Key): revision number, writing device, record count, a fingerprint of every (record id, IV) pair, a fingerprint of the header, and when the master password last changed.
   A cloud service cannot forge it. It can still serve an *older authentic* file, which is why each device remembers the highest revision it has seen and warns when a file is older.
 - **Integrity**: removing, adding or swapping a record, or editing the header, fails the manifest check and the file is refused untouched. A record that cannot be decrypted is counted and kept, so writing the file back never destroys it.
-- **Merge** is per entry, newest edit wins, deletes are kept as tombstones. If both devices changed an entry since the last sync, the newest wins and the other password is kept in history; the person is told how many conflicts there were.
+- **Merge** is per entry, newest edit wins, deletes are kept as tombstones. If both devices changed an entry since the last sync, the newest wins and the other password is kept in history. If the older version had a different title, user name, email, website, note or extra field, it is also saved as its own item, “… (other version)”. Its id is made from the older version, so every device makes the same one and merging again adds nothing. Whether both changed is judged from `sharedAt` in the sync state: the newest file taken in, or the first backup saved. The person is told how many conflicts and copies there were.
 - **Sync** (`service.ts`): read the file, merge, write the result back. A file that is not VaultKey's, or belongs to another vault, is left alone. The revision is only recorded after a write succeeds.
 - **Folder sync** uses the File System Access API (Chromium on computers). The chosen file's handle is stored on this device. Elsewhere, backup files can be put into a cloud folder by hand.
 - **Scheduled backups** (`autoBackup.ts`) check every minute while the app is unlocked and, when the 6/12/24/72-hour interval has elapsed, run the same `syncWith` on that chosen file: **merge with what is on disk + write the combined encrypted result** (not just a snapshot copy). No new location, prompt, or network call is introduced; browsers do not guarantee execution after the app closes.
@@ -124,10 +127,18 @@ Each mobile destination has an inline, decorative SVG icon (`aria-hidden`, `focu
 
 ## Health and Dashboard data flow
 
-- `src/vault/health.ts` computes a local heuristic score, reuse groups, weak/old/insecure entries and suggestions. Deleted and archived entries are excluded.
+- `src/vault/health.ts` separates findings (weak, reused, missing password) from advice (old, no username, expiring card, `http:` address). There is no overall score, because no single number can be justified. Deleted and archived entries are excluded.
 - `src/ui/useHealthReport.ts` caches strength ratings in memory under a non-secret key of `entry.id : (lastPasswordChangeAt ?? updatedAt)`. Unchanged entries are not re-rated; editing a password creates a new key. Ratings are produced in small batches, and both the Password Health and Overview screens consume the same hook. The hook returns a `pending` count used for the "Calculating…" status.
 - `src/vault/dashboard.ts` accepts an already-computed health report and reuses it instead of recalculating strength data. `buildDashboard` also excludes deleted/archived records.
 - No plaintext password is ever part of a cache key, a log message, or an error.
+
+## Quick find
+
+`src/ui/CommandPalette.tsx` opens with Ctrl K or ⌘K, but never over another dialog. It uses `searchEntries`, so it can't match a secret, and shows titles and usernames only. It is built on the native `<dialog>`: libraries such as cmdk and Radix add inline styles, which the security policy blocks.
+
+## Public pages
+
+`about/`, `privacy/` and `terms/` are separate static pages built by Vite with `src/site/`. They share the tokens and the generator, follow the same security headers, never open the vault's storage, and are left out of the offline cache. The app itself stays at `/`, because a vault belongs to its exact address and existing installs start there.
 
 ## Storage and bulk import
 

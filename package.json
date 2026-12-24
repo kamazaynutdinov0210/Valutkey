@@ -1,7 +1,7 @@
 {
   "name": "vaultkey",
   "private": true,
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"
@@ -11,6 +11,7 @@
     "build": "npm run typecheck && vite build",
     "build:e2e": "npm run typecheck && vite build --mode e2e",
     "preview": "node scripts/preview.mjs",
+    "checksums": "node scripts/checksums.mjs",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.sw.json && tsc -p tsconfig.node.json",
     "lint": "eslint .",
     "lint:actions": "node scripts/check-action-pins.mjs",

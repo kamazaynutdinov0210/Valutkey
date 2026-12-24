@@ -41,7 +41,7 @@ export function EraseScreen({ state }: { state: Extract<EraseUiState, { status: 
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => void retryErase()}>Try again</Button>
             </div>
-            <details className="rounded-2xl bg-surface-2 px-4 pb-3 pt-1 text-sm">
+            <details className="enter-panel rounded-2xl bg-surface-2 px-4 pb-3 pt-1 text-sm">
               <summary className="min-h-11 cursor-pointer py-3 font-semibold">Clear this site’s data manually</summary>
               <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
                 <li>Open your browser’s settings for this site (usually the icon next to the address).</li>

@@ -54,7 +54,7 @@ function Panel({ title, open, onToggle, children }: { title: string; open: boole
         {title}
         <span aria-hidden="true" className="text-xl text-accent">{open ? '−' : '+'}</span>
       </button>
-      {open && <div className="flex flex-col gap-3 px-5 pb-5 pt-2">{children}</div>}
+      {open && <div className="enter-drop flex flex-col gap-3 px-5 pb-5 pt-2">{children}</div>}
     </div>
   )
 }

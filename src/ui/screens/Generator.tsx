@@ -1,16 +1,13 @@
 import { useState } from 'react'
-import { defaultSettings, generate, rateGenerated, type GeneratorSettings } from '../../generator'
-import { Button, Card, Field, Screen, StrengthMeter, Toggle } from '../components'
+import { generate, rateGenerated, type GeneratorSettings } from '../../generator'
+import { Button, Card, CopyButton, Field, Screen, StrengthMeter, Toggle } from '../components'
 import { secretClipboard } from '../clipboard'
 import { GeneratorOptions, ModeSwitch } from '../GeneratorOptions'
 import { useStrength } from '../hooks'
 import { HashTool } from './HashTool'
 
-export function Generator() {
-  const [state, setState] = useState(() => {
-    const settings = defaultSettings('password')
-    return { settings, secret: generate(settings).value }
-  })
+export function Generator({ initial }: { initial: GeneratorSettings }) {
+  const [state, setState] = useState(() => ({ settings: initial, secret: generate(initial).value }))
   const [note, setNote] = useState('')
   const [history, setHistory] = useState<string[]>([])
   const [showHistory, setShowHistory] = useState<Record<number, boolean>>({})
@@ -21,9 +18,9 @@ export function Generator() {
     setState({ settings: next, secret: generate(next).value })
     setNote('')
   }
-  const copy = async () => {
-    try { await secretClipboard().copy(secret) }
-    catch { setNote('Couldn’t copy. Select the text and copy it yourself.') }
+  const copy = async (value: string) => {
+    try { await secretClipboard().copy(value); return true }
+    catch { setNote('Couldn’t copy. Select the text and copy it yourself.'); return false }
   }
 
   return (
@@ -34,7 +31,7 @@ export function Generator() {
         <StrengthMeter strength={rateGenerated(settings)} />
         <div className="flex flex-wrap gap-2">
           <Button className="flex-1" onClick={() => apply(settings)}>Generate</Button>
-          <Button variant="secondary" className="flex-1" onClick={() => void copy()}>Copy</Button>
+          <CopyButton variant="secondary" className="flex-1" onCopy={() => copy(secret)} />
         </div>
         <p role="status" aria-live="polite" className="min-h-6 text-sm">{note}</p>
       </Card>
@@ -47,7 +44,7 @@ export function Generator() {
               <li key={`${value}-${i}`} className="flex flex-wrap items-center gap-2 rounded-2xl bg-surface-2 p-4">
                 <span className="min-w-0 flex-1 break-all font-mono">{showHistory[i] ? value : '••••••••••'}</span>
                 <Button variant="secondary" onClick={() => setShowHistory((s) => ({ ...s, [i]: !s[i] }))}>{showHistory[i] ? 'Hide' : 'Reveal'}</Button>
-                <Button variant="secondary" aria-label="Copy saved password" onClick={() => void secretClipboard().copy(value).catch(() => setNote('Couldn’t copy. Select the text and copy it yourself.'))}>Copy</Button>
+                <CopyButton variant="secondary" aria-label="Copy saved password" onCopy={() => copy(value)} />
               </li>
             ))}
           </ul>

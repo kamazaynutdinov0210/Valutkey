@@ -55,7 +55,7 @@ function PasswordOptions({ settings, onChange }: Props<PasswordSettings>) {
           max={128}
           value={settings.length}
           onChange={(e) => onChange({ ...settings, length: Number(e.target.value) })}
-          className="h-11 w-full accent-accent"
+          className="h-11 w-full accent-vivid"
         />
       </label>
       {kinds.map((k) => (
@@ -87,7 +87,7 @@ function PassphraseOptions({ settings, onChange }: Props<PassphraseSettings>) {
           max={12}
           value={settings.words}
           onChange={(e) => onChange({ ...settings, words: Number(e.target.value) })}
-          className="h-11 w-full accent-accent"
+          className="h-11 w-full accent-vivid"
         />
       </label>
       <label className="flex flex-col gap-1 pb-2">

@@ -21,7 +21,8 @@ describes what it does with your information in plain language.
 | Vault header (salt, Argon2id settings, wrapped keys) | This browser's IndexedDB | Keys are wrapped; the header itself is not secret |
 | Device-unlock secret (passkey-derived) | This browser's IndexedDB | Yes, tied to this vault and device |
 | Backup and sync files you choose | The file or cloud folder you pick | Yes, `.vaultkey` files are encrypted |
-| Preferences (theme, auto-lock time, last-backup time) | This browser's local storage | No; contains no vault content |
+| A CSV file you export | Your downloads | **No.** VaultKey says so and asks for your master password first |
+| Preferences (theme, locking and clipboard times, password style, last-backup time) | This browser's local storage | No; contains no vault content |
 | Activity log (events such as "backup created") | This browser's storage | Encrypted when the vault is unlocked; events recorded while locked are held as pending metadata until the next unlock |
 
 The app never writes your master password, recovery key or decrypted entries to
@@ -63,5 +64,5 @@ public issue.
 
 ## Changes
 
-This note describes the app as shipped in `1.0.0-beta.1`. If data handling
+This note describes the app as of `1.0.0-beta.3`. The same text in short form is on the site at `/privacy/`. If data handling
 changes, the change is recorded in [CHANGELOG.md](CHANGELOG.md).

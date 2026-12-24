@@ -38,7 +38,7 @@ export function createVaultService(deps: VaultServiceDeps) {
   }
   const live = (id: string): Entry => {
     const entry = cache.get(id)
-    if (!entry || entry.deletedAt !== undefined) throw new EntryError('That password no longer exists.')
+    if (!entry || entry.deletedAt !== undefined) throw new EntryError('That item no longer exists.')
     return entry
   }
 
@@ -174,7 +174,7 @@ export function createVaultService(deps: VaultServiceDeps) {
       if (cache.size + entries.length > MAX_VAULT_RECORDS) throw new EntryError('Too many passwords to sync; remove some first.')
       // Validate and seal everything before touching storage. A failure leaves no partial import.
       for (const e of entries) {
-        if (!e.title) throw new EntryError('Give this password a title.')
+        if (!e.title) throw new EntryError('Give this item a title.')
       }
       const records = await Promise.all(entries.map((e) => sealRecord(deps.vaultKey, deps.vaultId, e.id, e)))
       if (deps.persistManyGuarded) await deps.persistManyGuarded(deps.vaultId, records)

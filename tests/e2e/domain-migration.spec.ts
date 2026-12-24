@@ -5,7 +5,7 @@ const SECOND_ORIGIN = 'http://127.0.0.1:4173'
 const NEW_MASTER = 'granite lantern pepper walnut orbit kettle meadow'
 
 async function addEntry(page: Page, title: string, password: string) {
-  await page.getByRole('button', { name: 'Add password' }).click()
+  await page.getByRole('button', { name: 'Add item', exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Save', exact: true }).click()

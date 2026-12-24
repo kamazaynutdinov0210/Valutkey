@@ -16,7 +16,7 @@
 > Real-device verification for passkeys/biometrics, cloud-folder providers (Dropbox/OneDrive/iCloud/Google Drive), iOS PWA behavior, and offline/background timing is still required.
 
 ## Performance notes
-- Vault entries decrypt on unlock into in-memory session state and are dropped on lock (zero-knowledge/offline design). Search/filter/sort run over decrypted in-memory entries only.
+- Vault entries decrypt on unlock into in-memory session state and are dropped on lock. Nothing is sent to a server. Search/filter/sort run over decrypted in-memory entries only.
 - M17: vault list derivations (`tags`, `categories`, filtered/sorted results) are memoized to reduce unnecessary recomputation during UI updates.
 - Entry list renders filtered items in batches of 200 with a “Show next 200” control, so very large vaults do not mount every row at once. Every item remains reachable by keyboard; full windowed virtualization is not used.
 - Password strength (zxcvbn) and Argon2id are compute-intensive by design; KDF runs in a worker and UI shows busy states. Typed-password strength is scored on the first 100 characters only: a 1024-character password takes about 10 seconds to score in full locally. For longer passwords the meter states that the rating is a lower bound and the true strength may be higher.
@@ -24,7 +24,7 @@
 
 ## Reliability / storage
 - IndexedDB persistence is best-effort unless the browser grants durable storage (Settings → “Protect my data” / install). Browsers may evict data under pressure (Safari ITP notable). Regular encrypted backups are required.
-- Sync is merge-based with integrity-checked manifests; conflicts keep newest and preserve older password in history. One-device-at-a-time sync recommended; let cloud uploads finish before syncing another device. Scheduled backups reuse the chosen sync file and only run while the app is open and unlocked.
+- Sync is merge-based with integrity-checked manifests; in a conflict the newest version stays, the older password goes to its history, and any other content only the older version had is saved as its own item, “(other version)”. One-device-at-a-time sync recommended; let cloud uploads finish before syncing another device. Scheduled backups reuse the chosen sync file and only run while the app is open and unlocked.
 
 ## Build toolchain (M18)
 - Node.js **22.12+** is required by Vite 7 / Vitest 4 / vite-plugin-pwa 1.3 (verified on Node 26).

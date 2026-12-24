@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { secretClipboard } from './clipboard'
 
 /**
- * Shows how long a copied secret stays on the clipboard, so the 30-second wipe is visible
+ * Shows how long a copied secret stays on the clipboard, so the wipe is visible
  * rather than a promise in small print. Lives in the App so it works on every screen.
  */
 export function ClipboardToast() {
@@ -11,7 +11,7 @@ export function ClipboardToast() {
 
   useEffect(() => {
     const clipboard = secretClipboard()
-    // Take a fresh "now" with every change, so a new copy starts at 30s instead of
+    // Take a fresh "now" with every change, so a new copy starts at the full time instead of
     // counting from a stale time until the next tick.
     setNow(Date.now())
     setExpiresAt(clipboard.expiresAt())
@@ -33,9 +33,9 @@ export function ClipboardToast() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-4 top-4 z-50 mx-auto max-w-md rounded-xl bg-surface p-3 text-center text-sm font-medium shadow-lg"
+      className="enter-drop pointer-events-none fixed inset-x-4 top-4 z-50 mx-auto max-w-md rounded-xl bg-elevated p-3 text-center text-sm font-medium shadow-lg"
     >
-      Copied. The clipboard is cleared in {seconds}s.
+      Copied. VaultKey will clear the clipboard in {seconds}s.
     </div>
   )
 }

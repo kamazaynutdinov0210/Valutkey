@@ -1,111 +1,129 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { describeDue } from '../../reminders/schedule'
+import type { SecurityEvent } from '../../security/activity'
+import { readActivity } from '../../security/activityStore'
+import { buildDashboard } from '../../vault/dashboard'
+import { ITEM_TYPES, ITEM_TYPE_LABELS, type Entry } from '../../vault/entry'
+import { Alert, Button, Card, Screen, Stats } from '../components'
 import { getLastBackupAt } from '../prefs'
 import { useHealthReport } from '../useHealthReport'
-import { buildDashboard } from '../../vault/dashboard'
-import { describeDue } from '../../reminders/schedule'
-import { Alert, Button, Card, Screen, Stats } from '../components'
 import type { VaultApi } from '../useVault'
+import { Star } from '../vault/ItemIcon'
+import { ACTIVITY_LABELS } from './ActivitySection'
 
 const date = (ts: number) => new Date(ts).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
-export function Dashboard({ vault, dueCount, onOpenVault, onHealth, onOpenEntry, onReview, onBackup }: { vault: VaultApi; dueCount: number; onOpenVault: () => void; onHealth: () => void; onOpenEntry: (id: string) => void; onReview: () => void; onBackup: () => void }) {
+interface Props {
+  vault: VaultApi
+  vaultKey?: CryptoKey
+  vaultId?: string
+  lockMinutes: number
+  onAdd: () => void
+  onOpenVault: () => void
+  onHealth: () => void
+  onOpenEntry: (id: string) => void
+  onReview: () => void
+  onBackup: () => void
+}
+
+function ItemList({ items, detail, empty, onOpen }: { items: Entry[]; detail: (e: Entry) => ReactNode; empty: string; onOpen: (id: string) => void }) {
+  if (items.length === 0) return <p className="text-muted-foreground">{empty}</p>
+  return (
+    <ul className="flex flex-col">
+      {items.map((entry) => (
+        <li key={entry.id}>
+          <button type="button" onClick={() => onOpen(entry.id)} className="row-link flex-wrap !gap-y-0">
+            <span className="flex min-w-0 max-w-full items-center gap-1.5 font-semibold">{entry.favorite && <><Star /><span className="sr-only">Favorite:</span></>}<span className="truncate">{entry.title}</span></span>
+            {detail(entry)}
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+const Small = ({ children }: { children: ReactNode }) => <span className="shrink-0 text-sm text-muted-foreground">{children}</span>
+
+export function Dashboard({ vault, vaultKey, vaultId, lockMinutes, onAdd, onOpenVault, onHealth, onOpenEntry, onReview, onBackup }: Props) {
   const { report: health, pending } = useHealthReport(vault.entries)
   const data = buildDashboard(vault.entries, Date.now(), getLastBackupAt(), health)
+  const [events, setEvents] = useState<SecurityEvent[]>([])
+  useEffect(() => {
+    let cancelled = false
+    void readActivity(vaultKey, vaultId).then((list) => { if (!cancelled) setEvents(list.slice(0, 5)) })
+    return () => { cancelled = true }
+  }, [vaultKey, vaultId])
 
-  if (vault.error) {
-    return (
-      <Screen title="Overview">
-        <p role="alert">{vault.error}</p>
-      </Screen>
-    )
-  }
-  if (!vault.ready) {
-    return (
-      <Screen title="Overview">
-        <p aria-busy="true">Opening your dashboard…</p>
-      </Screen>
-    )
-  }
+  if (vault.error) return <Screen title="Overview"><p role="alert">{vault.error}</p></Screen>
+  if (!vault.ready) return <Screen title="Overview"><p aria-busy="true">Opening your overview…</p></Screen>
 
+  const types = ITEM_TYPES.filter((t) => data.types.has(t))
   return (
-    <Screen title="Overview">
+    <Screen title="Overview" inSequence>
+      <p className="text-muted-foreground">Your vault is open. It locks after {lockMinutes} {lockMinutes === 1 ? 'minute' : 'minutes'} without use.</p>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={onOpenVault} className="flex-auto sm:flex-none">Open vault</Button>
-        <Button variant="secondary" onClick={onHealth} className="flex-auto sm:flex-none">Password health</Button>
+        <Button onClick={onAdd} className="flex-auto sm:flex-none">Add item</Button>
+        <Button variant="secondary" onClick={onOpenVault} className="flex-auto sm:flex-none">Open vault</Button>
+        <Button variant="secondary" onClick={onBackup} className="flex-auto sm:flex-none">Save a backup</Button>
       </div>
-      {pending > 0 && <p role="status" aria-live="polite" className="text-sm text-muted-foreground">Calculating health… {pending} remaining</p>}
 
-      {dueCount > 0 && (
+      {data.upcoming.length > 0 && (
         <Alert>
-          <p className="font-medium">{dueCount === 1 ? '1 password is due for a change.' : `${dueCount} passwords are due for a change.`}</p>
+          <p className="font-medium">{data.upcoming.length === 1 ? 'A reminder is due or coming up.' : 'Some reminders are due or coming up.'}</p>
+          <ul>{data.upcoming.map(({ entry, status }) => <li key={entry.id} className="[overflow-wrap:anywhere]">{entry.title}: {describeDue(status)}</li>)}</ul>
           <Button variant="secondary" onClick={onReview} className="self-start">Review reminders</Button>
         </Alert>
       )}
 
-      <Card title="Security score">
-        <p className="text-5xl font-bold leading-none tracking-tight text-accent">{data.score}<span className="text-xl tracking-normal text-muted-foreground"> out of 100</span></p>
-        <p className="text-sm text-muted-foreground">A local heuristic from this vault’s data. It does not guarantee security.</p>
-        <Stats label="Vault summary" items={[['Saved items', data.total], ['Secure notes', data.notes], ['Favorites', data.favorites], ['Weak passwords', data.weak], ['Reused passwords', data.reused], ['Need attention', data.needsAttention]]} />
-      </Card>
-
-      <Card title="Recommendations">
-        {data.recommendations.length === 0 ? (
-          <p>Nothing needs attention right now.</p>
+      <Card title="Password check">
+        {pending > 0 ? (
+          <p role="status" className="text-sm text-muted-foreground">Checking your passwords… {pending} left.</p>
+        ) : health.checked === 0 ? (
+          <p>There are no passwords to check yet.</p>
+        ) : data.findings.length === 0 ? (
+          <p>No weak, reused or missing passwords among the {health.checked} checked.</p>
         ) : (
-          <ul className="list-disc space-y-1 pl-5">
-            {data.recommendations.map((r) => <li key={r}>{r}</li>)}
-          </ul>
+          <ul aria-label="Problems found" className="list-disc space-y-1 pl-5 font-medium">{data.findings.map((f) => <li key={f}>{f}</li>)}</ul>
         )}
+        <p className="text-sm text-muted-foreground">This looks only at what is saved here. It cannot tell whether a password has leaked.</p>
+        <Button variant="secondary" onClick={onHealth} className="self-start">Password health</Button>
       </Card>
 
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-      <Card title="Upcoming rotations">
-        {data.upcoming.length === 0 ? (
-          <p className="text-muted-foreground">No rotations are due soon.</p>
-        ) : (
-          <ul className="flex flex-col">
-            {data.upcoming.map(({ entry, status }) => (
-              <li key={entry.id}>
-                <button type="button" onClick={() => onOpenEntry(entry.id)} className="row-link flex-wrap !gap-y-0">
-                  <span className="max-w-full truncate font-semibold">{entry.title}</span>
-                  <span className={`shrink-0 text-sm ${status.state === 'overdue' ? 'font-bold text-dangertext' : 'text-muted-foreground'}`}>{describeDue(status)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      <Card title="Recently updated">
-        {data.recentlyUpdated.length === 0 ? (
-          <p className="text-muted-foreground">No items yet.</p>
-        ) : (
-          <ul className="flex flex-col">
-            {data.recentlyUpdated.map((entry) => (
-              <li key={entry.id}>
-                <button type="button" onClick={() => onOpenEntry(entry.id)} className="row-link flex-wrap !gap-y-0">
-                  <span className="flex min-w-0 max-w-full items-center gap-1.5 font-semibold">{entry.favorite && <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable={false} className="shrink-0 text-accent"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8L12 3z" /></svg>}<span className="truncate">{entry.title}</span></span>
-                  <span className="shrink-0 text-sm text-muted-foreground">{date(entry.updatedAt)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-      </div>
-
-      {data.backupStale && (
-        <Alert>
-          <p className="font-medium">Your last backup was over 30 days ago.</p>
-          <p className="text-sm">A fresh encrypted backup is the only way back if this browser clears its data or the device is lost.</p>
-          <Button variant="secondary" onClick={onBackup} className="self-start">Save a backup</Button>
-        </Alert>
+      {data.suggestions.length > 0 && (
+        <Card title="Suggestions">
+          <ul className="list-disc space-y-1 pl-5">{data.suggestions.map((s) => <li key={s}>{s}</li>)}</ul>
+        </Card>
       )}
 
-      <Card title="Last backup">
-        <p className="text-muted-foreground">
-          {data.lastBackupAt === null ? 'No backup saved from this device yet.' : `Last saved ${date(data.lastBackupAt)}.`}
-        </p>
-      </Card>
+      {data.total > 0 && (
+        <Card title={data.total === 1 ? '1 saved item' : `${data.total} saved items`}>
+          <Stats label="Saved items by type" items={types.map((t) => [ITEM_TYPE_LABELS[t].many, data.types.get(t) ?? 0])} />
+        </Card>
+      )}
+
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <Card title="Favorites">
+          <ItemList items={data.favorites} onOpen={onOpenEntry} empty="Mark an item as a favorite to keep it here." detail={(e) => e.username && <Small>{e.username.length > 28 ? `${e.username.slice(0, 27)}…` : e.username}</Small>} />
+        </Card>
+        <Card title="Recently used">
+          <ItemList items={data.recentlyUsed} onOpen={onOpenEntry} empty="Items you open will show here." detail={(e) => <Small>{date(e.lastAccessedAt!)}</Small>} />
+        </Card>
+        <Card title="Recently updated">
+          <ItemList items={data.recentlyUpdated} onOpen={onOpenEntry} empty="No items yet." detail={(e) => <Small>{date(e.updatedAt)}</Small>} />
+        </Card>
+        <Card title="Recent activity">
+          {events.length === 0 ? <p className="text-muted-foreground">Nothing recorded yet.</p> : (
+            <ul className="flex flex-col gap-2">
+              {events.map((e) => (
+                <li key={e.id} className="flex flex-wrap justify-between gap-x-3"><span className="font-semibold">{ACTIVITY_LABELS[e.type] ?? e.type}</span><Small>{date(e.at)}</Small></li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      <p className="text-sm text-muted-foreground">
+        {data.lastBackupAt === null ? 'No backup saved from this device yet.' : `Last backup from this device: ${date(data.lastBackupAt)}.`}
+      </p>
     </Screen>
   )
 }

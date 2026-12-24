@@ -10,7 +10,7 @@ const openPanel = async (page: Page, name: string) => {
 }
 
 async function addEntry(page: Page, title: string, password: string) {
-  await page.getByRole('button', { name: 'Add password' }).click()
+  await page.getByRole('button', { name: 'Add item', exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Save', exact: true }).click()

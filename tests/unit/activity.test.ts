@@ -1,4 +1,4 @@
-﻿import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { importAesKey, randomBytes } from '../../src/crypto/aead'
 import { appendEvent } from '../../src/security/activity'
 import { readPending, readActivity, recordActivity } from '../../src/security/activityStore'
@@ -80,6 +80,23 @@ describe('security activity', () => {
     const events = await readActivity(key, 'vault-1')
     expect(events.some((e) => e.type === 'device-unlock-enabled')).toBe(true)
     expect(await readPending()).toEqual([])
+  })
+
+  it('activityStore: keeps every event when several arrive at once', async () => {
+    installFakeIDB()
+    const key = await importAesKey(randomBytes(32), ['encrypt', 'decrypt'])
+    await Promise.all(Array.from({ length: 12 }, () => recordActivity('entry-created', undefined, key, 'vault-1')))
+    expect(await readActivity(key, 'vault-1')).toHaveLength(12)
+  })
+
+  it('activityStore: a failed read never replaces the saved list with an empty one', async () => {
+    const data = installFakeIDB()
+    const key = await importAesKey(randomBytes(32), ['encrypt', 'decrypt'])
+    await recordActivity('vault-created', undefined, key, 'vault-1')
+    const before = data.get('securityActivity')
+    vi.stubGlobal('indexedDB', { open: () => { throw new Error('blocked') } })
+    await recordActivity('vault-locked', undefined, key, 'vault-1')
+    expect(data.get('securityActivity')).toBe(before)
   })
 
   it('activityStore: never breaks the app', async () => {

@@ -4,7 +4,7 @@ import { assertHeader } from '../crypto/wrap'
 import { assertAdoptsKdfParams } from '../crypto/kdf'
 import { parseEntry } from '../vault/entry'
 import type { RecordStorage } from '../vault/storage'
-import { buildVaultFile, openManifest, parseVaultFile, assertWritableVaultFile, SyncError } from './file'
+import { buildVaultFile, openManifest, parseVaultFile, assertWritableVaultFile, MAX_RECORDS, SyncError } from './file'
 import { canonicalJson } from './canonical'
 import { emptyStats, mergeEntries, type MergeStats, type Versioned } from './merge'
 import { mergeHeaders } from './headerMerge'
@@ -14,6 +14,7 @@ export interface SyncStateData {
   deviceId: string
   revision: number // the highest file revision this device has seen or written
   lastSyncedAt: number | null // when this device last wrote the sync file
+  sharedAt?: number // when the newest file this device took in was written, or when it saved its first backup
 }
 export interface SyncStateStore {
   load(): Promise<SyncStateData | null>
@@ -101,7 +102,7 @@ export function createSyncService(deps: SyncDeps) {
 
     const remote = await decryptAll(file.records)
     const local = await decryptAll(await deps.records.all())
-    const { items, stats } = mergeEntries(local.items, remote.items, state.lastSyncedAt, now())
+    const { items, stats } = mergeEntries(local.items, remote.items, state.lastSyncedAt, now(), Math.max(state.lastSyncedAt ?? 0, state.sharedAt ?? 0) || null)
 
     // Decide the merged header and validate any adoption BEFORE writing
     // records, so a rejected header (weak-header, future timestamp, …) leaves
@@ -132,6 +133,7 @@ export function createSyncService(deps: SyncDeps) {
     const known = new Set([...local.items.map((v) => v.entry.id), ...local.unreadable.map((r) => r.id)])
     const keptAside = remote.unreadable.filter((r) => !known.has(r.id))
     toWrite.push(...keptAside)
+    if (items.length + local.unreadable.length + keptAside.length > MAX_RECORDS) throw new SyncError('too-many-records')
 
     // Nothing was written above; only after all validation do we mutate storage, then adopt header.
     if (toWrite.length) {
@@ -145,7 +147,7 @@ export function createSyncService(deps: SyncDeps) {
       await deps.adoptHeader(mergeResult.header, header) // HDR-001: pass original base
       headerAdopted = true
     }
-    await deps.state.save({ ...state, revision: Math.max(state.revision, manifest.revision) })
+    await deps.state.save({ ...state, revision: Math.max(state.revision, manifest.revision), sharedAt: Math.max(state.sharedAt ?? 0, Math.min(manifest.writtenAt, now())) })
     return { status: 'merged', stats, damaged: remote.unreadable.length, headerAdopted, passwordAdopted, recoveryAdopted, changedHere: toWrite.length > 0 || headerAdopted, clockSkew }
   }
 
@@ -153,16 +155,21 @@ export function createSyncService(deps: SyncDeps) {
     /** A snapshot of this device's vault as a file text (a backup). */
     async exportFile(): Promise<string> {
       const state = await ensureState()
+      const time = now()
       const file = await buildVaultFile({
         vaultKey: deps.vaultKey,
         header: deps.getHeader(),
         records: await deps.records.all(),
         revision: state.revision,
         deviceId: state.deviceId,
-        now: now(),
+        now: time,
       })
       const text = JSON.stringify(file)
       assertWritableVaultFile(text) // refuse to export a file we could never read back
+      // The first backup may be how another device gets this vault, so changes count from here. Later ones must not move
+      // the mark: another device may not have seen what they hold, and a conflict would go unnoticed.
+      const latest = await ensureState()
+      if (latest.lastSyncedAt === null && latest.sharedAt === undefined) await deps.state.save({ ...latest, sharedAt: time })
       return text
     },
 

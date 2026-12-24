@@ -55,6 +55,19 @@ export function createSession(deps: SessionDeps) {
     if (state.status !== 'locked') throw new Error('not-locked')
     return state.header
   }
+  /** Wrong passwords in a row make the next answer slower, wherever the password was asked for. */
+  const slowed = async <T>(attempt: () => Promise<T>): Promise<T> => {
+    try {
+      return await attempt()
+    } catch (error) {
+      if (error instanceof CryptoError && error.code === 'wrong-password') {
+        wrongPasswordFailures += 1
+        const delay = wrongPasswordDelayMs(wrongPasswordFailures)
+        if (delay > 0) await sleep(delay)
+      }
+      throw error
+    }
+  }
   const saveHeader = (next: VaultHeader, expectedBase: VaultHeader | null): Promise<void> =>
     deps.guardedSaveHeader ? deps.guardedSaveHeader(next, expectedBase) : deps.storage.save(next)
 
@@ -80,7 +93,7 @@ export function createSession(deps: SessionDeps) {
       // Atomic when a replacer is available: clear any leftover records and store the
       // header in one transaction. Otherwise clear leftovers (from a failed restore),
       // then save through the guarded writer.
-      if (deps.replacer) await deps.replacer.replaceAll(pending.header, [])
+      if (deps.replacer) await deps.replacer.replaceAll(pending.header, [], null)
       else {
         await deps.records?.clear()
         await saveHeader(pending.header, null)
@@ -119,7 +132,7 @@ export function createSession(deps: SessionDeps) {
     async replaceVault(next: { header: VaultHeader; vaultKey: CryptoKey; records: EncryptedRecord[] }): Promise<void> {
       if (!deps.replacer) throw new Error('no-replacer')
       if (state.status === 'loading') throw new Error('loading')
-      await deps.replacer.replaceAll(next.header, next.records)
+      await deps.replacer.replaceAll(next.header, next.records, state.status === 'no-vault' ? null : state.header.vaultId)
       await deps.scrubDeviceBindings?.().catch(() => undefined)
       set({ status: 'unlocked', header: next.header, vaultKey: next.vaultKey })
       deps.tabSync?.publish({ type: 'vault-changed', vaultId: next.header.vaultId })
@@ -127,17 +140,16 @@ export function createSession(deps: SessionDeps) {
 
     async unlock(password: string): Promise<void> {
       const header = lockedHeader()
-      try {
-        const vaultKey = await unlockWithPassword(deps.argon2, password, header)
-        set({ status: 'unlocked', header, vaultKey })
-      } catch (error) {
-        if (error instanceof CryptoError && error.code === 'wrong-password') {
-          wrongPasswordFailures += 1
-          const delay = wrongPasswordDelayMs(wrongPasswordFailures)
-          if (delay > 0) await sleep(delay)
-        }
-        throw error
-      }
+      const vaultKey = await slowed(() => unlockWithPassword(deps.argon2, password, header))
+      set({ status: 'unlocked', header, vaultKey })
+    },
+
+    /** Asks for the master password again before something sensitive. Throws `wrong-password` if it is not right. */
+    async confirmPassword(password: string): Promise<void> {
+      if (state.status !== 'unlocked') throw new Error('not-unlocked')
+      const { header } = state
+      await slowed(() => unlockWithPassword(deps.argon2, password, header))
+      wrongPasswordFailures = 0
     },
 
     /** Forgot the master password: the recovery key sets a new one. */

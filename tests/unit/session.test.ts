@@ -351,7 +351,7 @@ describe('biometric unlock and whole-vault replacement', () => {
 
   it('replaceVault swaps header and records together and opens with the new key', async () => {
     const calls: unknown[] = []
-    const replacer = { replaceAll: async (h: VaultHeader, r: unknown[]) => void calls.push([h.vaultId, r.length]) }
+    const replacer = { replaceAll: async (h: VaultHeader, r: unknown[], expected: string | null) => void calls.push([h.vaultId, r.length, expected]) }
     const storage = memoryStorage()
     const session = createSession({ argon2: argon2idRaw, storage, replacer, costs: TEST_COSTS })
     await session.init()
@@ -361,7 +361,22 @@ describe('biometric unlock and whole-vault replacement', () => {
     await session.replaceVault({ header: second.header, vaultKey: second.vaultKey, records: [] })
     const state = session.getState()
     expect(state.status === 'unlocked' && state.header.vaultId === second.header.vaultId).toBe(true)
-    expect(calls).toEqual([[first.header.vaultId, 0], [second.header.vaultId, 0]])
+    expect(calls).toEqual([[first.header.vaultId, 0, null], [second.header.vaultId, 0, first.header.vaultId]])
+  })
+
+  it('confirmPassword accepts only the master password, and wrong ones slow down like unlocking does', async () => {
+    const waits: number[] = []
+    const { session } = make(memoryStorage(), async (ms) => void waits.push(ms))
+    await session.init()
+    await expect(session.confirmPassword(PASSWORD)).rejects.toThrow() // nothing is unlocked
+    await session.commitVault(await session.prepareVault(PASSWORD))
+    await session.confirmPassword(PASSWORD)
+    for (let i = 0; i < 4; i++) expect(await codeOf(session.confirmPassword('nope nope nope'))).toBe('wrong-password')
+    expect(waits).toEqual([1000, 2000])
+    expect(session.getState().status).toBe('unlocked')
+    await session.confirmPassword(PASSWORD) // starts the count again
+    expect(await codeOf(session.confirmPassword('nope nope nope'))).toBe('wrong-password')
+    expect(waits).toHaveLength(2)
   })
 
   it('replaceVault needs an atomic replacer', async () => {

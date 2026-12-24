@@ -19,9 +19,13 @@ export interface RecordStorage {
   clear(): Promise<void>
 }
 
-/** Replaces the header and every record in one transaction: all of it happens, or none of it. */
+/**
+ * Replaces the header and every record in one transaction: all of it happens, or none of it.
+ * `expectedVaultId` is the vault this tab believes is stored (null for none). If storage holds a different
+ * one, nothing is written: another tab made or replaced it, and its contents would be lost.
+ */
 export interface VaultReplacer {
-  replaceAll(header: VaultHeader, records: EncryptedRecord[]): Promise<void>
+  replaceAll(header: VaultHeader, records: EncryptedRecord[], expectedVaultId: string | null): Promise<void>
 }
 
 const DB_NAME = 'vaultkey'
@@ -231,14 +235,20 @@ export async function eraseVaultStorage(): Promise<void> {
 }
 
 export const idbVaultReplacer: VaultReplacer = {
-  replaceAll: async (header, records) => {
+  replaceAll: async (header, records, expectedVaultId) => {
     const db = await openDb()
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction([META, RECORDS], 'readwrite')
-      const store = tx.objectStore(RECORDS)
-      store.clear()
-      for (const record of records) store.put(record)
-      tx.objectStore(META).put(header, HEADER_KEY)
+      const meta = tx.objectStore(META)
+      const current = meta.get(HEADER_KEY)
+      current.onsuccess = () => {
+        const stored = (current.result as VaultHeader | undefined)?.vaultId ?? null
+        if (stored !== expectedVaultId) { reject(new StaleSessionError()); return }
+        const store = tx.objectStore(RECORDS)
+        store.clear()
+        for (const record of records) store.put(record)
+        meta.put(header, HEADER_KEY)
+      }
       tx.oncomplete = () => {
         closeDb(db)
         resolve()

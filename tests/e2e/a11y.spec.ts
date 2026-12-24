@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { createVault, lockNow, tab, unlock } from './helpers'
+import { createVault, lockNow, settle, tab, unlock } from './helpers'
 
 // WCAG 2.2 levels A and AA: the standard the project targets (2.0/2.1 A/AA are subsets).
 // Best-practice rules are not part of it.
@@ -11,9 +11,7 @@ async function scan(page: Page, where: string, found: Map<string, string>) {
   // Let CSS transitions/animations (e.g. segmented control restyling) settle before scanning,
   // and move the pointer off any control so hover styles don't affect contrast measurements.
   await page.mouse.move(0, 0)
-  // Wait briefly for CSS transitions to settle. Awaiting every animation's `finished` promise
-  // hangs on intentionally infinite animations, so use a bounded settle wait instead.
-  await page.waitForTimeout(300)
+  await settle(page)
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze()
   for (const v of violations) {
     for (const node of v.nodes) {
@@ -27,7 +25,7 @@ async function scan(page: Page, where: string, found: Map<string, string>) {
 }
 
 async function addEntry(page: Page) {
-  await page.getByRole('button', { name: 'Add password' }).click()
+  await page.getByRole('button', { name: 'Add item', exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill('Example bank')
   await page.getByLabel('Username or email').fill('sam@example.com')
   await page.getByLabel('Website').fill('bank.example.com')
@@ -41,6 +39,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test.setTimeout(180_000)
     const found = new Map<string, string>()
     await page.emulateMedia({ colorScheme: scheme })
+    await page.addInitScript(() => localStorage.setItem('vk.theme', 'system'))
 
     await page.goto('/')
     await expect(page.getByRole('heading', { name: 'Welcome to VaultKey' })).toBeVisible()
@@ -52,12 +51,19 @@ for (const scheme of ['light', 'dark'] as const) {
     await createVault(page, async () => scan(page, 'recovery key confirmation', found))
     await scan(page, 'empty vault', found)
 
+    await page.getByRole('button', { name: 'Add item', exact: true }).click()
+    await page.getByText('Card', { exact: true }).click()
+    await page.getByRole('button', { name: 'Add a field' }).click()
+    await scan(page, 'card form with an extra field', found)
+    await page.getByRole('button', { name: 'Cancel' }).click()
     await addEntry(page)
+    await page.getByLabel('One-time code secret', { exact: true }).fill('JBSWY3DPEHPK3PXP')
     await scan(page, 'add-password form', found)
     await page.getByText('Password style').click()
     await scan(page, 'add-password form with password style open', found)
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Example bank' })).toBeVisible()
+    await expect(page.getByTestId('totp-code')).toHaveText(/\d/)
     await page.getByRole('button', { name: 'Show password' }).click()
     await scan(page, 'password details', found)
     await page.getByRole('button', { name: 'Back to vault' }).click()
@@ -77,6 +83,10 @@ for (const scheme of ['light', 'dark'] as const) {
 
     await tab(page, 'Overview').click()
     await scan(page, 'overview', found)
+    await page.keyboard.press('Control+k')
+    await expect(page.getByRole('combobox', { name: 'Search items and actions' })).toBeFocused()
+    await scan(page, 'quick find', found)
+    await page.keyboard.press('Escape')
     await tab(page, 'Apps').click()
     await scan(page, 'applications', found)
     await page.getByRole('button', { name: 'Delete' }).click()
@@ -112,6 +122,9 @@ for (const scheme of ['light', 'dark'] as const) {
       await scan(page, `settings: ${panel}`, found)
       await page.getByRole('button', { name: panel, exact: true }).click()
     }
+    await page.getByRole('button', { name: 'Export as CSV' }).click()
+    await scan(page, 'settings: export dialog', found)
+    await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Erase all data' }).click()
     await scan(page, 'settings: erase dialog', found)
     await page.keyboard.press('Escape')
@@ -160,7 +173,7 @@ test('dialog opens by keyboard, Escape closes it, and focus returns to the trigg
 
   const dialog = page.getByRole('dialog', { name: 'Confirm delete' })
   await expect(dialog).toBeVisible()
-  await expect(dialog.getByRole('button', { name: 'Delete', exact: true })).toBeFocused()
+  await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused() // Enter must not delete by accident
 
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
@@ -169,8 +182,9 @@ test('dialog opens by keyboard, Escape closes it, and focus returns to the trigg
 
 test('everything you tap or type into is at least 44 px tall', async ({ page }) => {
   test.setTimeout(120_000)
-  const tooSmall = () =>
-    page.evaluate(() =>
+  const tooSmall = async () => {
+    await settle(page)
+    return page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('button, select, summary, textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not(.sr-only)')]
         .filter((el) => {
           const box = el.getBoundingClientRect()
@@ -178,6 +192,7 @@ test('everything you tap or type into is at least 44 px tall', async ({ page }) 
         })
         .map((el) => `${el.tagName.toLowerCase()} "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 40)}" is ${Math.round(el.getBoundingClientRect().height)}px`),
     )
+  }
 
   await page.goto('/')
   expect(await tooSmall(), 'first screen').toEqual([])

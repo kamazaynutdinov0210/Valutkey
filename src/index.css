@@ -1,4 +1,4 @@
-﻿@tailwind base;
+@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
@@ -14,80 +14,129 @@
     font-display: swap;
   }
 
-  /* Every neutral and every green sits on one OKLCH hue (165). Amber sits on 70, red on 27.
-     tests/unit/design-rules.test.ts checks this, and that both dark blocks are the same. */
+  /* The brand palette. Dark is the main look and the default; light is the alternative.
+     Greens and neutrals share one OKLCH hue (158), amber sits on 74, red on 22.
+     Where a brand colour is too pale for small text on a light surface, the text uses a darker shade
+     of the same hue: see docs/DESIGN_SYSTEM.md for each one and its measured contrast.
+     tests/unit/design-rules.test.ts checks the hues, the contrast, and that both light blocks match. */
   :root {
-    --vk-bg: 240 246 243;
-    --vk-surface: 255 255 255;
-    --vk-surface-2: 224 235 229;
-    --vk-border: 187 204 196;
-    --vk-text: 8 18 13;
-    --vk-text-muted: 67 84 76;
-    --vk-accent: 0 118 84;
-    --vk-accent-strong: 0 118 84;
-    --vk-accent-stronger: 0 79 55;
-    --vk-accent-soft: 202 245 225;
-    --vk-danger: 212 35 37;
-    --vk-danger-hover: 172 26 28;
-    --vk-danger-text: 153 27 27;
-    --vk-danger-surface: 254 238 235;
-    --vk-warning-text: 115 71 1;
-    --vk-warning-surface: 255 242 228;
-    --vk-radius: 1.25rem;
-    /* Always-dark brand surfaces (auth panel, mobile header): deep forest in both themes,
-       so the identity reads the same whichever theme the device is in. */
-    --vk-brand-bg: 8 26 18;
-    --vk-brand-surface: 13 38 28;
-    --vk-brand-border: 34 68 54;
-    --vk-brand-text: 240 246 243;
-    --vk-brand-muted: 179 205 192;
-    --vk-brand-accent: 120 229 185;
+    color-scheme: dark;
+    --vk-bg: 11 16 14;
+    --vk-bg-2: 16 24 20;
+    --vk-surface: 20 31 25;
+    --vk-surface-2: 26 41 33;
+    --vk-elevated: 26 41 33;
+    --vk-border: 38 56 45;
+    --vk-field-edge: 113 128 118;
+    --vk-text: 241 245 241;
+    --vk-text-muted: 160 174 164;
+    --vk-accent: 54 184 121; /* links and small text */
+    --vk-accent-vivid: 54 184 121; /* focus ring, meters, checkboxes */
+    --vk-accent-strong: 54 184 121; /* main button */
+    --vk-accent-stronger: 81 200 139;
+    --vk-on-accent: 11 16 14;
+    --vk-accent-soft: 24 56 38;
+    --vk-danger: 222 119 119;
+    --vk-danger-hover: 235 141 138;
+    --vk-on-danger: 24 11 10;
+    --vk-danger-text: 242 167 164;
+    --vk-danger-surface: 58 29 28;
+    --vk-warning-text: 216 166 94;
+    --vk-warning-surface: 53 38 17;
     /* A shadow takes the colour of what casts it or what it falls on. None is neutral grey. */
-    --vk-shadow: 0 1px 2px rgb(var(--vk-accent-stronger) / 0.1), 0 14px 32px -20px rgb(var(--vk-accent-stronger) / 0.35);
-    --vk-shadow-sm: 0 1px 2px rgb(var(--vk-accent-stronger) / 0.12);
-    --vk-shadow-lg: 0 2px 4px rgb(var(--vk-accent-stronger) / 0.12), 0 12px 28px -8px rgb(var(--vk-accent-stronger) / 0.35);
-    --vk-shadow-accent: 0 1px 2px rgb(0 79 55 / 0.4), 0 6px 14px -8px rgb(0 79 55 / 0.6);
-    --vk-shadow-danger: 0 1px 2px rgb(110 15 18 / 0.4), 0 6px 14px -8px rgb(110 15 18 / 0.6);
-    --vk-shadow-warning: 0 1px 2px rgb(115 71 1 / 0.16), 0 10px 22px -16px rgb(115 71 1 / 0.4);
-    --vk-shadow-brand: 0 1px 2px rgb(1 10 6 / 0.6), 0 8px 18px -6px rgb(1 10 6 / 0.7);
+    --vk-shadow: 0 1px 2px rgb(2 8 4 / 0.5), 0 14px 32px -20px rgb(2 8 4 / 0.8);
+    --vk-shadow-sm: 0 1px 2px rgb(2 8 4 / 0.5);
+    --vk-shadow-lg: 0 2px 4px rgb(2 8 4 / 0.5), 0 20px 44px -10px rgb(2 8 4 / 0.85);
+    --vk-shadow-accent: 0 1px 2px rgb(2 8 4 / 0.5), 0 6px 14px -8px rgb(2 8 4 / 0.8);
+    --vk-shadow-danger: 0 1px 2px rgb(24 2 4 / 0.5), 0 6px 14px -8px rgb(24 2 4 / 0.8);
+
+    --vk-radius: 1.25rem;
+
+    /* Always-dark brand surfaces (first screens, phone header, app icon), the same in both themes. */
+    --vk-brand-bg: 9 26 17;
+    --vk-brand-surface: 16 42 28;
+    --vk-brand-border: 37 69 51;
+    --vk-brand-text: 241 245 241;
+    --vk-brand-muted: 160 174 164;
+    --vk-brand-accent: 54 184 121;
+    --vk-brand-accent-2: 121 201 154;
+    --vk-brand-glow: 18 129 82;
+    --vk-shadow-brand: 0 1px 2px rgb(2 8 4 / 0.6), 0 8px 18px -6px rgb(2 8 4 / 0.7);
+
+    /* Motion. One set of times and curves for the whole app; nothing moves at a constant speed. */
+    --vk-time-press: 120ms;
+    --vk-time-small: 180ms;
+    --vk-time-dialog: 240ms;
+    --vk-time-page: 260ms;
+    --vk-time-welcome: 520ms;
+    --vk-stagger: 60ms;
+    --vk-stagger-small: 20ms;
+    --vk-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --vk-ease-spring: cubic-bezier(0.3, 1.35, 0.5, 1);
+    --vk-move-small: 4px;
+    --vk-move: 10px;
   }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) {
-      --vk-bg: 7 13 10;
-      --vk-surface: 16 26 21;
-      --vk-surface-2: 22 37 31;
-      --vk-border: 46 66 57;
-      --vk-text: 239 245 242;
-      --vk-text-muted: 160 179 170;
-      --vk-accent: 52 211 157;
-      --vk-accent-soft: 11 54 39;
-      --vk-danger-text: 252 166 156;
-      --vk-danger-surface: 52 25 22;
-      --vk-warning-text: 255 205 148;
-      --vk-warning-surface: 46 32 15;
-      --vk-shadow: 0 1px 2px rgb(1 6 4 / 0.5), 0 14px 32px -20px rgb(1 6 4 / 0.8);
-      --vk-shadow-sm: 0 1px 2px rgb(1 6 4 / 0.5);
-      --vk-shadow-lg: 0 2px 4px rgb(1 6 4 / 0.5), 0 12px 28px -8px rgb(1 6 4 / 0.8);
-      --vk-shadow-warning: 0 1px 2px rgb(20 12 2 / 0.6);
+  :root[data-theme='light'] {
+    color-scheme: light;
+    --vk-bg: 245 247 244;
+    --vk-bg-2: 235 240 234;
+    --vk-surface: 255 255 255;
+    --vk-surface-2: 235 240 234;
+    --vk-elevated: 255 255 255;
+    --vk-border: 221 230 222;
+    --vk-field-edge: 122 139 128;
+    --vk-text: 23 35 27;
+    --vk-text-muted: 91 104 96;
+    --vk-accent: 3 110 67;
+    --vk-accent-vivid: 22 139 89;
+    --vk-accent-strong: 18 129 82;
+    --vk-accent-stronger: 1 96 58;
+    --vk-on-accent: 255 255 255;
+    --vk-accent-soft: 208 242 221;
+    --vk-danger: 189 83 83;
+    --vk-danger-hover: 161 55 59;
+    --vk-on-danger: 255 255 255;
+    --vk-danger-text: 154 49 53;
+    --vk-danger-surface: 254 235 234;
+    --vk-warning-text: 121 82 21;
+    --vk-warning-surface: 254 239 220;
+    --vk-shadow: 0 1px 2px rgb(3 71 42 / 0.08), 0 14px 32px -20px rgb(3 71 42 / 0.3);
+    --vk-shadow-sm: 0 1px 2px rgb(3 71 42 / 0.1);
+    --vk-shadow-lg: 0 2px 4px rgb(3 71 42 / 0.1), 0 16px 36px -10px rgb(3 71 42 / 0.32);
+    --vk-shadow-accent: 0 1px 2px rgb(3 71 42 / 0.35), 0 6px 14px -8px rgb(3 71 42 / 0.55);
+    --vk-shadow-danger: 0 1px 2px rgb(92 1 15 / 0.35), 0 6px 14px -8px rgb(92 1 15 / 0.55);
+  }
+  @media (prefers-color-scheme: light) {
+    :root[data-theme='system'] {
+      color-scheme: light;
+      --vk-bg: 245 247 244;
+      --vk-bg-2: 235 240 234;
+      --vk-surface: 255 255 255;
+      --vk-surface-2: 235 240 234;
+      --vk-elevated: 255 255 255;
+      --vk-border: 221 230 222;
+      --vk-field-edge: 122 139 128;
+      --vk-text: 23 35 27;
+      --vk-text-muted: 91 104 96;
+      --vk-accent: 3 110 67;
+      --vk-accent-vivid: 22 139 89;
+      --vk-accent-strong: 18 129 82;
+      --vk-accent-stronger: 1 96 58;
+      --vk-on-accent: 255 255 255;
+      --vk-accent-soft: 208 242 221;
+      --vk-danger: 189 83 83;
+      --vk-danger-hover: 161 55 59;
+      --vk-on-danger: 255 255 255;
+      --vk-danger-text: 154 49 53;
+      --vk-danger-surface: 254 235 234;
+      --vk-warning-text: 121 82 21;
+      --vk-warning-surface: 254 239 220;
+      --vk-shadow: 0 1px 2px rgb(3 71 42 / 0.08), 0 14px 32px -20px rgb(3 71 42 / 0.3);
+      --vk-shadow-sm: 0 1px 2px rgb(3 71 42 / 0.1);
+      --vk-shadow-lg: 0 2px 4px rgb(3 71 42 / 0.1), 0 16px 36px -10px rgb(3 71 42 / 0.32);
+      --vk-shadow-accent: 0 1px 2px rgb(3 71 42 / 0.35), 0 6px 14px -8px rgb(3 71 42 / 0.55);
+      --vk-shadow-danger: 0 1px 2px rgb(92 1 15 / 0.35), 0 6px 14px -8px rgb(92 1 15 / 0.55);
     }
-  }
-  :root[data-theme='dark'] {
-    --vk-bg: 7 13 10;
-    --vk-surface: 16 26 21;
-    --vk-surface-2: 22 37 31;
-    --vk-border: 46 66 57;
-    --vk-text: 239 245 242;
-    --vk-text-muted: 160 179 170;
-    --vk-accent: 52 211 157;
-    --vk-accent-soft: 11 54 39;
-    --vk-danger-text: 252 166 156;
-    --vk-danger-surface: 52 25 22;
-    --vk-warning-text: 255 205 148;
-    --vk-warning-surface: 46 32 15;
-    --vk-shadow: 0 1px 2px rgb(1 6 4 / 0.5), 0 14px 32px -20px rgb(1 6 4 / 0.8);
-    --vk-shadow-sm: 0 1px 2px rgb(1 6 4 / 0.5);
-    --vk-shadow-lg: 0 2px 4px rgb(1 6 4 / 0.5), 0 12px 28px -8px rgb(1 6 4 / 0.8);
-    --vk-shadow-warning: 0 1px 2px rgb(20 12 2 / 0.6);
   }
   html {
     /* Same colour as the page, so nothing flashes behind it when a phone's address bar moves. */
@@ -105,7 +154,7 @@
     white-space: nowrap;
   }
   :focus-visible {
-    outline: 2px solid rgb(var(--vk-accent));
+    outline: 2px solid rgb(var(--vk-accent-vivid));
     outline-offset: 2px;
     border-radius: 0.5rem;
   }
@@ -122,16 +171,19 @@
     background-color: rgb(var(--vk-brand-bg));
     background-image: radial-gradient(
       36rem circle at 100% 0%,
-      rgb(var(--vk-accent-strong) / 0.42) 0%,
-      rgb(var(--vk-accent-strong) / 0.34) 12%,
-      rgb(var(--vk-accent-strong) / 0.25) 26%,
-      rgb(var(--vk-accent-strong) / 0.16) 41%,
-      rgb(var(--vk-accent-strong) / 0.08) 58%,
-      rgb(var(--vk-accent-strong) / 0.03) 77%,
-      rgb(var(--vk-accent-strong) / 0) 100%
+      rgb(var(--vk-brand-glow) / 0.42) 0%,
+      rgb(var(--vk-brand-glow) / 0.34) 12%,
+      rgb(var(--vk-brand-glow) / 0.25) 26%,
+      rgb(var(--vk-brand-glow) / 0.16) 41%,
+      rgb(var(--vk-brand-glow) / 0.08) 58%,
+      rgb(var(--vk-brand-glow) / 0.03) 77%,
+      rgb(var(--vk-brand-glow) / 0) 100%
     );
   }
-  /* On the dark brand surfaces the ring needs the light green in both themes. */
+  /* The brand surfaces are dark in both themes, so native controls and the ring are too. */
+  .on-brand {
+    color-scheme: dark;
+  }
   .on-brand :focus-visible {
     outline-color: rgb(var(--vk-brand-accent));
   }
@@ -140,8 +192,13 @@
     @apply -mx-3 flex min-h-14 items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-surface-2;
     width: calc(100% + 1.5rem);
   }
+  /* The command palette opens near the top, so its results grow downwards and the box stays put. */
+  .palette {
+    width: 36rem;
+    margin-top: 12svh;
+  }
   .select {
-    @apply min-h-11 min-w-0 max-w-full rounded-xl border border-line bg-surface px-3 text-base text-foreground;
+    @apply min-h-11 min-w-0 max-w-full rounded-xl border border-edge bg-surface px-3 text-base text-foreground;
   }
   /* Hangs an opening quote mark in the margin where hanging-punctuation is not supported. */
   .hang-quote {
@@ -154,6 +211,113 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+/* Each movement starts from where the thing came from and ends exactly where it stays. Only transform and
+   opacity move, everything can be used from the first frame, and a password is never part of a movement. */
+@layer components {
+  .enter-page {
+    animation: vk-rise var(--vk-time-page) var(--vk-ease-out) backwards;
+  }
+  .enter-small {
+    --vk-move: var(--vk-move-small);
+    animation: vk-rise var(--vk-time-small) var(--vk-ease-out) backwards;
+  }
+  .enter-drop {
+    --vk-move: calc(-1 * var(--vk-move-small));
+    animation: vk-rise var(--vk-time-small) var(--vk-ease-out) backwards;
+  }
+  dialog[open] {
+    animation: vk-grow var(--vk-time-dialog) var(--vk-ease-out) backwards;
+  }
+  dialog[open]::backdrop {
+    animation: vk-fade var(--vk-time-dialog) var(--vk-ease-out) backwards;
+  }
+  .palette[open] {
+    transform-origin: top;
+  }
+  /* First screens only: seen rarely, so they may take a little longer. */
+  .enter-welcome > * {
+    animation: vk-rise var(--vk-time-welcome) var(--vk-ease-out) backwards;
+  }
+  .enter-welcome > :nth-child(2) {
+    animation-delay: var(--vk-stagger);
+  }
+  .enter-welcome > :nth-child(3) {
+    animation-delay: calc(2 * var(--vk-stagger));
+  }
+  /* The parts of a screen, or the first rows of a list, one shortly after the other. All are usable at once. */
+  .enter-sequence > :not(h1) {
+    animation: vk-rise var(--vk-time-small) var(--vk-ease-out) calc(var(--vk-place, 7) * var(--vk-stagger-small)) backwards;
+  }
+  .enter-rows > :nth-child(-n + 8) {
+    animation: vk-fade var(--vk-time-small) var(--vk-ease-out) calc(var(--vk-place, 0) * var(--vk-stagger-small)) backwards;
+  }
+  .enter-sequence > :nth-child(2),
+  .enter-rows > :nth-child(2) {
+    --vk-place: 1;
+  }
+  .enter-sequence > :nth-child(3),
+  .enter-rows > :nth-child(3) {
+    --vk-place: 2;
+  }
+  .enter-sequence > :nth-child(4),
+  .enter-rows > :nth-child(4) {
+    --vk-place: 3;
+  }
+  .enter-sequence > :nth-child(5),
+  .enter-rows > :nth-child(5) {
+    --vk-place: 4;
+  }
+  .enter-sequence > :nth-child(6),
+  .enter-rows > :nth-child(6) {
+    --vk-place: 5;
+  }
+  .enter-sequence > :nth-child(7),
+  .enter-rows > :nth-child(7) {
+    --vk-place: 6;
+  }
+  .enter-rows > :nth-child(8) {
+    --vk-place: 7;
+  }
+  /* Only for panels that never hold a password. */
+  .enter-panel[open] > :not(summary) {
+    --vk-move: calc(-1 * var(--vk-move-small));
+    animation: vk-rise var(--vk-time-small) var(--vk-ease-out) backwards;
+  }
+  .press,
+  .press-small {
+    transition: transform var(--vk-time-press) var(--vk-ease-out);
+  }
+  .press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .press-small:active:not(:disabled) {
+    transform: scale(0.88);
+  }
+  .pop {
+    animation: vk-pop var(--vk-time-small) var(--vk-ease-spring) backwards;
+  }
+  .meter-step {
+    transform-origin: left;
+    transition: transform var(--vk-time-small) var(--vk-ease-out);
+  }
 }
+@keyframes vk-rise {
+  from { opacity: 0; transform: translateY(var(--vk-move)); }
+}
+@keyframes vk-grow {
+  from { opacity: 0; transform: scale(0.97); }
+}
+@keyframes vk-fade {
+  from { opacity: 0; }
+}
+@keyframes vk-pop {
+  from { transform: scale(0.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; }
+}
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] ::before,
+:root[data-motion='reduce'] ::after,
+:root[data-motion='reduce'] ::backdrop { animation: none !important; transition: none !important; }
