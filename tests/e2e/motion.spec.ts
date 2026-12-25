@@ -65,6 +65,24 @@ test('the dial on the locked screen turns only while the password is being check
   expect(await running()).toBe(0)
 })
 
+test('the picture behind the sidebar moves, is only a picture, and stops with less motion', async ({ page }) => {
+  await createVault(page)
+  const art = page.locator('.safe-art')
+  const running = () => art.evaluate((a) => a.getAnimations({ subtree: true }).length)
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    await expect(art).toBeHidden() // a phone has no sidebar
+    expect(await running()).toBe(0)
+    return
+  }
+  await expect(art).toBeVisible()
+  await expect(art).toHaveAttribute('aria-hidden', 'true')
+  expect(await running()).toBe(5)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(art).toBeVisible()
+  expect(await running()).toBe(0)
+  await lockNow(page) // the menu above it still works
+})
+
 test('a dialog grows from the button that opened it, and is a bottom sheet on a phone', async ({ page }) => {
   await createVault(page)
   await page.getByRole('button', { name: 'Add item', exact: true }).click()

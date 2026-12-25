@@ -134,6 +134,15 @@ describe('colour tokens', () => {
     expect(low).toEqual([])
   })
 
+  it('stay readable over the picture behind the sidebar', () => {
+    const values = new Map(tokens(block(':root')))
+    const rgb = (name: string) => values.get(name)!.split(' ').map(Number)
+    const opacity = Number(block('.safe-art').match(/opacity: ([\d.]+);/)![1])
+    // Its brightest colour, dimmed as a group, over the sidebar. Nothing in the picture can be brighter than this.
+    const line = rgb('brand-accent').map((v, i) => Math.round(v * opacity + rgb('bg-2')[i]! * (1 - opacity))).join(' ')
+    expect((luminance(values.get('text-muted')!) + 0.05) / (luminance(line) + 0.05)).toBeGreaterThanOrEqual(4.5)
+  })
+
   it('define everything the styles use', () => {
     const defined = new Set(tokens(css).map(([name]) => name))
     const used = [css, tailwind, ...Object.values(components)].flatMap((text) => [...text.matchAll(/var\(--vk-([\w-]+)/g)].map((m) => m[1]!))
