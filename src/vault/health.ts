@@ -14,6 +14,10 @@ export interface HealthIssue {
   label: string
 }
 
+/** One line for several issues: "Weak password, password used on more than one account". */
+export const describeIssues = (issues: Pick<HealthIssue, 'label'>[]): string =>
+  issues.map(({ label }, i) => (i === 0 ? label : label.charAt(0).toLowerCase() + label.slice(1))).join(', ')
+
 export interface EntryHealth {
   entryId: string
   title: string

@@ -14,6 +14,9 @@ interface Props { vault: VaultApi }
 type Filter = 'all' | 'active' | 'archived' | 'due' | 'overdue' | 'favorites'
 type Sort = 'name' | 'lastChange' | 'nextChange' | 'status'
 
+// Written like formatYMD, because both kinds of date share a line.
+const date = (ts: number) => new Date(ts).toLocaleDateString(undefined, { dateStyle: 'medium' })
+
 // helpers imported from ../../vault/applications
 
 export function Applications({ vault }: Props) {
@@ -184,8 +187,8 @@ export function Applications({ vault }: Props) {
                     if (!status) return 'No scheduled change.'
                     return `Next change: ${formatYMD(status.due)}.`
                   })()}
-                  {e.lastPasswordChangeAt ? ` Last: ${new Date(e.lastPasswordChangeAt).toLocaleDateString()}.` : ''}
-                  {e.snoozedUntil && e.snoozedUntil > Date.now() ? ` Snoozed until ${new Date(e.snoozedUntil).toLocaleDateString()}.` : ''}
+                  {e.lastPasswordChangeAt ? ` Last: ${date(e.lastPasswordChangeAt)}.` : ''}
+                  {e.snoozedUntil && e.snoozedUntil > Date.now() ? ` Snoozed until ${date(e.snoozedUntil)}.` : ''}
                 </div>
                 <Toggle label={`Reminders for ${e.username || e.email || e.title}`} checked={e.reminderEnabled !== false} disabled={busyId === e.id} onChange={() => void toggleReminder(e)} />
                 <div className="flex flex-wrap gap-2">

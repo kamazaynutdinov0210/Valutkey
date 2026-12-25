@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { analyzeVaultHealth } from '../../src/vault/health'
+import { analyzeVaultHealth, describeIssues } from '../../src/vault/health'
 import { defaultSettings, type PasswordSettings } from '../../src/generator'
 import type { Entry } from '../../src/vault/entry'
 
@@ -21,6 +21,13 @@ function e(partial: Partial<Entry>): Entry {
 }
 
 describe('password health', () => {
+  it('lists several issues as one line, with a capital only at the start', () => {
+    expect(describeIssues([{ label: 'Weak password' }, { label: 'Password used on more than one account' }, { label: 'Website address is not encrypted (HTTP)' }]))
+      .toBe('Weak password, password used on more than one account, website address is not encrypted (HTTP)')
+    expect(describeIssues([{ label: 'No username' }])).toBe('No username')
+    expect(describeIssues([])).toBe('')
+  })
+
   it('reports reuse and weak patterns', () => {
     const now = Date.now()
     const pwGen: PasswordSettings = { ...defaultSettings('password') as PasswordSettings, length: 16 }

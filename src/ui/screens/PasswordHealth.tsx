@@ -1,4 +1,4 @@
-import type { EntryHealth } from '../../vault/health'
+import { describeIssues, type EntryHealth } from '../../vault/health'
 import type { Entry } from '../../vault/entry'
 import { Button, Card, Screen, Stats } from '../components'
 import { useHealthReport } from '../useHealthReport'
@@ -9,7 +9,7 @@ function Items({ items, kind, onOpen }: { items: EntryHealth[]; kind: 'finding' 
       // The whole row is pressable, but only the title is the button, so its label stays on one line.
       <li key={e.entryId} className="row-link relative flex-col !items-start !gap-0">
         <button type="button" onClick={() => onOpen(e.entryId)} className="min-h-11 max-w-full truncate font-semibold after:absolute after:inset-0 after:rounded-xl">{e.title}</button>
-        <p className="text-sm text-muted-foreground">{e.issues.filter((i) => i.kind === kind).map((i) => i.label).join(', ')}</p>
+        <p className="text-sm text-muted-foreground">{describeIssues(e.issues.filter((i) => i.kind === kind))}</p>
       </li>
     ))}</ul>
   )

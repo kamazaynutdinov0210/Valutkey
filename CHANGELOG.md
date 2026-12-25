@@ -39,6 +39,7 @@ The next version, 1.0.0-beta.3. The owner sets its date when it is released.
 - Overview puts what needs work first and leaves the rest quieter. Password health shows its counts only once the check is done.
 - A password that is only due soon is now called that, in amber. Red is kept for what is late.
 - Help is in the navigation once the vault is open, so its button no longer covers anything.
+- Dates on Apps are all written the same way, and several problems on one item in Password health read as one sentence.
 - Copy buttons show a tick and *Copied* for a moment. Dialogs grow from the button that opened them, and the parts of a screen appear shortly after one another. *Reduce motion* switches all movement off.
 - In the delete question on Apps, Cancel is selected first, so Enter cannot delete by accident.
 
