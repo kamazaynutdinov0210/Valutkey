@@ -182,6 +182,10 @@ describe('plain-language text', () => {
     expect(describeDueCount([], [item(0)])).toBe('1 password is due today.')
     expect(describeDueCount([], [item(1), item(3)])).toBe('2 passwords are due soon.')
   })
+  it('never names an item in that sentence, because a notification can show on a locked screen', () => {
+    const item = (daysUntilDue: number) => ({ entry: { title: 'Secret bank', username: 'sam' } as Entry, status: { state: daysUntilDue < 0 ? 'overdue' as const : 'soon' as const, due: ymd(2026, 6, 20), daysUntilDue } })
+    for (const text of [describeDueCount([item(-2)], []), describeDueCount([item(-2)], [item(1)]), describeDueCount([], [item(1)])]) expect(text).not.toMatch(/Secret|sam/)
+  })
 })
 
 describe('effective reminder status (LOGIC-001): one source of truth', () => {

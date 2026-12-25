@@ -84,10 +84,10 @@ Run on this version, on Linux with Node 22 and Chromium:
 | Check | Result |
 |---|---|
 | Lint, types, actions pinned to a commit | Pass |
-| Unit tests | 539 passed, 55 files |
-| Browser tests, computer and 360 px phone | 186 passed |
+| Unit tests | 544 passed, 55 files |
+| Browser tests, computer and 360 px phone | 194 passed |
 | Layout, site, navigation and motion tests again with a wider font | 28 passed |
-| Accessibility scan (axe, WCAG 2.2 A and AA) of every screen, in dark and in the light look that existed then | No problems found. A scan finds only part of what a person would |
+| Accessibility scan (axe, WCAG 2.2 A and AA) of every screen | No problems found. A scan finds only part of what a person would |
 | `npm audit`, all and production only | 0 known vulnerabilities |
 | Security headers in the build | Pass |
 | Two builds compared with `npm run checksums` | Identical |

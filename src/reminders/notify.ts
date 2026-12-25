@@ -28,13 +28,10 @@ export function shouldNotify(input: {
   return input.enabled && input.permission === 'granted' && input.count > 0 && input.lastDay !== input.today
 }
 
-/** Never names an entry: notifications can show on a locked screen. */
-export const dueMessage = (count: number): string =>
-  count === 1 ? '1 password is due for a change.' : `${count} passwords are due for a change.`
-
-/** Returns whether a notification was actually shown, so callers can record the day only on success. */
-export async function showDueNotification(count: number): Promise<boolean> {
-  const options = { body: dueMessage(count), icon: '/icon-192.png', tag: 'vaultkey-due' }
+/** Returns whether a notification was actually shown, so callers can record the day only on success.
+ *  The text counts and never names an entry: notifications can show on a locked screen. */
+export async function showDueNotification(body: string): Promise<boolean> {
+  const options = { body, icon: '/icon-192.png', tag: 'vaultkey-due' }
   try {
     // Android only allows notifications through the service worker.
     const registration = await navigator.serviceWorker?.getRegistration()

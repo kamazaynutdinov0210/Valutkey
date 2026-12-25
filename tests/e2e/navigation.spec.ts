@@ -54,7 +54,7 @@ test('reminder badge is announced and does not cover the mobile icon', async ({ 
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Due soon' })).toBeVisible()
 
-  const reminder = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: /^Reminders, \d+ due$/ })
+  const reminder = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: /^Reminders, 1 due soon$/ })
   await expect(reminder).toBeVisible()
   // The nav padding animates when the badge appears; measure only after the transition settles.
   await page.waitForTimeout(250)
