@@ -82,6 +82,8 @@ test.describe('applications module', () => {
     await expect(page.getByRole('heading', { name: 'Example bank' })).toBeVisible()
 
     await tab(page, 'Apps').click()
+    // The same way of writing a date as "Next change" on this line, not 12/25/2026.
+    await expect(page.getByText(/Last: [A-Z][a-z]{2} \d{1,2}, \d{4}\./)).toBeVisible()
     const changeButton = page.getByRole('button', { name: 'Change password' })
     await changeButton.focus()
     await changeButton.click()
