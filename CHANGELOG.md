@@ -32,17 +32,19 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 ### Changed
 - **A new design in one look, dark emerald.** The light look and the theme choice are gone; a theme saved by an older version is removed. Nothing else you saved changes.
 - **Phones have five tabs:** Vault, Overview, Reminders, Generator and Apps. Settings, Help, Quick find and Lock are in the top bar. Questions such as *Delete?* come up from the bottom, near your thumb.
-- A moving picture behind the sidebar: the dial of a safe turns, and its shield lights up. *Reduce motion* in Settings stops it.
+- **Moving pictures.** Green light flows over a mountain valley behind the first screens, at the foot of the sidebar and beside an open item, and a glowing shield floats on the first screens and in the Generator. All drawn for VaultKey and stored for offline use. *Reduce motion* in Settings stops them.
+- **Items have coloured signs** for a bank, mail, photos, a shop, travel or film, read from the name on your device only. Others keep their first letter.
+- Overview puts the password check, suggestions and score side by side, with *View all* under your favorites, recent items and activity.
 - **On a computer** the sidebar can show icons only, and the Vault shows how your passwords are doing beside the list.
 - The Vault has buttons for passwords, cards, secure notes, Wi-Fi and identities, each with its number.
 - Settings are grouped, with a list of sections beside them on a wide screen.
 - **Password health shows a percentage you can check yourself:** the share of your passwords with nothing to fix. The old number out of 100, which could not be explained, is gone. It lists what is wrong with a button to fix it and, apart from that, what you might improve.
 - Overview shows what is wrong, what is due, your favorites and what you used last, all from your own items.
 - *Add password* is now **Add item**.
-- **The Vault starts with search and your items.** Sorting and filters moved behind one *Filters* button on phones and beside an open item, so the first item shows without scrolling.
+- **The Vault starts with search and your items.** Sorting and filters moved behind one *Filters* button, so the first item shows without scrolling.
 - **Copy a password straight from the list**, without opening the item or showing the password.
 - An open item has each Copy button beside its value. *Change password*, *Duplicate* and *Delete* are together at the end.
-- The first screens show the dial of a safe. It turns while your password is being checked and never makes you wait.
+- A ring around the shield turns while your password is being checked, and never makes you wait.
 - Overview puts what needs work first and leaves the rest quieter. Password health shows its counts only once the check is done.
 - A password that is only due soon is now called that, in amber. Red is kept for what is late.
 - Help is in the navigation once the vault is open, so its button no longer covers anything.

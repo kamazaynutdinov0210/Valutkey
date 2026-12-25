@@ -36,6 +36,8 @@ export default {
       dangertext: 'rgb(var(--vk-danger-text) / <alpha-value>)',
       'warning-surface': 'rgb(var(--vk-warning-surface) / <alpha-value>)',
       warningtext: 'rgb(var(--vk-warning-text) / <alpha-value>)',
+      // Suggestions, and nothing else.
+      suggest: 'rgb(var(--vk-violet) / <alpha-value>)',
       // The deeper green of the first screens and the public pages' header.
       brand: 'rgb(var(--vk-brand-bg) / <alpha-value>)',
       'brand-card': 'rgb(var(--vk-brand-surface) / <alpha-value>)',

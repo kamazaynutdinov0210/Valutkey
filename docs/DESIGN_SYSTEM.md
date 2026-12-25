@@ -1,7 +1,8 @@
 # VaultKey design system
 
 The look of KAMAZAY: dark charcoal, deep emerald and a little bright green, calm and restrained. **There is one look**:
-no light version, no theme choice **(tested)**. The shield in its safe dial is the one bold thing; everything around it stays plain. The colours are CSS custom properties in
+no light version, no theme choice **(tested)**. The bold things are a glowing shield and a valley with green light flowing over
+it, after the owner's own picture; cards, lists and text stay plain. The colours are CSS custom properties in
 `src/index.css` and used through the semantic class names in `tailwind.config.ts`
 (`bg-surface`, `text-muted-foreground`, `border-line`, …).
 
@@ -32,9 +33,12 @@ Every value is written once, in `:root`.
 | `--vk-danger`, `--vk-danger-hover`, `--vk-on-danger` | `danger`, `danger-hover`, `on-danger` | Destructive button and its text |
 | `--vk-danger-text`, `--vk-danger-surface` | `dangertext`, `danger-surface` | Errors |
 | `--vk-warning-text`, `--vk-warning-surface` | `warningtext`, `warning-surface` | Warnings |
+| `--vk-tile-green`, `-blue`, `-lime`, `-violet` | `.tile`, `.tile-blue`, … | The square of an item or of a card's heading, with near-white signs at 4.5:1 |
+| `--vk-violet`, `--vk-violet-surface` | `suggest`, `.glow-violet` | The suggestions card and its button |
 | `--vk-brand-*` | `brand`, `brand-card`, `brand-line`, `brand-foreground`, `brand-muted`, `brand-accent`, `brand-accent-2` | The panel and the shield of the first screens |
 
-- **One hue per family (tested).** Greens and neutrals sit on OKLCH hue 162, amber on 79, red on 23.
+- **One hue per family (tested).** Greens and neutrals sit on OKLCH hue 162, amber on 79, red on 23. Item tiles may also be
+  blue (250), lime (130) or violet (295), and Suggestions are violet. These three are for nothing else.
   To add a shade, change lightness and chroma, never the hue.
 - **Contrast (tested).** Text reaches 4.5:1 on every surface it is used on, field edges and the focus ring 3:1.
   Green buttons have near-black text, because white on `#00C989` is hard to read.
@@ -52,8 +56,8 @@ Every value is written once, in `:root`.
   `shadow-danger`, `shadow-brand`. Never neutral grey.
 - **A surface means “you act on this”.** `Card` with `quiet` has none, and is for what is only worth knowing:
   suggestions, past activity, limits. A screen of equal cards has no order, so don't build one.
-- **Light, not decoration.** `.ambient` is one soft light behind the page and `.lit` marks the main card of a screen, one per screen. `.brand-panel` is the panel of the first screens. All radial with eased stops; no linear gradients **(tested)**.
-- **Glow is only for the shield and the main button.**
+- **Light, not decoration.** `.ambient` is one soft light behind the page and `.lit` marks the main card of a screen. `.glow-green` is for the open item in the list, the password check and what a check cannot tell; `.glow-violet` for suggestions. `.brand-panel` is the header of the public pages. All radial with eased stops; no linear gradients **(tested)**.
+- **Glow is only for the shield, the valley, the main button, tiles and the two glowing cards.**
 - A highlight reaches 12 px past its text (`.row-link` and the navigation), so the text itself
   stays on the column's edge.
 - To fade something, fade its container as one. Overlapping parts faded one by one show through each other.
@@ -76,17 +80,18 @@ Every value is written once, in `:root`.
   such as a title, may end in an ellipsis. The interface uses the device's own font, and some are far
   wider than Inter, so labels are also checked at 320 px with letters spaced out to match.
 
-- **One strong button per task.** Filled green is for the thing most people came to do: Copy on an item and in the
-  Generator, Add item in the Vault. A chosen tab or filter is `accent-soft`, so it does not look like a second one.
+- **One strong button per task.** Filled green is for the thing most people came to do: Copy on an item,
+  Generate new in the Generator, Add item in the Vault. A chosen kind of item is solid green too, like a switch.
 - A button that opens a delete question is `danger-quiet`. Solid red is the answer inside the question.
 
 ## Shared parts
 
 | Part | For |
 |---|---|
-| `ShieldArt`, `ScoreShield` (`shell/Shield.tsx`) | The shield of the first screens and empty lists; the shield whose edge fills with the score |
-| `ItemIcon`, `TYPE_SHAPES` (`vault/ItemIcon.tsx`) | The first letter of a login, or the shape of its type |
-| `Screen` (`icon`, `note`, `actions`, `wide`) | Title row of every screen |
+| `Scene` (`shell/Scene.tsx`) | The valley: whole behind the first screens, upright (`side`) in the sidebar and along the edge of an open item |
+| `ShieldArt`, `ShieldOnStand`, `ScoreRing` (`shell/Shield.tsx`) | The shield of the first screens and empty lists; the one on its stand in the Generator; the ring that fills with the score |
+| `ItemIcon`, `TYPE_SHAPES` (`vault/ItemIcon.tsx`) | What an item is for: the shape of its type, a sign when a login's name or category says bank, mail, photo, shop, travel or film, otherwise its first letter. The words are looked for on the device only |
+| `Screen` (`icon`, `note`, `bar`, `actions`, `wide`) | Title row of every screen. A `bar` takes the place of the title in a wide window |
 | `Card`, `Stats`, `Alert`, `EmptyState`, `Loading`, `Secret`, `Button`, `CopyIconButton` (`components.tsx`) | Everything inside it. `Secret` draws digits and symbols greener than letters |
 | `Dialog` | Centred, or a bottom sheet on a phone. One with a text field stays centred, clear of the on-screen keyboard |
 
@@ -97,8 +102,8 @@ and say what it cannot tell. With nothing to check there is no number. Never cal
 
 ## Page order
 
-- **The Vault is for finding and copying.** Search comes first, then the items. Filters are behind a button on a phone
-  and beside an open item, with the number that is on. Each item with a password has its own copy button, and it
+- **The Vault is for finding and copying.** Search comes first, then the kinds and the items. Other filters are behind
+  a button, with the number that is on. An open item stands beside the list, and keeps its place when the window changes width. Each item with a password has its own copy button, and it
   copies without showing anything.
 - Actions for a whole screen sit beside its title (`Screen` with `actions`). Actions for one value sit beside that value.
 - Help is in the navigation once the vault is open. The round button is only for screens without navigation.
@@ -124,13 +129,20 @@ and say what it cannot tell. With nothing to check there is no number. Never cal
   | `lift` | 180 ms | A card that is a button rises 2 px under the pointer |
   | `enter-page` | 260 ms | A new screen |
   | `enter-welcome` | 520 ms, 60 ms apart | First screens only, because they are seen rarely |
-  | `dial` | 1800 ms at most, once | The safe dial on the first screens turns while a password is checked. The vault opens as soon as it can, wherever the dial is |
+  | `dial` | 1800 ms at most, once | The ring around the shield turns while a password is checked. The vault opens as soon as it can, wherever the ring is |
+  | `nav-mark` | 260 ms | The mark in the sidebar slides to the screen just opened |
+  | `enter-ring` | 1040 ms, once | The score ring turns into place |
+  | `arrow`, `refresh`, `.tile` in a row | 180 to 260 ms | The arrow moves on, the refresh sign turns and a tile tilts, under the pointer or while held |
 
 - Nothing moves at a constant speed, and everything can be used from the first frame.
-- **One thing loops: the safe behind the sidebar** (`SafeArt`, 20 s a round), at the owner's wish. The dial turns like a
-  combination and the shield lights up when it comes to rest. It sits in the free space between Lock and Help. In a
-  window under 55rem high it lies behind the names, dimmed to 0.28 so they keep 4.5:1 over its brightest line
-  **(tested)**. Phones have no sidebar and no loop. Every part is a layer of its own and only `transform` and `opacity` change.
+- **Only pictures loop**, at the owner's wish: light flows over the valley and sparks rise from its forest, the shield floats while its glow
+  breathes and a glint crosses it, rings rise from its stand, and two tiles on Overview sway. Times are the
+  `--vk-time-drift`, `-wave`, `-float` and `-spark` tokens (7 to 46 s). The rules for them:
+  - They are decoration, hidden from screen readers, and never the only sign of anything.
+  - Each moving part is a picture of its own and only `transform` and `opacity` change. Across a whole window the mountains
+    stand still, because moving them costs frames on a computer without a graphics card.
+  - Text over them keeps 4.5:1 against the brightest spot behind it, at every moment **(tested**, `tests/e2e/scene.spec.ts`**)**.
+    In a window under 55rem high the names lie over the light, so the picture is dimmed as one group.
 - A password is never faded, moved or kept for an animation. Showing and hiding one is immediate.
 - Movement stops when the device asks for less, or when “Reduce motion” is on in Settings.
 
@@ -138,32 +150,33 @@ and say what it cannot tell. With nothing to check there is no number. Never cal
 
 | Rule | In VaultKey |
 |---|---|
-| Exaggeration | The large dial on the first screens, and a small spring on the star and the copy tick. A security warning never bounces, so it can't be taken for decoration |
+| Exaggeration | The large shield on the first screens, and a small spring on the star and the copy tick. A security warning never bounces, so it can't be taken for decoration |
 | Connection to the source | A dialog grows from its button, an opened panel comes from its heading, quick find from the top of the screen |
 | Staggered appearance | Parts of Overview and Settings, the first 8 vault rows, the first screens. Not search results: they change with every key |
 | Compression and expansion | Buttons and checkboxes give while held. Nothing that shows a password is ever stretched |
 | Elastic bounce | `--vk-ease-spring`, one small overshoot, on the star and the copy tick only |
-| Interaction thresholds | Deleting asks first and can be undone; erasing needs a typed word. Hover only changes colour |
-| Anticipation | The press on the button, and the dial that turns while a key is worked out. Nothing waits for it, and unlocking never does |
+| Interaction thresholds | Deleting asks first and can be undone; erasing needs a typed word. Hover changes colour, and moves an arrow or a tile a little |
+| Anticipation | The press on the button, and the ring that turns while a key is worked out. Nothing waits for it, and unlocking never does |
 | Fitts's law | Controls are at least 44 px high; the main ones sit at the bottom on phones |
 | Acceleration and deceleration | `--vk-ease-out` everywhere; no movement at a constant speed |
 | Natural smoothness | Only `transform` and `opacity`; no layout moves, so nothing flickers or jumps |
 | Inertia and momentum | The browser's own scrolling, unchanged |
 | Secondary actions | The tick on a copy button, the star, the strength meter |
-| Arc-based movement | Not used. There are no illustrations or floating objects that travel |
-| Background effects | One: the safe behind the sidebar. Everywhere else the background is still |
+| Arc-based movement | The light over the valley swings and tilts as it moves; sparks drift sideways while they rise |
+| Background effects | The valley in the places named above, and a faint band of light in the corner of each screen |
 | Timing | The `--vk-time-*` tokens in the table above |
 | Interruptible animation | Everything works from the first frame. Escape closes a dialog while it is still opening |
 | Follow-through | A short notice after saving, copying and deleting, never before the work is done |
 | Volume and depth | Surface steps, a light rim and tinted shadows. No blur |
-| Frequency of use | A press takes 120 ms, a screen 260 ms, the welcome screens 520 ms, the dial as long as unlocking takes |
-| Peak and ending | Every movement runs once and ends at rest. The safe behind the sidebar repeats, with a rest in every round |
+| Frequency of use | A press takes 120 ms, a screen 260 ms, the welcome screens 520 ms, the ring as long as unlocking takes |
+| Peak and ending | Every movement that answers an action runs once and ends at rest. Only pictures repeat, slowly |
 
 Dragging and swiping are not used either: VaultKey has nothing to reorder, and a swipe is too easy to make by accident for an action on a password.
 
 ## Icons and images
 
-- The dial (`Shield.tsx`) uses the parts of the Vault icon, in `brand-line`, around the shield and never behind text. Its larger version behind the sidebar is the one exception, see *Layout and motion*.
+- The valley, the light, the shield and its stand are original. `node scripts/render-artwork.mjs` draws them from formulas, in the one green,
+  into `src/assets/art/` (about 310 kB in all, stored for offline use). The shield has the outline of `ShieldMark`.
 - Checkboxes are drawn in CSS (`.check`), because the browser's empty one is neutral grey.
 - Inline SVG marks only (no icon dependency); one outline style, 2px stroke, decorative icons `aria-hidden`, icon-only controls get an accessible name. Emoji are never structural icons — favorites use an SVG star.
 - The favicon, app icons and `public/preview.png` are drawn from `ShieldMark.tsx` and the tokens by

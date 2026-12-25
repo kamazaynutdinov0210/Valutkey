@@ -69,7 +69,12 @@ function distance(rgb: number[], hue: number): number {
 const GREEN = 162
 const AMBER = 79
 const RED = 23
-const hueOf = (name: string) => (name.includes('danger') ? RED : name.includes('warning') ? AMBER : GREEN)
+// Only for the squares of items and the suggestions card.
+const BLUE = 250
+const LIME = 130
+const VIOLET = 295
+const HUES: [word: string, hue: number][] = [['danger', RED], ['warning', AMBER], ['blue', BLUE], ['lime', LIME], ['violet', VIOLET]]
+const hueOf = (name: string) => HUES.find(([word]) => name.includes(word))?.[1] ?? GREEN
 
 const tokens = (block: string) => [...block.matchAll(/--vk-([\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()] as const)
 const block = (selector: string) => {
@@ -110,6 +115,8 @@ describe('colour tokens', () => {
     ['warning-text', [...surfaces, 'warning-surface'], 4.5],
     ['on-accent', ['accent-strong', 'accent-stronger'], 4.5],
     ['on-danger', ['danger', 'danger-hover'], 4.5],
+    ['text', ['tile-green', 'tile-blue', 'tile-lime', 'tile-violet', 'violet-surface'], 4.5],
+    ['violet', ['violet-surface', 'surface-2'], 4.5],
     ['accent-vivid', surfaces, 3],
     ['accent-deep', ['surface', 'surface-2'], 3], // a part of a chart, always with its name and number
     ['field-edge', surfaces, 3],
@@ -132,15 +139,6 @@ describe('colour tokens', () => {
       }),
     )
     expect(low).toEqual([])
-  })
-
-  it('stay readable over the picture behind the sidebar', () => {
-    const values = new Map(tokens(block(':root')))
-    const rgb = (name: string) => values.get(name)!.split(' ').map(Number)
-    const opacity = Number(block('.safe-art').match(/opacity: ([\d.]+);/)![1])
-    // Its brightest colour, dimmed as a group, over the sidebar. Nothing in the picture can be brighter than this.
-    const line = rgb('brand-accent').map((v, i) => Math.round(v * opacity + rgb('bg-2')[i]! * (1 - opacity))).join(' ')
-    expect((luminance(values.get('text-muted')!) + 0.05) / (luminance(line) + 0.05)).toBeGreaterThanOrEqual(4.5)
   })
 
   it('define everything the styles use', () => {

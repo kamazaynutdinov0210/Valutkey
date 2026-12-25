@@ -3,11 +3,12 @@ import { hasPassword, itemType, ITEM_TYPE_LABELS, safeHttpUrl, type CustomField,
 import { TOTP_FIELD } from '../../vault/itemFields'
 import { parseTotp } from '../../vault/totp'
 import { secretClipboard } from '../clipboard'
-import { Alert, BACK, Button, Card, CopyButton, Icon, Screen, Secret } from '../components'
+import { Alert, BACK, Button, Card, CopyButton, EYE, EYE_OFF, Icon, Screen, Secret } from '../components'
 import { Dialog } from '../Dialog'
 import { getClipboardSeconds } from '../prefs'
 import { useHealthReport } from '../useHealthReport'
 import { describeIssues } from '../../vault/health'
+import { Scene } from '../shell/Scene'
 import { ItemIcon, Star } from './ItemIcon'
 import { TotpRow } from './TotpRow'
 import type { VaultApi } from '../useVault'
@@ -37,7 +38,7 @@ function ValueRow({ label, value, secret, onCopy, testId }: { label: string; val
       label={label}
       action={
         <>
-          {secret && <Button variant="secondary" aria-pressed={show} aria-label={`${show ? 'Hide' : 'Show'} ${name}`} onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</Button>}
+          {secret && <Button variant="secondary" aria-pressed={show} aria-label={`${show ? 'Hide' : 'Show'} ${name}`} title={`${show ? 'Hide' : 'Show'} ${name}`} className="!px-3" onClick={() => setShow(!show)}><Icon>{show ? EYE_OFF : EYE}</Icon></Button>}
           <CopyButton variant={secret ? 'primary' : 'secondary'} aria-label={`Copy ${name}`} onCopy={() => onCopy(value, label)} />
         </>
       }
@@ -102,15 +103,18 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
   }
 
   return (
-    <Screen title={entry.title} icon={<ItemIcon entry={entry} large />} note={entry.category ? `${ITEM_TYPE_LABELS[type].one}, ${entry.category}` : ITEM_TYPE_LABELS[type].one}>
-      <div className="flex flex-wrap gap-2">
+    <Screen title={entry.title} icon={<ItemIcon entry={entry} large />} className="item-card lit relative isolate rounded-[var(--vk-radius)] bg-surface p-5 shadow-card sm:p-6 md:pl-32"
+      note={<span className="flex flex-wrap gap-1.5 text-sm">{[ITEM_TYPE_LABELS[type].one, entry.category].filter(Boolean).map((t, i) => <span key={i} className="rounded-full bg-surface-2 px-2.5 py-0.5">{t}</span>)}</span>}
+      actions={<>
         <Button variant="secondary" aria-label="Back to vault" onClick={onBack}><Icon size={18}>{BACK}</Icon>Back</Button>
         <Button variant="secondary" onClick={() => void vault.toggleFavorite(entry.id)} aria-pressed={Boolean(entry.favorite)}><Star key={String(entry.favorite)} filled={Boolean(entry.favorite)} size={15} />{entry.favorite ? 'Favorited' : 'Favorite'}</Button>
         <Button variant="secondary" onClick={onEdit}>Edit</Button>
-      </div>
+      </>}>
+      {/* A window onto the valley, along the edge of the card. */}
+      <div className="absolute inset-y-0 left-0 -z-10 hidden w-[6.5rem] overflow-hidden rounded-l-[var(--vk-radius)] bg-background-2 md:block"><Scene side sparks /></div>
       {issues && <Alert><p className="font-semibold">{describeIssues(issues)}.</p></Alert>}
 
-      <Card className="lit !gap-6">
+      <div className="flex min-w-0 flex-col gap-5">
         {entry.username && <ValueRow label="Username" value={entry.username} onCopy={copy} />}
         {entry.email && <ValueRow label="Email" value={entry.email} onCopy={copy} />}
         {withPassword && (entry.password
@@ -123,10 +127,10 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
         {entry.notes && <Row label="Notes"><span className="whitespace-pre-wrap text-base">{entry.notes}</span></Row>}
         {entry.tags.length > 0 && <Row label="Tags"><span className="flex flex-wrap gap-1">{entry.tags.map((t) => <span key={t} className="rounded-full bg-surface-2 px-2.5 py-0.5 text-sm">{t}</span>)}</span></Row>}
         {rotation && <Row label="Reminder"><span className="text-base">Change it {describeRotation(entry.rotation!)}. {describeDue(rotation)}.</span></Row>}
-      </Card>
+      </div>
 
       {entry.history.length > 0 && (
-        <Card title={`Password history (${entry.history.length})`}>
+        <Card quiet className="!px-0" title={`Password history (${entry.history.length})`}>
           <p className="text-sm font-medium">{entry.history.length === 1 ? '1 earlier password is kept.' : `${entry.history.length} earlier passwords are kept.`}</p>
           <p className="text-sm text-muted-foreground">Previous versions are encrypted. Restoring one keeps the current password in this list.</p>
           <ul className="flex flex-col gap-2">
@@ -145,7 +149,7 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
         </Card>
       )}
 
-      <dl className="flex flex-col flex-wrap gap-x-10 gap-y-3 px-5 text-sm sm:flex-row">
+      <dl className="flex flex-col flex-wrap gap-x-10 gap-y-3 text-sm sm:flex-row">
         {([['Created', entry.createdAt], ['Last modified', entry.updatedAt], ['Last used', entry.lastAccessedAt]] as const).map(([label, at]) => at !== undefined && (
           <div key={label}><dt className="text-faint">{label}</dt><dd className="font-semibold text-muted-foreground">{date(at)}</dd></div>
         ))}

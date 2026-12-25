@@ -1,11 +1,14 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { Scene } from './Scene'
 import { ShieldArt } from './Shield'
 import { ShieldMark } from './ShieldMark'
 
 function Assurance({ title, children, icon }: { title: string; children: ReactNode; icon: ReactNode }) {
   return (
-    <div className="flex gap-3.5">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable={false} className="mt-px shrink-0 text-brand-accent">{icon}</svg>
+    <div className="flex gap-3.5 rounded-2xl bg-surface/90 p-4 shadow-card">
+      <span className="tile h-10 w-10 rounded-full">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable={false}>{icon}</svg>
+      </span>
       <p>
         <strong className="block text-base font-semibold">{title}</strong>
         <span className="mt-0.5 block text-brand-muted">{children}</span>
@@ -32,18 +35,23 @@ export function AuthLayout({ brand, title, subtitle, children, aside }: { brand?
     else heading.current?.focus({ preventScroll: true })
   }, [title])
   return (
-    <div className="auth min-h-svh bg-background text-foreground">
-      <div className="grid min-h-svh lg:grid-cols-2">
-        <aside className="brand-panel relative hidden text-brand-foreground lg:block">
+    <div className="auth relative isolate min-h-svh bg-background text-foreground">
+      <div className="fixed inset-0 -z-10"><Scene sparks /></div>
+      <div className="grid min-h-svh lg:grid-cols-[minmax(0,4fr)_minmax(0,3fr)]">
+        <aside className="relative hidden text-brand-foreground lg:block">
           {/* Stays in view while a long form scrolls beside it. */}
           <div className="sticky top-0 flex min-h-svh flex-col justify-between gap-8 p-10 xl:p-14">
             <Brand name={brand} />
-            <ShieldArt className="mx-auto w-[min(27rem,44svh,80%)]" />
+            <div className="relative flex flex-1 items-center">
+              <ShieldArt className="!absolute -right-2 top-1/2 w-[min(27rem,52svh,48%)] -translate-y-1/2" />
+              <div className="enter-welcome relative">
+                <h2 className="text-[34px] font-bold leading-[1.06] tracking-tight xl:text-[42px] min-[1400px]:text-[50px] 2xl:text-[58px]">Your vault,<br />on <span className="text-brand-accent">this device.</span></h2>
+                <p className="mt-4 max-w-[17rem] text-lg text-brand-foreground xl:max-w-xs">Encrypted locally. No account, no server. Recovery is yours alone.</p>
+              </div>
+            </div>
             <div>
-              <h2 className="text-balance text-[44px] font-bold leading-[1.05] tracking-tight xl:text-[52px]">Your vault, on this device.</h2>
-              <p className="mt-3 max-w-md text-lg text-brand-muted">Encrypted locally. No account, no server. Recovery is yours alone.</p>
-              <div className="enter-welcome mt-8 grid max-w-xl gap-6 text-sm xl:grid-cols-2">
-                {aside ?? (
+              <div className="enter-welcome grid max-w-2xl gap-4 text-sm xl:grid-cols-2">
+                {aside ? <div className="rounded-2xl bg-surface/90 p-4 shadow-card">{aside}</div> : (
                   <>
                     <Assurance title="Encrypted on this device" icon={<><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>}>
                       Decryption happens only here. VaultKey has no server to send your data to.
@@ -57,13 +65,13 @@ export function AuthLayout({ brand, title, subtitle, children, aside }: { brand?
             </div>
           </div>
         </aside>
-        <main className="ambient flex min-w-0 items-center justify-center px-4 pb-24 pt-6 sm:px-8 lg:py-12">
+        <main className="flex min-w-0 items-center justify-center px-4 pb-24 pt-6 sm:px-8 lg:py-12">
           <div className="enter-welcome w-full min-w-0 max-w-md">
             <div className="mb-6 flex flex-col items-center gap-4 lg:hidden">
               <ShieldArt className="w-[min(11rem,24svh)]" />
               <Brand name={brand} />
             </div>
-            <div className="rounded-3xl bg-surface p-6 shadow-card sm:p-8">
+            <div className="lit rounded-3xl bg-surface p-6 shadow-lg sm:p-8">
               <div className="mb-6">
                 <h1 ref={heading} tabIndex={-1} className="w-fit text-2xl font-bold tracking-tight">{title}</h1>
                 {subtitle && <p className="mt-2 text-base text-muted-foreground">{subtitle}</p>}

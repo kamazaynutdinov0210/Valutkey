@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import type { GeneratorSettings } from '../../generator'
 import type { Entry, ItemType } from '../../vault/entry'
 import type { SortKey } from '../../vault/search'
-import { Button, Card, Loading, Screen } from '../components'
+import { Button, Card, Screen } from '../components'
 import { useMediaQuery } from '../hooks'
 import { getLastBackupAt } from '../prefs'
-import { ScoreShield } from '../shell/Shield'
+import { ScoreRing } from '../shell/Shield'
 import { useHealthReport } from '../useHealthReport'
 import { PasswordHealth } from './PasswordHealth'
 import { EntryDetail } from '../vault/EntryDetail'
@@ -17,7 +17,7 @@ import type { VaultApi } from '../useVault'
 type View = { kind: 'list' } | { kind: 'health' } | { kind: 'detail'; id: string } | { kind: 'form'; id?: string; from?: 'health' } | { kind: 'rotate'; id: string; from?: 'health' }
 
 /** What another part of the app asked the Vault to show. It counts once: coming back later shows the list. */
-export type VaultRequest = { kind: 'detail'; id: string } | { kind: 'health' } | { kind: 'form' }
+export type VaultRequest = { kind: 'list'; favoritesOnly?: boolean; sort?: SortKey } | { kind: 'detail'; id: string } | { kind: 'health' } | { kind: 'form' }
 
 const UNDO_MS = 10_000
 
@@ -42,7 +42,11 @@ export function Vault({ vault, due, onReview, request, onArrived, onImport, onBa
 
   useEffect(() => {
     if (!request) return
-    setView(request)
+    if (request.kind === 'list') {
+      setView({ kind: 'list' })
+      setFavoritesOnly(request.favoritesOnly ?? false)
+      if (request.sort) setSort(request.sort)
+    } else setView(request)
     onArrived()
   }, [request, onArrived])
 
@@ -53,15 +57,18 @@ export function Vault({ vault, due, onReview, request, onArrived, onImport, onBa
       </Screen>
     )
   }
-  if (!vault.ready) {
-    return (
-      <Screen title="Vault">
-        <Loading>Opening your vault…</Loading>
-      </Screen>
-    )
-  }
 
-  const toList = () => setView({ kind: 'list' })
+  // Closing the item beside the list puts the focus back on its row, or on the title when the row is gone.
+  const toList = () => {
+    const closed = view.kind !== 'list' && view.kind !== 'health' ? view.id : undefined
+    setView({ kind: 'list' })
+    requestAnimationFrame(() => {
+      const row = wide && closed ? document.querySelector<HTMLElement>(`[data-item="${CSS.escape(closed)}"]`) : null
+      const next = row ?? document.querySelector<HTMLElement>('main h1')
+      next?.focus({ preventScroll: true })
+      if (!wide) window.scrollTo(0, 0)
+    })
+  }
   const current = view.kind !== 'list' && view.kind !== 'health' && view.id ? vault.entries.find((e) => e.id === view.id) : undefined
   const toDetail = (id: string) => setView({ kind: 'detail', id })
 
@@ -101,36 +108,10 @@ export function Vault({ vault, due, onReview, request, onArrived, onImport, onBa
   }
   // Someone working through Password health goes back to it after each fix.
   const after = (id: string) => ((view.kind === 'form' || view.kind === 'rotate') && view.from === 'health' ? setView({ kind: 'health' }) : toDetail(id))
-  const withSide = roomy && vault.entries.length > 0
 
-  const listPane = (beside: boolean) => (
-    <EntryList
-      vault={vault}
-      query={query}
-      onQuery={setQuery}
-      tag={tag}
-      onTag={setTag}
-      onOpen={(id) => { void vault.markAccessed(id); toDetail(id) }}
-      onAdd={() => setView({ kind: 'form' })}
-      due={due}
-      onReview={onReview}
-      onHealth={withSide || beside ? undefined : () => setView({ kind: 'health' })}
-      sort={sort}
-      onSort={setSort}
-      favoritesOnly={favoritesOnly}
-      onFavoritesOnly={setFavoritesOnly}
-      category={category}
-      onCategory={setCategory}
-      type={type}
-      onType={setType}
-      onImport={onImport}
-      beside={beside}
-    />
-  )
-
-  // Master–detail on wide screens: the list stays put while the selected entry (or its
-  // edit/rotate form) shows beside it. Below `lg` the detail pane replaces the list,
-  // exactly as before, and the list pane is not mounted at all.
+  // Master and detail on wide screens: the list stays put while the selected item (or its form) shows beside it.
+  // Below `lg` the detail replaces the list. It
+  // keeps its place in the page either way, so turning a tablet never empties a half-filled form.
   const detailPane =
     view.kind === 'detail' && current ? (
       <EntryDetail
@@ -148,28 +129,41 @@ export function Vault({ vault, due, onReview, request, onArrived, onImport, onBa
       <RotateView key={current.id} vault={vault} entry={current} onDone={() => after(current.id)} onCancel={() => after(current.id)} />
     ) : null
 
-  if (detailPane) {
-    return (
-      <>
-        <div className={wide ? 'max-w-[100rem] lg:grid lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] 2xl:grid-cols-[30rem_minmax(0,1fr)] lg:items-start lg:gap-8' : undefined}>
-          {wide && <div className="min-w-0">{listPane(true)}</div>}
-          {/* Beside a long list the details stay in view and scroll on their own. The padding leaves room for focus rings. */}
-          <div className={wide ? 'min-w-0 lg:sticky lg:top-0 lg:-mx-3 lg:-my-4 lg:max-h-svh lg:overflow-y-auto lg:px-3 lg:py-4' : 'min-w-0'}>{detailPane}</div>
-        </div>
-        {undoBanner}
-      </>
-    )
-  }
+  const side = detailPane ? (
+    // Beside a long list the details stay in view and scroll on their own. The padding leaves room for focus rings.
+    <div className="min-w-0 lg:sticky lg:top-0 lg:-mx-3 lg:-my-4 lg:max-h-svh lg:overflow-y-auto lg:px-3 lg:py-4">{detailPane}</div>
+  ) : roomy && vault.entries.length > 0 ? (
+    <AtAGlance entries={vault.entries} onHealth={() => setView({ kind: 'health' })} onBackup={onBackup} />
+  ) : null
 
   return (
     <>
       {undoBanner}
-      {withSide ? (
-        <div className="max-w-[100rem] items-start gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_17rem] 2xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:gap-8">
-          {listPane(false)}
-          <AtAGlance entries={vault.entries} onHealth={() => setView({ kind: 'health' })} onBackup={onBackup} />
-        </div>
-      ) : listPane(false)}
+      <EntryList
+        vault={vault}
+        query={query}
+        onQuery={setQuery}
+        tag={tag}
+        onTag={setTag}
+        onOpen={(id) => { void vault.markAccessed(id); toDetail(id) }}
+        onAdd={() => setView({ kind: 'form' })}
+        due={due}
+        onReview={onReview}
+        onHealth={side ? undefined : () => setView({ kind: 'health' })}
+        sort={sort}
+        onSort={setSort}
+        favoritesOnly={favoritesOnly}
+        onFavoritesOnly={setFavoritesOnly}
+        category={category}
+        onCategory={setCategory}
+        type={type}
+        onType={setType}
+        onImport={onImport}
+        side={side}
+        beside={Boolean(detailPane)}
+        alone={Boolean(detailPane) && !wide}
+        selected={detailPane ? current?.id : undefined}
+      />
     </>
   )
 }
@@ -181,7 +175,7 @@ function AtAGlance({ entries, onHealth, onBackup }: { entries: Entry[]; onHealth
   return (
     <aside aria-label="At a glance" className="sticky top-9 flex flex-col gap-5">
       <Card className="lit items-start !gap-4">
-        <ScoreShield report={report} pending={pending} className="w-28 self-center" />
+        <ScoreRing report={report} pending={pending} className="w-32 self-center" />
         <p className="text-pretty">
           {pending > 0 ? `Checking your passwords. ${pending} left.`
             : report.checked === 0 ? 'There are no passwords to check yet.'

@@ -50,7 +50,7 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       injectManifest: {
-        globPatterns: ['**/*.{js,css,html,svg,png,wasm,webmanifest,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,wasm,webmanifest,woff2}', 'assets/{valley,valley-side,light-1,light-2,shield,stand}-*.webp'],
         // The link preview image and the public pages are not part of the app, so they are not kept for offline use.
         globIgnores: ['preview.png', '{about,privacy,terms}/**', 'assets/site-*'],
         // the typed-password dictionaries are one big chunk; cache it so the meter works offline

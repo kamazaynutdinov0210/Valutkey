@@ -31,6 +31,12 @@ export const Icon = ({ size = 20, children, className = '' }: { size?: number; c
 )
 export const PLUS = <path d="M12 5v14M5 12h14" />
 export const REFRESH = <><path d="M20 11a8 8 0 1 0-1.6 5.9" /><path d="M20.5 4.5V11H14" /></>
+export const NEXT = <path d="M5 12h14M13 6l6 6-6 6" />
+export const EYE = <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></>
+export const EYE_OFF = <><path d="M9.5 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.8 3.5M6 7.6A17 17 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.4-1.2" /><path d="M4 4l16 16" /></>
+export const BULB = <><path d="M9 17.5h6M10 21h4" /><path d="M8.7 14.6a6.3 6.3 0 1 1 6.6 0c-.8.6-1 1.2-1 2.9H9.7c0-1.7-.2-2.3-1-2.9z" /></>
+export const CHECK_SHIELD = <><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" /><path d="M9 12l2 2 4-4" /></>
+export const WARN = <><path d="M12 3.5 2.5 20h19z" /><path d="M12 10v4.5M12 17.3h.01" /></>
 export const BACK = <path d="M19 12H5M11 6l-6 6 6 6" />
 export const EXTERNAL = <path d="M14 4h6v6M20 4l-9 9M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" />
 const SHEETS = <><rect x="9" y="9" width="12" height="12" rx="2.5" /><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5" /></>
@@ -238,13 +244,13 @@ export function StrengthMeter({ strength }: { strength: Strength | null }) {
   )
 }
 
-/** Plain figures side by side. They share the card they sit in, and every label shows in full. `warn` is for counts of
+/** Plain figures side by side, each in a box of its own, and every label shows in full. `warn` is for counts of
     problems: one above zero stands out. */
 export function Stats({ label, items, warn, className = '' }: { label: string; items: [string, number][]; warn?: boolean; className?: string }) {
   return (
-    <ul aria-label={label} className={`grid grid-cols-2 gap-x-6 gap-y-5 pt-3 ${items.length % 4 ? 'sm:grid-cols-3' : 'sm:grid-cols-4'} ${className}`}>
+    <ul aria-label={label} className={`grid grid-cols-2 gap-3 pt-1 ${items.length % 4 ? 'sm:grid-cols-3' : 'sm:grid-cols-4'} ${className}`}>
       {items.map(([name, value]) => (
-        <li key={name}>
+        <li key={name} className="rounded-2xl bg-field p-4">
           <span className={`block text-3xl font-bold leading-tight tracking-tight ${warn && value > 0 ? 'text-warningtext' : ''}`}>{value}</span>
           <span className="block text-sm text-muted-foreground">{name}</span>
         </li>
@@ -315,8 +321,10 @@ export function Toast({ children }: { children: ReactNode }) {
 }
 
 /** `inSequence` lets the parts of a screen appear one after another instead of all at once. `actions` sit beside the title.
-    `icon` stands before the title and `note` under it. `wide` is for screens that put things side by side. */
-export function Screen({ title, icon, note, inSequence, wide, actions, children }: { title: string; icon?: ReactNode; note?: ReactNode; inSequence?: boolean; wide?: boolean; actions?: ReactNode; children: ReactNode }) {
+    `icon` stands before the title and `note` under it. A `bar`, such as a search box, takes the title's place in
+    a wide window, where the sidebar already says which screen this is; the title stays for screen readers. `bare`
+    leaves out the whole header, because one of the children has its own. `wide` is for screens that put things side by side. */
+export function Screen({ title, icon, note, bar, bare, inSequence, wide, actions, className = '', children }: { title: string; icon?: ReactNode; note?: ReactNode; bar?: ReactNode; bare?: boolean; inSequence?: boolean; wide?: boolean; actions?: ReactNode; className?: string; children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null)
   // A new screen replaces the one that had focus. Moving focus to its heading tells screen readers where they are
   // and keeps keyboard users from being dropped back at the top of the page.
@@ -331,13 +339,14 @@ export function Screen({ title, icon, note, inSequence, wide, actions, children 
     </h1>
   )
   return (
-    <section className={`${inSequence ? 'enter-sequence' : 'enter-page'} flex w-full ${wide ? 'max-w-[100rem]' : 'max-w-4xl'} flex-col gap-5`}>
-      {actions || icon || note ? (
+    <section className={`${inSequence ? 'enter-sequence' : 'enter-page'} flex w-full ${wide ? 'max-w-[100rem]' : 'max-w-4xl'} flex-col gap-5 ${className}`}>
+      {bare ? null : actions || icon || note || bar ? (
         <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-          <div className="flex min-w-0 max-w-full items-center gap-4">
+          <div className={`flex min-w-0 max-w-full items-center gap-4 ${bar ? 'lg:sr-only' : ''}`}>
             {icon}
             <div className="min-w-0">{h1}{note && <p className="mt-1 text-muted-foreground">{note}</p>}</div>
           </div>
+          {bar && <div className="order-last w-full min-w-0 lg:order-none lg:w-auto lg:max-w-2xl lg:flex-1">{bar}</div>}
           {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
         </header>
       ) : h1}

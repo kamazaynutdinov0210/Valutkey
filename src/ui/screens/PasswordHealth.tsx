@@ -1,7 +1,7 @@
 import { describeIssues, type EntryHealth } from '../../vault/health'
 import type { Entry } from '../../vault/entry'
-import { BACK, Button, Card, Icon, Screen, Stats } from '../components'
-import { ScoreShield } from '../shell/Shield'
+import { BACK, BULB, Button, Card, CHECK_SHIELD, Icon, NEXT, Screen, Stats, WARN } from '../components'
+import { ScoreRing } from '../shell/Shield'
 import { useHealthReport } from '../useHealthReport'
 
 interface Props {
@@ -27,7 +27,7 @@ function Items({ items, kind, onOpen, onFix, onEdit }: { items: EntryHealth[]; k
             <button type="button" onClick={() => onOpen(e.entryId)} className="min-h-7 max-w-full truncate font-semibold after:absolute after:inset-0 after:rounded-xl">{e.title}</button>
             <p className="text-sm text-muted-foreground">{describeIssues(e.issues.filter((i) => i.kind === kind))}</p>
           </div>
-          {label && <Button variant="secondary" aria-label={`${label} for ${e.title}`} onClick={() => run(e.entryId)} className="relative">{label}</Button>}
+          {label && <Button variant="secondary" aria-label={`${label} for ${e.title}`} onClick={() => run(e.entryId)} className="relative">{label}<Icon size={18} className="arrow">{NEXT}</Icon></Button>}
         </li>
       )
     })}</ul>
@@ -40,12 +40,12 @@ export function PasswordHealth({ entries, onOpen, onFix, onEdit, onBack }: Props
   // An item can have both a problem and a suggestion; the suggestion is listed too, but in its own place.
   const advice = [...report.findings.filter((e) => e.issues.some((i) => i.kind === 'advice')), ...report.advice]
   return (
-    <Screen title="Password health" wide actions={<Button variant="secondary" onClick={onBack}><Icon size={18}>{BACK}</Icon>Back to vault</Button>}>
+    <Screen title="Password health" wide note="Worked out here, on this device." actions={<Button variant="secondary" onClick={onBack}><Icon size={18}>{BACK}</Icon>Back to vault</Button>}>
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-5">
           <Card className="lit">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-              <ScoreShield report={report} pending={pending} className="w-28" />
+              <span aria-hidden="true" className={`tile bob h-16 w-16 rounded-2xl ${report.withFindings > 0 ? 'tile-danger' : ''}`}><Icon size={34}>{report.withFindings > 0 ? WARN : CHECK_SHIELD}</Icon></span>
               <div className="min-w-0 flex-1 basis-56">
                 <h2 className="text-lg font-bold tracking-tight">Problems found</h2>
                 {pending > 0 ? (
@@ -59,6 +59,7 @@ export function PasswordHealth({ entries, onOpen, onFix, onEdit, onBack }: Props
                 )}
                 {pending === 0 && report.checked > 0 && <p className="mt-1 text-sm text-muted-foreground">The percentage is the share of these items with nothing to fix.</p>}
               </div>
+              <ScoreRing report={report} pending={pending} className="mx-auto w-28 sm:mx-0" />
             </div>
             {pending === 0 && report.checked > 0 && <Stats warn label="Problems found" items={[['Weak', report.weak], ['Reused', report.reused], ['No password', report.missingPassword], ['Address without encryption', report.insecureUrls]]} />}
           </Card>
@@ -96,11 +97,15 @@ export function PasswordHealth({ entries, onOpen, onFix, onEdit, onBack }: Props
               ].map(([word, meaning]) => <div key={word}><dt className="font-semibold text-foreground">{word}</dt><dd>{meaning}</dd></div>)}
             </dl>
           </Card>
-          <Card title="What this can’t tell you" quiet>
-            <p className="text-sm text-muted-foreground">
+          <section className="glow-green flex gap-4 rounded-[var(--vk-radius)] p-5">
+            <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-warning-surface text-warningtext"><Icon size={26}>{BULB}</Icon></span>
+            <div className="min-w-0">
+            <h2 className="text-lg font-bold tracking-tight">What this can’t tell you</h2>
+            <p className="mt-1 text-sm">
               VaultKey looks only at what is saved here, on this device. It does not check whether a password has leaked, whether a website is safe, or whether an account uses two-step verification. Strength is an estimate. An empty list does not prove that your accounts are secure.
             </p>
-          </Card>
+            </div>
+          </section>
         </div>
       </div>
     </Screen>

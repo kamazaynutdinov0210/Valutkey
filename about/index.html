@@ -43,17 +43,22 @@
       </div>
     </header>
     <main id="main">
-      <section class="brand-panel text-brand-foreground">
+      <section class="brand-panel relative isolate text-brand-foreground">
+        <div aria-hidden="true" class="scene scene-quiet -z-10">
+          <img src="/src/assets/art/valley.webp" alt="" class="scene-land" />
+          <img src="/src/assets/art/light-2.webp" alt="" class="scene-wave-2" />
+          <img src="/src/assets/art/light-1.webp" alt="" class="scene-wave" />
+        </div>
         <div class="site-width pt-14 md:pt-20">
           <div class="grid items-end gap-8 lg:grid-cols-[3fr_2fr]">
             <h1 class="site-title">Your passwords, kept on your own device.</h1>
             <div class="flex flex-col gap-5 lg:pb-2">
-              <p class="text-lg text-brand-muted">VaultKey locks everything you save with one master password, right in your browser. There is no account to make and no server holding a copy.</p>
+              <p class="text-lg">VaultKey locks everything you save with one master password, right in your browser. There is no account to make and no server holding a copy.</p>
               <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
                 <a href="/" class="press inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl bg-brand-accent px-5 font-semibold text-brand shadow-brand hover:bg-brand-accent-2">Open VaultKey</a>
                 <a href="#install" class="site-link font-semibold">Install it as an app</a>
               </div>
-              <p class="text-sm text-brand-muted"><strong class="text-brand-foreground">This is a beta.</strong> No outside expert has checked it yet, so don’t keep anything in it that you can’t afford to lose.</p>
+              <p class="text-sm"><strong>This is a beta.</strong> No outside expert has checked it yet, so don’t keep anything in it that you can’t afford to lose.</p>
             </div>
           </div>
           <div class="mt-12 grid items-end gap-5 md:mt-16 md:grid-cols-[1fr_15rem]">
