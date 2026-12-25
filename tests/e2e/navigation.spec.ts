@@ -80,3 +80,14 @@ test('reminder badge is announced and does not cover the mobile icon', async ({ 
   expect(overlapX * overlapY, JSON.stringify(geometry)).toBe(0)
   expect(geometry.overflow).toBeLessThanOrEqual(1)
 })
+
+test('a new screen opens at its top, even after a little scrolling', async ({ page }) => {
+  await createVault(page)
+  const go = (name: string) => page.getByRole('navigation', { name: /^(Main|More)$/ }).getByRole('button', { name }).click()
+  await go('Settings')
+  await page.evaluate(() => window.scrollTo(0, 40))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(40)
+  await go('Generator')
+  await expect(page.getByRole('heading', { name: 'Generator', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})

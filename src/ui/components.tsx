@@ -330,8 +330,8 @@ export function Screen({ title, icon, note, bar, bare, inSequence, wide, actions
   // and keeps keyboard users from being dropped back at the top of the page.
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
-    // The page may still be scrolled from the last screen. Start this one at its top.
-    if ((heading.current?.getBoundingClientRect().top ?? 0) < 0) window.scrollTo(0, 0)
+    // The page may still be scrolled from the last screen, with this title cut off or under the phone's top bar.
+    if (heading.current && heading.current.getBoundingClientRect().top < (window.innerWidth < 768 ? 64 : 24)) window.scrollTo(0, 0)
   }, [])
   const h1 = (
     <h1 ref={heading} tabIndex={-1} className="w-fit max-w-full text-[28px] font-bold leading-tight tracking-tight md:text-[34px] text-foreground [overflow-wrap:anywhere]">

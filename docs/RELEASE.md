@@ -43,7 +43,7 @@ Expected at this revision:
 | Gate | Expected |
 |---|---|
 | `npm test` | 543 passing, 55 files |
-| `npx playwright test` | 201 passing (desktop + 360 px phone) |
+| `npx playwright test` | 203 passing (desktop + 360 px phone) |
 | `npm audit` / `audit:prod` | 0 vulnerabilities |
 | `check:headers:file` | all checks pass |
 
