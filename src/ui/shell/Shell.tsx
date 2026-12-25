@@ -11,6 +11,7 @@ import { describeError } from '../messages'
 import { secretClipboard } from '../clipboard'
 import { CommandPalette, type Command } from '../CommandPalette'
 import { Icon, SaveStatus } from '../components'
+import { SafeArt } from './Shield'
 import { ShieldMark } from './ShieldMark'
 import { getAutoBackupEnabled, getAutoBackupIntervalHours, getAutoBackupRun, getAutoLockMinutes, getBackgroundEnabled, getLastBackupAt, getLastNotifiedDay, getNarrowSidebar, getNotifyEnabled, getSessionLimitHours, setAutoBackupEnabled, setAutoBackupIntervalHours, setAutoBackupRun, setLastBackupAt, setLastNotifiedDay, setNarrowSidebar } from '../prefs'
 import { useMediaQuery, useSessionState } from '../hooks'
@@ -257,6 +258,10 @@ export function Shell({ onHelp }: { onHelp: () => void }) {
         aria-label="Main"
         className={`fixed inset-x-0 bottom-0 z-20 flex bg-background-2 pb-[env(safe-area-inset-bottom)] shadow-lg md:sticky md:top-0 md:h-svh md:shrink-0 md:flex-col md:py-6 md:shadow-card ${narrow ? 'md:w-20 md:items-center' : 'md:w-64 md:pl-6 md:pr-5'}`}
       >
+        {/* In the middle of the space between Lock and Help. */}
+        <div className="absolute inset-0 -z-10 hidden overflow-hidden md:block">
+          <SafeArt className={`absolute left-1/2 top-[calc(50%+12.25rem)] -translate-x-1/2 -translate-y-1/2 ${narrow ? 'w-36' : ''}`} />
+        </div>
         <p className="mb-7 hidden items-center gap-3 text-lg font-bold tracking-tight md:flex">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-card text-brand-accent">
             <ShieldMark size={20} />

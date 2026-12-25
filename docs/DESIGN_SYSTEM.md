@@ -126,7 +126,11 @@ and say what it cannot tell. With nothing to check there is no number. Never cal
   | `enter-welcome` | 520 ms, 60 ms apart | First screens only, because they are seen rarely |
   | `dial` | 1800 ms at most, once | The safe dial on the first screens turns while a password is checked. The vault opens as soon as it can, wherever the dial is |
 
-- Nothing moves at a constant speed, nothing loops, and everything can be used from the first frame.
+- Nothing moves at a constant speed, and everything can be used from the first frame.
+- **One thing loops: the safe behind the sidebar** (`SafeArt`, 20 s a round), at the owner's wish. The dial turns like a
+  combination and the shield lights up when it comes to rest. It sits in the free space between Lock and Help. In a
+  window under 55rem high it lies behind the names, dimmed to 0.28 so they keep 4.5:1 over its brightest line
+  **(tested)**. Phones have no sidebar and no loop. Every part is a layer of its own and only `transform` and `opacity` change.
 - A password is never faded, moved or kept for an animation. Showing and hiding one is immediate.
 - Movement stops when the device asks for less, or when “Reduce motion” is on in Settings.
 
@@ -147,19 +151,19 @@ and say what it cannot tell. With nothing to check there is no number. Never cal
 | Inertia and momentum | The browser's own scrolling, unchanged |
 | Secondary actions | The tick on a copy button, the star, the strength meter |
 | Arc-based movement | Not used. There are no illustrations or floating objects that travel |
-| Background effects | Still. Depth comes from surface colours |
+| Background effects | One: the safe behind the sidebar. Everywhere else the background is still |
 | Timing | The `--vk-time-*` tokens in the table above |
 | Interruptible animation | Everything works from the first frame. Escape closes a dialog while it is still opening |
 | Follow-through | A short notice after saving, copying and deleting, never before the work is done |
 | Volume and depth | Surface steps, a light rim and tinted shadows. No blur |
 | Frequency of use | A press takes 120 ms, a screen 260 ms, the welcome screens 520 ms, the dial as long as unlocking takes |
-| Peak and ending | Every movement runs once and ends at rest. Nothing loops |
+| Peak and ending | Every movement runs once and ends at rest. The safe behind the sidebar repeats, with a rest in every round |
 
 Dragging and swiping are not used either: VaultKey has nothing to reorder, and a swipe is too easy to make by accident for an action on a password.
 
 ## Icons and images
 
-- The dial (`Shield.tsx`) uses the parts of the Vault icon, in `brand-line`, around the shield and never behind text.
+- The dial (`Shield.tsx`) uses the parts of the Vault icon, in `brand-line`, around the shield and never behind text. Its larger version behind the sidebar is the one exception, see *Layout and motion*.
 - Checkboxes are drawn in CSS (`.check`), because the browser's empty one is neutral grey.
 - Inline SVG marks only (no icon dependency); one outline style, 2px stroke, decorative icons `aria-hidden`, icon-only controls get an accessible name. Emoji are never structural icons — favorites use an SVG star.
 - The favicon, app icons and `public/preview.png` are drawn from `ShieldMark.tsx` and the tokens by

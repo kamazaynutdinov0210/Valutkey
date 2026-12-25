@@ -71,6 +71,7 @@
     --vk-time-page: 260ms;
     --vk-time-welcome: 520ms;
     --vk-time-dial: 1800ms;
+    --vk-time-safe: 20s; /* one round of the picture behind the sidebar */
     --vk-stagger: 60ms;
     --vk-stagger-small: 20ms;
     --vk-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -373,6 +374,48 @@
   .auth:has(form[aria-busy='true']) .dial {
     animation: vk-turn var(--vk-time-dial) var(--vk-ease-turn);
   }
+  /* The picture behind the sidebar. It is dimmed as one group, so its layers never show through each other. */
+  .safe-art {
+    /* As large as the space between Lock and Help. A low window has no such space: the picture then lies behind the
+       names, so faint that they stay at 4.5:1 over its brightest line. */
+    width: clamp(16rem, calc(100svh - 39.5rem), 22rem);
+    opacity: 0.28;
+  }
+  @media (min-height: 55rem) {
+    .safe-art {
+      opacity: 0.6;
+    }
+  }
+  .safe-art > * {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .safe-glow {
+    background-image: radial-gradient(
+      closest-side,
+      rgb(var(--vk-brand-glow) / 0.8) 0%,
+      rgb(var(--vk-brand-glow) / 0.62) 18%,
+      rgb(var(--vk-brand-glow) / 0.36) 40%,
+      rgb(var(--vk-brand-glow) / 0.15) 62%,
+      rgb(var(--vk-brand-glow) / 0.04) 82%,
+      rgb(var(--vk-brand-glow) / 0) 100%
+    );
+    animation: vk-safe-glow var(--vk-time-safe) var(--vk-ease-turn) infinite;
+  }
+  .safe-dial {
+    animation: vk-safe-dial var(--vk-time-safe) var(--vk-ease-turn) infinite;
+  }
+  .safe-dial-inner {
+    animation: vk-safe-dial-inner var(--vk-time-safe) var(--vk-ease-turn) infinite;
+  }
+  .safe-light {
+    animation: vk-safe-light var(--vk-time-safe) var(--vk-ease-turn) infinite;
+  }
+  .safe-lit {
+    animation: vk-safe-lit var(--vk-time-safe) var(--vk-ease-turn) infinite;
+  }
   .pop {
     animation: vk-pop var(--vk-time-small) var(--vk-ease-spring) backwards;
   }
@@ -401,6 +444,32 @@
   45% { transform: rotate(150deg); }
   75% { transform: rotate(60deg); }
   100% { transform: rotate(90deg); }
+}
+/* Right, left, right, then at rest. A quarter turn of the dial looks the same, so the next round starts without a jump. */
+@keyframes vk-safe-dial {
+  0% { transform: rotate(0deg); }
+  28% { transform: rotate(171deg); }
+  50% { transform: rotate(45deg); }
+  72%, 100% { transform: rotate(180deg); }
+}
+@keyframes vk-safe-dial-inner {
+  0% { transform: rotate(0deg); }
+  28% { transform: rotate(-105deg); }
+  50% { transform: rotate(45deg); }
+  72%, 100% { transform: rotate(-60deg); }
+}
+@keyframes vk-safe-light {
+  0% { transform: rotate(0deg); }
+  50% { transform: rotate(400deg); }
+  100% { transform: rotate(720deg); }
+}
+@keyframes vk-safe-glow {
+  0%, 60%, 100% { opacity: 0.45; }
+  80% { opacity: 1; }
+}
+@keyframes vk-safe-lit {
+  0%, 66%, 100% { opacity: 0; }
+  76%, 86% { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

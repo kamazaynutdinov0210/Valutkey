@@ -32,6 +32,7 @@ The next version, 1.0.0-beta.3. The owner sets its date when it is released.
 ### Changed
 - **A new design in one look, dark emerald.** The light look and the theme choice are gone; a theme saved by an older version is removed. Nothing else you saved changes.
 - **Phones have five tabs:** Vault, Overview, Reminders, Generator and Apps. Settings, Help, Quick find and Lock are in the top bar. Questions such as *Delete?* come up from the bottom, near your thumb.
+- A moving picture behind the sidebar: the dial of a safe turns, and its shield lights up. *Reduce motion* in Settings stops it.
 - **On a computer** the sidebar can show icons only, and the Vault shows how your passwords are doing beside the list.
 - The Vault has buttons for passwords, cards, secure notes, Wi-Fi and identities, each with its number.
 - Settings are grouped, with a list of sections beside them on a wide screen.
