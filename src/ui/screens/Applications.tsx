@@ -3,13 +3,15 @@ import { safeHttpUrl } from '../../vault/entry'
 import type { Entry, EntryInput } from '../../vault/entry'
 import { buildApplicationGroups, isAccount, isDueSoon, isOverdue, nextReminderEnabled } from '../../vault/applications'
 import { effectiveRotationStatus, formatYMD } from '../../reminders/schedule'
-import { Button, Card, Screen, SearchField, Skeleton, Toast, Toggle } from '../components'
+import { Button, Card, Loading, Screen, SearchField, Toast, Toggle } from '../components'
+import { ItemIcon, Star } from '../vault/ItemIcon'
+import { Connections } from './Connections'
 import { Dialog } from '../Dialog'
 import type { VaultApi } from '../useVault'
 import { useSessionState } from '../hooks'
 import { recordActivity } from '../../security/activityStore'
 
-interface Props { vault: VaultApi }
+interface Props { vault: VaultApi; /** Opens a section of Settings. */ onManage: (section: string) => void }
 
 type Filter = 'all' | 'active' | 'archived' | 'due' | 'overdue' | 'favorites'
 type Sort = 'name' | 'lastChange' | 'nextChange' | 'status'
@@ -17,9 +19,7 @@ type Sort = 'name' | 'lastChange' | 'nextChange' | 'status'
 // Written like formatYMD, because both kinds of date share a line.
 const date = (ts: number) => new Date(ts).toLocaleDateString(undefined, { dateStyle: 'medium' })
 
-// helpers imported from ../../vault/applications
-
-export function Applications({ vault }: Props) {
+export function Applications({ vault, onManage }: Props) {
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('name')
   const [query, setQuery] = useState('')
@@ -43,8 +43,6 @@ export function Applications({ vault }: Props) {
       toastTimer.current = null
     }, 3000)
   }
-
-  // grouping handled by buildApplicationGroups
 
   const filteredGroups = useMemo(
     () => buildApplicationGroups(vault.entries, filter, query, sort),
@@ -120,20 +118,18 @@ export function Applications({ vault }: Props) {
   if (!vault.ready) {
     return (
       <Screen title="Applications & Accounts">
-        <div className="flex flex-col gap-3" aria-busy="true">
-          {[1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}
-        </div>
+        <Loading>Opening your accounts…</Loading>
       </Screen>
     )
   }
 
   return (
-    <Screen title="Applications & Accounts">
+    <Screen
+      title="Applications & Accounts"
+      wide
+      note={<>{stats.totalAccounts} {stats.totalAccounts === 1 ? 'account' : 'accounts'} in {stats.totalApps} {stats.totalApps === 1 ? 'application' : 'applications'}, {stats.due + stats.overdue === 0 ? 'none due' : `${stats.due + stats.overdue} due or overdue`}{stats.archived > 0 && `, ${stats.archived} archived`}.</>}
+    >
       {toast && <Toast>{toast}</Toast>}
-
-      <p>
-        {stats.totalAccounts} {stats.totalAccounts === 1 ? 'account' : 'accounts'} in {stats.totalApps} {stats.totalApps === 1 ? 'application' : 'applications'}, {stats.due + stats.overdue === 0 ? 'none due' : `${stats.due + stats.overdue} due or overdue`}{stats.archived > 0 && `, ${stats.archived} archived`}.
-      </p>
       <p className="text-sm text-muted-foreground">VaultKey cannot change a password on a website. Change it there first, then save the new one here.</p>
 
       <div className="flex flex-wrap gap-2">
@@ -162,16 +158,17 @@ export function Applications({ vault }: Props) {
         </Card>
       )}
 
+      <div className="grid items-start gap-5 empty:hidden xl:grid-cols-2">
       {filteredGroups.map(([name, accounts]) => (
         <Card key={name} title={`${name} (${accounts.length} account${accounts.length === 1 ? '' : 's'})`}>
           <ul className="flex flex-col gap-8">
             {accounts.map((e) => (
-              <li key={e.id} className="flex flex-col gap-2">
+              <li key={e.id} className="flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-3">
-                  <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-sm font-bold text-accent">{(e.title || e.username || e.email || '?').trim().charAt(0).toUpperCase() || '?'}</span>
+                  <ItemIcon entry={e} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      {e.favorite && <><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable={false} className="shrink-0 text-accent"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8L12 3z" /></svg><span className="sr-only">Favorite:</span></>}
+                      {e.favorite && <><Star /><span className="sr-only">Favorite:</span></>}
                       <span className="font-semibold truncate">{e.username || e.email || e.title}</span>
                     </div>
                     {e.email && <div className="text-sm text-muted-foreground truncate">{e.email}</div>}
@@ -191,24 +188,26 @@ export function Applications({ vault }: Props) {
                   {e.snoozedUntil && e.snoozedUntil > Date.now() ? ` Snoozed until ${date(e.snoozedUntil)}.` : ''}
                 </div>
                 <Toggle label={`Reminders for ${e.username || e.email || e.title}`} checked={e.reminderEnabled !== false} disabled={busyId === e.id} onChange={() => void toggleReminder(e)} />
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-x-3.5 gap-y-1">
                   <Button variant="secondary" disabled={busyId === e.id} onClick={() => { setChangeTarget(e); setNewPassword(''); setConfirm(false) }}>
                     Change password
                   </Button>
-                  <Button variant="secondary" disabled={busyId === e.id} onClick={() => void toggleFavorite(e)}>
+                  <div className="-mx-2.5 flex flex-wrap">
+                  <Button variant="ghost" className="!px-2.5 !text-sm" disabled={busyId === e.id} onClick={() => void toggleFavorite(e)}>
                     {e.favorite ? 'Unfavorite' : 'Favorite'}
                   </Button>
-                  <Button variant="secondary" disabled={busyId === e.id} onClick={() => void snooze(e, 7)}>
+                  <Button variant="ghost" className="!px-2.5 !text-sm" disabled={busyId === e.id} onClick={() => void snooze(e, 7)}>
                     Snooze 7d
                   </Button>
                   {e.archivedAt ? (
-                    <Button variant="secondary" disabled={busyId === e.id} onClick={() => void restoreArchived(e)}>Restore</Button>
+                    <Button variant="ghost" className="!px-2.5 !text-sm" disabled={busyId === e.id} onClick={() => void restoreArchived(e)}>Restore</Button>
                   ) : (
-                    <Button variant="secondary" disabled={busyId === e.id} onClick={() => void archive(e)}>Archive</Button>
+                    <Button variant="ghost" className="!px-2.5 !text-sm" disabled={busyId === e.id} onClick={() => void archive(e)}>Archive</Button>
                   )}
-                  <Button variant="danger-quiet" disabled={busyId === e.id} onClick={() => setConfirmDelete(e)}>
+                  <Button variant="danger-quiet" className="!px-2.5 !text-sm" disabled={busyId === e.id} onClick={() => setConfirmDelete(e)}>
                     Delete
                   </Button>
+                  </div>
                 </div>
                 {e.lastChangeError && <p className="text-sm font-semibold text-dangertext">Last change failed: {e.lastChangeError}</p>}
               </li>
@@ -216,6 +215,9 @@ export function Applications({ vault }: Props) {
           </ul>
         </Card>
       ))}
+      </div>
+
+      <Connections onManage={onManage} />
 
       <Dialog open={changeTarget !== null} onClose={() => { setChangeTarget(null); setNewPassword(''); setConfirm(false) }} label="Change password">
         {changeTarget && (

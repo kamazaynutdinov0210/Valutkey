@@ -18,6 +18,8 @@ export interface DashboardData {
   upcoming: UpcomingRotation[]
   lastBackupAt: number | null
   backupStale: boolean
+  /** The suggestion about backups, for a screen that shows it on its own. It is also the first of `suggestions`. */
+  backupAdvice: string | null
   /** Security problems seen in the saved data. */
   findings: string[]
   /** Ideas for improvement. They are not problems, and the screen never presents them as such. */
@@ -56,8 +58,9 @@ export function buildDashboard(entries: Entry[], now: number = Date.now(), lastB
 
   const suggestions: string[] = []
   const backupStale = lastBackupAt !== null && now - lastBackupAt > BACKUP_STALE_MS
-  if (live.length > 0 && lastBackupAt === null) suggestions.push('You haven’t saved a backup from this device yet.')
-  else if (backupStale) suggestions.push('Your last backup was over 30 days ago. Save a fresh one.')
+  const backupAdvice = live.length > 0 && lastBackupAt === null ? 'You haven’t saved a backup from this device yet.'
+    : backupStale ? 'Your last backup was over 30 days ago. Save a fresh one.' : null
+  if (backupAdvice) suggestions.push(backupAdvice)
   if (overdueCount > 0) suggestions.push(`${count(overdueCount, 'password')} ${overdueCount === 1 ? 'is' : 'are'} past the date you set for a change.`)
   if (health.expiringCards > 0) suggestions.push(`${count(health.expiringCards, 'card')} ${health.expiringCards === 1 ? 'has' : 'have'} expired or will within two months.`)
   if (health.duplicateGroups.length > 0) suggestions.push(`${count(health.duplicateGroups.length, 'login')} ${health.duplicateGroups.length === 1 ? 'is' : 'are'} saved more than once.`)
@@ -74,6 +77,7 @@ export function buildDashboard(entries: Entry[], now: number = Date.now(), lastB
     upcoming: upcoming.slice(0, SHOWN),
     lastBackupAt,
     backupStale,
+    backupAdvice,
     findings,
     suggestions,
   }

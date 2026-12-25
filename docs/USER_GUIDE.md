@@ -76,7 +76,7 @@ Make a password or a passphrase of any length, choose which kinds of characters 
 Under it, **Check a password** rates one you type (it is not saved), and **Hash some text (advanced)** is a tool for developers.
 
 ### Reminders
-- The **Reminders** tab lists what is **Overdue** and **Due soon**. A number on the tab and a notice at the top of the Vault tell you when something is due.
+- The **Reminders** tab lists what is **Overdue**, **Due soon** and **Coming up**. **Add a reminder** sets one for a saved password, and **Edit** changes or removes it. A number on the tab and a notice at the top of the Vault tell you when something is due.
 - Tap **Change password for ...**. VaultKey suggests a new password. **Change it on the website first**, then tap **Save new password**. The old one is kept in the entry's history.
 - Settings has **Tell me when passwords are due** for a short notification (it never names a password).
 
@@ -84,10 +84,10 @@ Under it, **Check a password** rates one you type (it is not saved), and **Hash 
 VaultKey locks by itself after a few minutes without use, after 12 hours however much you use it (change both in Settings), and when you close it. A computer that wakes from sleep counts the time it slept. Use **Lock** in the navigation, or **Lock now** in Settings, to lock immediately.
 
 ### Password health
-**Password health** lists problems it found (weak, reused and missing passwords) apart from suggestions, such as an old password or a card about to expire. It looks only at what you saved. It can’t tell whether a password has leaked, and it never changes anything for you.
+**Password health** shows how many of your passwords have nothing to fix, as a percentage. It is a count, not a promise that you are safe. It lists problems it found (weak, reused and missing passwords) apart from suggestions, such as an old password or a card about to expire. It looks only at what you saved. It can’t tell whether a password has leaked, and it never changes anything for you.
 
 ### Look and movement
-VaultKey starts in dark. Choose **Light** or **Match my device** under **Appearance** in Settings, where you can also turn off movement with **Reduce motion**.
+VaultKey has one look, dark emerald. Turn off movement with **Reduce motion** under **Motion** in Settings. On a computer, **Icons only** at the bottom of the sidebar makes it narrow, and **Show names** makes it wide again.
 
 ### Erase this device
 If you want to remove VaultKey from this browser completely:

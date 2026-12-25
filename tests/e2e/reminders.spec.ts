@@ -59,3 +59,41 @@ test('turning the reminder off removes it', async ({ page }) => {
   await tab(page, 'Reminders').click()
   await expect(page.getByText(/No reminders yet/)).toBeVisible()
 })
+
+test('a reminder can be added, changed, put off and removed from the Reminders screen', async ({ page }) => {
+  await createVault(page)
+  for (const title of ['Example bank', 'Example shop']) {
+    await page.getByRole('button', { name: 'Add item', exact: true }).click()
+    await page.getByLabel('Title', { exact: true }).fill(title)
+    await page.getByLabel('Password', { exact: true }).fill('a-typed-password-1')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByRole('heading', { name: title })).toBeVisible()
+    await page.getByRole('button', { name: 'Back to vault' }).click()
+  }
+  await tab(page, 'Reminders').click()
+  await expect(page.getByText('No reminders yet', { exact: false })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Add a reminder' }).click()
+  const add = page.getByRole('dialog', { name: 'Add a reminder' })
+  await add.getByLabel('Password').selectOption({ label: 'Example shop' })
+  await add.getByLabel('Remind me every').fill('1')
+  await add.getByLabel('Unit').selectOption('day')
+  await add.getByRole('button', { name: 'Save reminder' }).click()
+  await expect(page.getByRole('heading', { name: 'Due soon' })).toBeVisible()
+  await expect(page.getByText('Changes every day', { exact: false })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Snooze Example shop for 7 days' }).click()
+  await expect(page.getByText('“Example shop” will come back in 7 days.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Edit reminder for Example shop' }).click()
+  const edit = page.getByRole('dialog', { name: 'Edit reminder' })
+  await edit.getByLabel('Remind me every').fill('6')
+  await edit.getByLabel('Unit').selectOption('month')
+  await edit.getByRole('button', { name: 'Save reminder' }).click()
+  await expect(page.getByText('Changes every 6 months', { exact: false })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Coming up' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Edit reminder for Example shop' }).click()
+  await edit.getByRole('button', { name: 'Remove reminder' }).click()
+  await expect(page.getByText('No reminders yet', { exact: false })).toBeVisible()
+})

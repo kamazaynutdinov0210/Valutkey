@@ -9,18 +9,14 @@ for (const path of ['/about/', '/privacy/', '/terms/']) {
     page.on('request', (r) => { if (!r.url().startsWith('data:') && new URL(r.url()).origin !== new URL(page.url() === 'about:blank' ? r.url() : page.url()).origin) outside.push(r.url()) })
     const errors: string[] = []
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
-    for (const theme of ['dark', 'light']) {
-      for (const width of [320, 768, 1280]) {
-        await page.setViewportSize({ width, height: 800 })
-        await page.goto(path)
-        await page.evaluate((t) => localStorage.setItem('vk.theme', t), theme)
-        await page.reload()
-        await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
-        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${theme} ${width}`).toBeLessThanOrEqual(0)
-      }
-      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa']).analyze()
-      expect(violations.map((v) => `${theme}: ${v.id} ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
+    for (const width of [320, 768, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}`).toBeLessThanOrEqual(0)
     }
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa']).analyze()
+    expect(violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
     expect(outside).toEqual([])
     expect(errors).toEqual([])
   })

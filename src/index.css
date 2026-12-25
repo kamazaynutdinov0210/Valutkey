@@ -14,54 +14,55 @@
     font-display: swap;
   }
 
-  /* The brand palette. Dark is the main look and the default; light is the alternative.
-     Greens and neutrals share one OKLCH hue (158), amber sits on 74, red on 22.
-     Where a brand colour is too pale for small text on a light surface, the text uses a darker shade
-     of the same hue: see docs/DESIGN_SYSTEM.md for each one and its measured contrast.
-     tests/unit/design-rules.test.ts checks the hues, the contrast, and that both light blocks match. */
+  /* Dark emerald, the only look. Every green and neutral shares one OKLCH hue (162), amber sits on 79, red on 23.
+     docs/DESIGN_SYSTEM.md says what each token is for; tests/unit/design-rules.test.ts checks the hues and the contrast. */
   :root {
     color-scheme: dark;
-    --vk-bg: 11 16 14;
-    --vk-bg-2: 16 24 20;
-    --vk-surface: 20 31 25;
-    --vk-surface-2: 26 41 33;
-    --vk-elevated: 26 41 33;
-    --vk-border: 38 56 45;
-    --vk-field-edge: 113 128 118;
-    --vk-text: 241 245 241;
-    --vk-text-muted: 160 174 164;
-    --vk-accent: 54 184 121; /* links and small text */
-    --vk-accent-vivid: 54 184 121; /* focus ring, meters, checkboxes */
-    --vk-accent-strong: 54 184 121; /* main button */
-    --vk-accent-stronger: 81 200 139;
-    --vk-on-accent: 11 16 14;
-    --vk-accent-soft: 24 56 38;
-    --vk-danger: 222 119 119;
-    --vk-danger-hover: 235 141 138;
-    --vk-on-danger: 24 11 10;
-    --vk-danger-text: 242 167 164;
-    --vk-danger-surface: 58 29 28;
-    --vk-warning-text: 216 166 94;
-    --vk-warning-surface: 53 38 17;
-    /* A shadow takes the colour of what casts it or what it falls on. None is neutral grey. */
-    --vk-shadow: 0 1px 2px rgb(2 8 4 / 0.5), 0 14px 32px -20px rgb(2 8 4 / 0.8);
-    --vk-shadow-sm: 0 1px 2px rgb(2 8 4 / 0.5);
-    --vk-shadow-lg: 0 2px 4px rgb(2 8 4 / 0.5), 0 20px 44px -10px rgb(2 8 4 / 0.85);
-    --vk-shadow-accent: 0 1px 2px rgb(2 8 4 / 0.5), 0 6px 14px -8px rgb(2 8 4 / 0.8);
-    --vk-shadow-danger: 0 1px 2px rgb(24 2 4 / 0.5), 0 6px 14px -8px rgb(24 2 4 / 0.8);
+    --vk-bg: 8 16 12;
+    --vk-bg-2: 10 21 16;
+    --vk-surface: 16 31 23;
+    --vk-surface-2: 23 43 33;
+    --vk-elevated: 21 39 30;
+    --vk-field: 12 24 18;
+    --vk-border: 35 61 48;
+    --vk-field-edge: 93 125 108;
+    --vk-text: 240 247 243;
+    --vk-text-muted: 162 182 171;
+    --vk-text-faint: 137 158 147;
+    --vk-accent: 54 221 157; /* links, icons and small text */
+    --vk-accent-vivid: 0 201 137; /* focus ring, meters, checkboxes */
+    --vk-accent-strong: 0 201 137; /* main button */
+    --vk-accent-stronger: 54 221 157;
+    --vk-accent-deep: 21 140 95;
+    --vk-on-accent: 8 16 12;
+    --vk-accent-soft: 14 56 38;
+    --vk-danger: 255 100 103;
+    --vk-danger-hover: 255 135 131;
+    --vk-on-danger: 24 8 7;
+    --vk-danger-text: 250 163 158;
+    --vk-danger-surface: 55 24 23;
+    --vk-warning-text: 243 185 83;
+    --vk-warning-surface: 51 37 14;
+    /* A surface is lit from above: a hairline of light on its top edge, a faint rim, and a shadow in the page's own green. */
+    --vk-rim: inset 0 1px 0 rgb(194 233 212 / 0.05), 0 0 0 1px rgb(35 61 48 / 0.6);
+    --vk-shadow: var(--vk-rim), 0 16px 34px -22px rgb(1 4 2 / 0.9);
+    --vk-shadow-sm: 0 1px 2px rgb(1 4 2 / 0.5);
+    --vk-shadow-lg: inset 0 1px 0 rgb(194 233 212 / 0.07), 0 0 0 1px rgb(35 61 48 / 0.9), 0 24px 56px -14px rgb(1 4 2 / 0.95);
+    --vk-shadow-accent: inset 0 1px 0 rgb(194 233 212 / 0.35), 0 8px 20px -10px rgb(0 136 89 / 0.7);
+    --vk-shadow-danger: 0 1px 2px rgb(15 2 2 / 0.5), 0 6px 14px -8px rgb(15 2 2 / 0.8);
 
     --vk-radius: 1.25rem;
 
-    /* Always-dark brand surfaces (first screens, phone header, app icon), the same in both themes. */
-    --vk-brand-bg: 9 26 17;
-    --vk-brand-surface: 16 42 28;
-    --vk-brand-border: 37 69 51;
-    --vk-brand-text: 241 245 241;
-    --vk-brand-muted: 160 174 164;
-    --vk-brand-accent: 54 184 121;
-    --vk-brand-accent-2: 121 201 154;
-    --vk-brand-glow: 18 129 82;
-    --vk-shadow-brand: 0 1px 2px rgb(2 8 4 / 0.6), 0 8px 18px -6px rgb(2 8 4 / 0.7);
+    /* The deeper green of the first screens, the public pages' header and the app icon. */
+    --vk-brand-bg: 6 23 15;
+    --vk-brand-surface: 12 43 29;
+    --vk-brand-border: 27 71 51;
+    --vk-brand-text: 240 247 243;
+    --vk-brand-muted: 162 182 171;
+    --vk-brand-accent: 54 221 157;
+    --vk-brand-accent-2: 11 168 115;
+    --vk-brand-glow: 0 136 89;
+    --vk-shadow-brand: 0 1px 2px rgb(1 4 2 / 0.6), 0 8px 18px -6px rgb(1 4 2 / 0.7);
 
     /* Motion. One set of times and curves for the whole app; nothing moves at a constant speed. */
     --vk-time-press: 120ms;
@@ -77,68 +78,6 @@
     --vk-ease-spring: cubic-bezier(0.3, 1.35, 0.5, 1);
     --vk-move-small: 4px;
     --vk-move: 10px;
-  }
-  :root[data-theme='light'] {
-    color-scheme: light;
-    --vk-bg: 245 247 244;
-    --vk-bg-2: 235 240 234;
-    --vk-surface: 255 255 255;
-    --vk-surface-2: 235 240 234;
-    --vk-elevated: 255 255 255;
-    --vk-border: 221 230 222;
-    --vk-field-edge: 122 139 128;
-    --vk-text: 23 35 27;
-    --vk-text-muted: 91 104 96;
-    --vk-accent: 3 110 67;
-    --vk-accent-vivid: 22 139 89;
-    --vk-accent-strong: 18 129 82;
-    --vk-accent-stronger: 1 96 58;
-    --vk-on-accent: 255 255 255;
-    --vk-accent-soft: 208 242 221;
-    --vk-danger: 189 83 83;
-    --vk-danger-hover: 161 55 59;
-    --vk-on-danger: 255 255 255;
-    --vk-danger-text: 154 49 53;
-    --vk-danger-surface: 254 235 234;
-    --vk-warning-text: 121 82 21;
-    --vk-warning-surface: 254 239 220;
-    --vk-shadow: 0 1px 2px rgb(3 71 42 / 0.08), 0 14px 32px -20px rgb(3 71 42 / 0.3);
-    --vk-shadow-sm: 0 1px 2px rgb(3 71 42 / 0.1);
-    --vk-shadow-lg: 0 2px 4px rgb(3 71 42 / 0.1), 0 16px 36px -10px rgb(3 71 42 / 0.32);
-    --vk-shadow-accent: 0 1px 2px rgb(3 71 42 / 0.35), 0 6px 14px -8px rgb(3 71 42 / 0.55);
-    --vk-shadow-danger: 0 1px 2px rgb(92 1 15 / 0.35), 0 6px 14px -8px rgb(92 1 15 / 0.55);
-  }
-  @media (prefers-color-scheme: light) {
-    :root[data-theme='system'] {
-      color-scheme: light;
-      --vk-bg: 245 247 244;
-      --vk-bg-2: 235 240 234;
-      --vk-surface: 255 255 255;
-      --vk-surface-2: 235 240 234;
-      --vk-elevated: 255 255 255;
-      --vk-border: 221 230 222;
-      --vk-field-edge: 122 139 128;
-      --vk-text: 23 35 27;
-      --vk-text-muted: 91 104 96;
-      --vk-accent: 3 110 67;
-      --vk-accent-vivid: 22 139 89;
-      --vk-accent-strong: 18 129 82;
-      --vk-accent-stronger: 1 96 58;
-      --vk-on-accent: 255 255 255;
-      --vk-accent-soft: 208 242 221;
-      --vk-danger: 189 83 83;
-      --vk-danger-hover: 161 55 59;
-      --vk-on-danger: 255 255 255;
-      --vk-danger-text: 154 49 53;
-      --vk-danger-surface: 254 235 234;
-      --vk-warning-text: 121 82 21;
-      --vk-warning-surface: 254 239 220;
-      --vk-shadow: 0 1px 2px rgb(3 71 42 / 0.08), 0 14px 32px -20px rgb(3 71 42 / 0.3);
-      --vk-shadow-sm: 0 1px 2px rgb(3 71 42 / 0.1);
-      --vk-shadow-lg: 0 2px 4px rgb(3 71 42 / 0.1), 0 16px 36px -10px rgb(3 71 42 / 0.32);
-      --vk-shadow-accent: 0 1px 2px rgb(3 71 42 / 0.35), 0 6px 14px -8px rgb(3 71 42 / 0.55);
-      --vk-shadow-danger: 0 1px 2px rgb(92 1 15 / 0.35), 0 6px 14px -8px rgb(92 1 15 / 0.55);
-    }
   }
   html {
     /* Same colour as the page, so nothing flashes behind it when a phone's address bar moves. */
@@ -167,27 +106,55 @@
 }
 
 @layer components {
-  /* The one gradient in the app: a glow in the corner of the brand panel. The stops follow an
-     ease-out curve, so it fades away without the hard edge a two-stop gradient leaves. */
+  /* Light comes from the top right, everywhere. The stops follow an ease-out curve, so it fades away without
+     the hard edge a two-stop gradient leaves. */
   .brand-panel {
     background-color: rgb(var(--vk-brand-bg));
     background-image: radial-gradient(
-      36rem circle at 100% 0%,
+      44rem circle at 100% 0%,
       rgb(var(--vk-brand-glow) / 0.42) 0%,
       rgb(var(--vk-brand-glow) / 0.34) 12%,
-      rgb(var(--vk-brand-glow) / 0.25) 26%,
+      rgb(var(--vk-brand-glow) / 0.252) 26%,
       rgb(var(--vk-brand-glow) / 0.16) 41%,
       rgb(var(--vk-brand-glow) / 0.08) 58%,
-      rgb(var(--vk-brand-glow) / 0.03) 77%,
-      rgb(var(--vk-brand-glow) / 0) 100%
+      rgb(var(--vk-brand-glow) / 0.029) 77%,
+      rgb(var(--vk-brand-glow) / 0.0) 100%
     );
   }
-  /* The brand surfaces are dark in both themes, so native controls and the ring are too. */
-  .on-brand {
-    color-scheme: dark;
+  .ambient {
+    background-image: radial-gradient(
+      60rem 34rem at 100% 0%,
+      rgb(var(--vk-brand-glow) / 0.13) 0%,
+      rgb(var(--vk-brand-glow) / 0.105) 12%,
+      rgb(var(--vk-brand-glow) / 0.078) 26%,
+      rgb(var(--vk-brand-glow) / 0.049) 41%,
+      rgb(var(--vk-brand-glow) / 0.025) 58%,
+      rgb(var(--vk-brand-glow) / 0.009) 77%,
+      rgb(var(--vk-brand-glow) / 0.0) 100%
+    );
+    background-repeat: no-repeat;
   }
-  .on-brand :focus-visible {
-    outline-color: rgb(var(--vk-brand-accent));
+  /* The one lit card of a screen: a score, the generated password. */
+  .lit {
+    background-image: radial-gradient(
+      26rem 18rem at 100% 0%,
+      rgb(var(--vk-brand-glow) / 0.3) 0%,
+      rgb(var(--vk-brand-glow) / 0.243) 12%,
+      rgb(var(--vk-brand-glow) / 0.18) 26%,
+      rgb(var(--vk-brand-glow) / 0.114) 41%,
+      rgb(var(--vk-brand-glow) / 0.057) 58%,
+      rgb(var(--vk-brand-glow) / 0.021) 77%,
+      rgb(var(--vk-brand-glow) / 0.0) 100%
+    );
+  }
+  .btn-primary {
+    background-image: radial-gradient(
+      120% 140% at 50% 0%,
+      rgb(var(--vk-accent-stronger)) 0%,
+      rgb(var(--vk-accent-stronger) / 0.62) 30%,
+      rgb(var(--vk-accent-stronger) / 0.2) 62%,
+      rgb(var(--vk-accent-stronger) / 0) 100%
+    );
   }
   /* A pressable row whose highlight reaches past its text. The text stays on the column's edge. */
   .row-link {
@@ -197,7 +164,7 @@
   /* A checkbox in the app's own greens: the browser's empty one is neutral grey. The tick is cut out of a
      square, so it takes its colour from the tokens and needs no picture. */
   .check {
-    @apply grid h-6 w-6 shrink-0 appearance-none place-items-center rounded-md border-2 border-edge bg-surface;
+    @apply grid h-6 w-6 shrink-0 appearance-none place-items-center rounded-md border-2 border-edge bg-field;
   }
   .check::before {
     content: '';
@@ -223,7 +190,16 @@
   }
   /* A choice that is on or off, such as a tag to filter by. */
   .pill {
-    @apply min-h-11 max-w-full truncate rounded-full border border-line bg-surface px-4 text-sm font-semibold hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent;
+    @apply inline-flex min-h-11 max-w-full items-center gap-2 truncate rounded-full border border-line bg-surface px-3.5 text-sm font-semibold text-muted-foreground hover:bg-surface-2 hover:text-foreground aria-pressed:border-transparent aria-pressed:bg-accent-soft aria-pressed:text-accent;
+  }
+  /* A button drawn as a card. It rises a little under the pointer. */
+  .lift {
+    transition: transform var(--vk-time-small) var(--vk-ease-out);
+  }
+  @media (hover: hover) {
+    .lift:hover {
+      transform: translateY(-2px);
+    }
   }
   /* The command palette opens near the top, so its results grow downwards and the box stays put. */
   .palette {
@@ -231,7 +207,48 @@
     margin-top: 12svh;
   }
   .select {
-    @apply min-h-11 min-w-0 max-w-full rounded-xl border border-edge bg-surface px-3 text-base text-foreground;
+    @apply min-h-11 min-w-0 max-w-full rounded-xl border border-edge bg-field px-3 text-base text-foreground;
+  }
+  /* A length slider. `--fill` is how much of the track is lit; Firefox lights it by itself. */
+  .range {
+    @apply h-11 w-full cursor-pointer appearance-none rounded-xl bg-transparent;
+  }
+  .range::-webkit-slider-runnable-track {
+    height: 0.5rem;
+    border-radius: 999px;
+    background: conic-gradient(rgb(var(--vk-accent-vivid)) 0 0) 0 / var(--fill, 0) 100% no-repeat, rgb(var(--vk-field-edge));
+  }
+  .range::-moz-range-track {
+    height: 0.5rem;
+    border-radius: 999px;
+    background: rgb(var(--vk-field-edge));
+  }
+  .range::-moz-range-progress {
+    height: 0.5rem;
+    border-radius: 999px;
+    background: rgb(var(--vk-accent-vivid));
+  }
+  .range::-webkit-slider-thumb {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-top: -0.5rem;
+    appearance: none;
+    border: 3px solid rgb(var(--vk-surface));
+    border-radius: 999px;
+    background: rgb(var(--vk-text));
+  }
+  .range::-moz-range-thumb {
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 3px solid rgb(var(--vk-surface));
+    border-radius: 999px;
+    background: rgb(var(--vk-text));
+  }
+  input[type='file']::file-selector-button {
+    @apply mr-3 min-h-11 cursor-pointer border-0 bg-accent-soft px-4 text-sm font-semibold text-foreground;
+  }
+  input[type='file'] {
+    @apply cursor-pointer overflow-hidden pl-0 text-sm;
   }
   /* Hangs an opening quote mark in the margin where hanging-punctuation is not supported. */
   .hang-quote {
@@ -264,8 +281,29 @@
   dialog[open]::backdrop {
     animation: vk-fade var(--vk-time-dialog) var(--vk-ease-out) backwards;
   }
+  .enter-fade {
+    animation: vk-fade var(--vk-time-welcome) var(--vk-ease-out) backwards;
+  }
   .palette[open] {
     transform-origin: top;
+  }
+  /* On a phone a question comes up from the bottom, near the thumb. One with something to type in stays in the
+     middle, where the on-screen keyboard does not cover it. */
+  @media (max-width: 767px) {
+    .palette {
+      margin-top: 1rem;
+    }
+    dialog.sheet:not(.palette, :has(input:not([type='checkbox']), select)) {
+      width: 100%;
+      max-width: 100%;
+      margin-bottom: 0;
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+      padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+    }
+    dialog.sheet[open]:not(.palette, :has(input:not([type='checkbox']), select)) {
+      animation-name: vk-sheet;
+    }
   }
   /* First screens only: seen rarely, so they may take a little longer. */
   .enter-welcome > * {
@@ -328,6 +366,10 @@
   }
   /* The dial on the first screens turns once, like a combination, while the key is being worked out. The vault
      opens as soon as the key is ready, wherever the dial is. */
+  .dial {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
   .auth:has(form[aria-busy='true']) .dial {
     animation: vk-turn var(--vk-time-dial) var(--vk-ease-turn);
   }
@@ -344,6 +386,9 @@
 }
 @keyframes vk-grow {
   from { opacity: 0; transform: scale(0.97); }
+}
+@keyframes vk-sheet {
+  from { transform: translateY(100%); }
 }
 @keyframes vk-fade {
   from { opacity: 0; }

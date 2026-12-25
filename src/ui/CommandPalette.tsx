@@ -88,7 +88,7 @@ function Palette({ onClose, entries, commands, onOpenEntry, onCopyPassword }: Om
         autoCapitalize="off"
         autoCorrect="off"
         spellCheck={false}
-        className="min-h-12 w-full min-w-0 rounded-xl border border-edge bg-background px-4 text-lg text-foreground"
+        className="min-h-12 w-full min-w-0 rounded-xl border border-edge bg-field px-4 text-lg text-foreground"
       />
       <ul id={listId} role="listbox" aria-label="Results" className="-mx-2 max-h-[50svh] overflow-y-auto px-2">
         {options.map((o, i) => (

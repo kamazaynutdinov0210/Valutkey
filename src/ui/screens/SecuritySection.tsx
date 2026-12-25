@@ -14,7 +14,7 @@ import { idbDeviceUnlock, webauthnProvider } from '../../unlock/webauthn'
 import { session } from '../../vault/instance'
 import { idbRecordStorage, readMeta, writeMeta } from '../../vault/storage'
 import { recordActivity } from '../../security/activityStore'
-import { Alert, Button, Field, Toggle } from '../components'
+import { Alert, Button, Field, Icon, PLUS, Toggle } from '../components'
 import { useSessionState } from '../hooks'
 import { describeError } from '../messages'
 import { PasswordChoice, usePasswordChoice } from '../PasswordChoice'
@@ -52,7 +52,7 @@ function Panel({ title, open, onToggle, children }: { title: string; open: boole
     <div className="rounded-2xl bg-surface shadow-card">
       <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl px-5 text-left font-semibold hover:bg-surface-2">
         {title}
-        <span aria-hidden="true" className="text-xl text-accent">{open ? '−' : '+'}</span>
+        <Icon className="text-accent">{open ? <path d="M5 12h14" /> : PLUS}</Icon>
       </button>
       {open && <div className="enter-drop flex flex-col gap-3 px-5 pb-5 pt-2">{children}</div>}
     </div>
@@ -104,7 +104,7 @@ export function SecuritySection() {
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">Security</h2>
+      <h2 className="px-5 pt-1 text-lg font-bold tracking-tight">Passwords and keys</h2>
       {recoveryKeyUsed && (
         <Alert role="alert">
           <p>A recovery key was used to unlock this vault. If you still have the key, keep it somewhere safe. If you suspect it was exposed,

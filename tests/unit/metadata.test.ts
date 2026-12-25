@@ -15,7 +15,7 @@ describe('document metadata', () => {
     expect(html).toContain(
       meta('name', 'description', 'VaultKey keeps your passwords encrypted on your own device. It works offline, with no account and no server.'),
     )
-    expect(html).toContain(meta('name', 'theme-color', '#0b100e'))
+    expect(html).toContain(meta('name', 'theme-color', '#08100c'))
   })
 
   it('includes same-origin Open Graph metadata', () => {

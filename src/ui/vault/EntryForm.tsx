@@ -3,11 +3,12 @@ import { generate, type GeneratorSettings } from '../../generator'
 import { EntryError, hasPassword, ITEM_TYPES, ITEM_TYPE_LABELS, itemType, parseTagText, ROTATION_MAX, type CustomField, type Entry, type ItemType, type RotationUnit } from '../../vault/entry'
 import { fieldsForForm, TOTP_FIELD } from '../../vault/itemFields'
 import { parseTotp } from '../../vault/totp'
-import { Button, Card, Field, Screen, StrengthMeter, TextArea, Toggle } from '../components'
+import { Button, Card, Field, Icon, Screen, StrengthMeter, TextArea, Toggle } from '../components'
 import { GeneratorOptions, ModeSwitch } from '../GeneratorOptions'
 import { useStrength } from '../hooks'
 import type { VaultApi } from '../useVault'
 import { ExtraFields, PresetFields, type FieldRow } from './FieldEditor'
+import { TYPE_SHAPES } from './ItemIcon'
 
 interface Props {
   vault: VaultApi
@@ -104,9 +105,9 @@ export function EntryForm({ vault, entry, newGenerator, onCancel, onSaved }: Pro
           <fieldset className="flex flex-wrap gap-2">
             <legend className="mb-2 text-sm font-semibold">What are you adding?</legend>
             {ITEM_TYPES.map((t) => (
-              <label key={t} className="flex min-h-11 cursor-pointer items-center whitespace-nowrap rounded-full border border-line bg-surface px-4 text-sm font-semibold hover:border-accent has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
+              <label key={t} className="flex min-h-11 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface-2 px-4 text-sm font-semibold hover:border-accent has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
                 <input type="radio" name="item-type" value={t} checked={type === t} onChange={() => chooseType(t)} className="sr-only" />
-                {ITEM_TYPE_LABELS[t].one}
+                <Icon size={16}>{TYPE_SHAPES[t]}</Icon>{ITEM_TYPE_LABELS[t].one}
               </label>
             ))}
           </fieldset>
@@ -150,7 +151,7 @@ export function EntryForm({ vault, entry, newGenerator, onCancel, onSaved }: Pro
             {remind && (
               <div className="flex flex-wrap items-end gap-3">
                 <div className="min-w-28 flex-1"><Field label="Every" type="number" inputMode="numeric" min={1} max={ROTATION_MAX[unit]} value={every} onChange={(e) => setEvery(e.target.value)} /></div>
-                <label className="min-w-32 flex-1 flex flex-col gap-1"><span className="font-medium">Unit</span>
+                <label className="min-w-32 flex-1 flex flex-col gap-1"><span className="text-sm font-semibold">Unit</span>
                   <select className="select" value={unit} onChange={(e) => setUnit(e.target.value as RotationUnit)}>
                     <option value="day">days</option><option value="week">weeks</option><option value="month">months</option>
                   </select>

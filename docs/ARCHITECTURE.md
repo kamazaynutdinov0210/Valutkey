@@ -60,7 +60,7 @@ Full type definitions land with M1/M3 in `src/vault/`.
 - `ui/clipboard.ts` copy, then overwrite after the chosen time (30 s by default); cleared on lock. Best effort: a browser may refuse.
 - `ui/prefs.ts` non-secret preferences in localStorage. A saved number that was never offered is ignored.
 - `ui/App.tsx` picks the screen from the session state. `ui/shell/Shell.tsx` is one `<nav>`: bottom bar on phones, sidebar from 768 px.
-- The styles are dark on their own. `data-theme` on `<html>` is `light`, or `system` to follow the device.
+- There is one look, dark emerald: the `--vk-*` tokens in `src/index.css` are defined once. No theme is chosen, stored or read.
 
 ## M3b vault entries (`src/vault/`, `src/ui/vault/`)
 - `totp.ts` one-time codes (RFC 6238 and 4226) with the browser's own HMAC. The secret is the extra field named in `itemFields.ts`, so the record format is unchanged. It returns null for anything it cannot read, never a guess.
@@ -73,7 +73,7 @@ Full type definitions land with M1/M3 in `src/vault/`.
   record format is still version 1. `parseEntry` keeps keys it does not know, so an edit never removes data from a newer version.
 - `storage.ts` IndexedDB version 2 adds a `records` store (ciphertext only). Existing version 1 databases upgrade in place.
 - `ui/useVault.ts` keeps decrypted entries in the Shell, so they are dropped on lock. A damaged record is counted and skipped.
-- The hash tool lives in the Generator screen. The current shell has six navigation destinations, listed in "Current navigation" below.
+- The hash tool lives in the Generator screen. The navigation is described in "Current navigation" below.
 
 ## M4 rotation reminders (`src/reminders/`)
 - `schedule.ts` pure calendar arithmetic on year/month/day, so daylight saving and time zones cannot shift a due date. Months clamp to the
@@ -117,17 +117,19 @@ Full type definitions land with M1/M3 in `src/vault/`.
   An HKDF of it encrypts the Vault Key; the result is stored on this device only (`meta.deviceUnlock`), tied to the vault id, never in backups or sync files.
   Turning it on needs the master password (to obtain the Vault Key) and a second passkey prompt (to prove it works). If the device cannot do PRF, nothing is saved and the option is not offered.
 
-## Current navigation (1.0.0-beta.1)
+## Current navigation
 
-`src/ui/shell/Shell.tsx` owns one `<nav>` element. A fixed bottom tab bar is used below 768 px; a sidebar is used from 768 px. Both present the same six destinations in the same order:
+`src/ui/shell/Shell.tsx` owns the `<nav aria-label="Main">`. Below 768 px it is a fixed bottom bar with five destinations, from 768 px a sidebar. Both start with the same five, in the same order:
 
-`Vault → Overview → Reminders → Generator → Apps → Settings`
+`Vault → Overview → Reminders → Generator → Apps`
 
-Each mobile destination has an inline, decorative SVG icon (`aria-hidden`, `focusable=false`) above an 11 px short label. Buttons are at least 44 px tall, carry `aria-current="page"` when active, and keep the global `:focus-visible` outline. "Apps" is the short label for the "Applications & Accounts" screen. The reminder badge is centered above the icon when there is work due, and its count is included in the button's accessible name.
+- **Phone:** each has a decorative SVG icon (`aria-hidden`) above an 11 px label. Quick find, Help, Settings and Lock are in the top bar, in `<nav aria-label="More">`.
+- **Sidebar:** Quick find above them; Settings, Lock and Help below. The last button switches between names and icons only (`vk.sidebar`). Until someone chooses, it is narrow below 1024 px. The names stay in the accessible name.
+- Buttons are at least 44 px tall, carry `aria-current="page"` when active, and keep the global focus ring. "Apps" is the short label for "Applications & Accounts". The reminder badge never covers the icon, and its count is in the button's accessible name.
 
 ## Health and Dashboard data flow
 
-- `src/vault/health.ts` separates findings (weak, reused, missing password) from advice (old, no username, expiring card, `http:` address). There is no overall score, because no single number can be justified. Deleted and archived entries are excluded.
+- `src/vault/health.ts` separates findings (weak, reused, missing password) from advice (old, no username, expiring card, `http:` address). `securityScore` is the share of checked passwords with nothing to fix, rounded down, and null when there is nothing to check. The screens say so in words. It is not a rating of the vault’s security. Deleted and archived entries are excluded.
 - `src/ui/useHealthReport.ts` caches strength ratings in memory under a non-secret key of `entry.id : (lastPasswordChangeAt ?? updatedAt)`. Unchanged entries are not re-rated; editing a password creates a new key. Ratings are produced in small batches, and both the Password Health and Overview screens consume the same hook. The hook returns a `pending` count used for the "Calculating…" status.
 - `src/vault/dashboard.ts` accepts an already-computed health report and reuses it instead of recalculating strength data. `buildDashboard` also excludes deleted/archived records.
 - No plaintext password is ever part of a cache key, a log message, or an error.

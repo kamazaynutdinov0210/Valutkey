@@ -1,5 +1,7 @@
+import type { CSSProperties } from 'react'
 import { defaultSettings, type GeneratorSettings } from '../generator'
 import { Toggle } from './components'
+import { fillTo } from './range'
 
 const SEPARATORS = [
   { value: '-', label: 'Dash ( - )' },
@@ -7,6 +9,8 @@ const SEPARATORS = [
   { value: '.', label: 'Dot ( . )' },
   { value: '', label: 'None' },
 ]
+
+const fill = (value: number, min: number, max: number) => ({ '--fill': fillTo(value, min, max) }) as CSSProperties
 
 type PasswordSettings = Extract<GeneratorSettings, { mode: 'password' }>
 type PassphraseSettings = Extract<GeneratorSettings, { mode: 'passphrase' }>
@@ -54,8 +58,9 @@ function PasswordOptions({ settings, onChange }: Props<PasswordSettings>) {
           min={8}
           max={128}
           value={settings.length}
+          style={fill(settings.length, 8, 128)}
           onChange={(e) => onChange({ ...settings, length: Number(e.target.value) })}
-          className="h-11 w-full accent-vivid"
+          className="range"
         />
       </label>
       {kinds.map((k) => (
@@ -68,7 +73,7 @@ function PasswordOptions({ settings, onChange }: Props<PasswordSettings>) {
         />
       ))}
       <Toggle
-        label="Avoid look-alike characters (0 O o 1 l I)"
+        label={'Avoid look-alike characters (0\u00a0O\u00a0o\u00a01\u00a0l\u00a0I)'}
         checked={settings.excludeLookalikes}
         onChange={(e) => onChange({ ...settings, excludeLookalikes: e.target.checked })}
       />
@@ -86,8 +91,9 @@ function PassphraseOptions({ settings, onChange }: Props<PassphraseSettings>) {
           min={3}
           max={12}
           value={settings.words}
+          style={fill(settings.words, 3, 12)}
           onChange={(e) => onChange({ ...settings, words: Number(e.target.value) })}
-          className="h-11 w-full accent-vivid"
+          className="range"
         />
       </label>
       <label className="flex flex-col gap-1 pb-2">

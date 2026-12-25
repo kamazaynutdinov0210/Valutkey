@@ -3,10 +3,12 @@ import { hasPassword, itemType, ITEM_TYPE_LABELS, safeHttpUrl, type CustomField,
 import { TOTP_FIELD } from '../../vault/itemFields'
 import { parseTotp } from '../../vault/totp'
 import { secretClipboard } from '../clipboard'
-import { Button, Card, CopyButton, Screen } from '../components'
+import { Alert, BACK, Button, Card, CopyButton, Icon, Screen, Secret } from '../components'
 import { Dialog } from '../Dialog'
 import { getClipboardSeconds } from '../prefs'
-import { Star } from './ItemIcon'
+import { useHealthReport } from '../useHealthReport'
+import { describeIssues } from '../../vault/health'
+import { ItemIcon, Star } from './ItemIcon'
 import { TotpRow } from './TotpRow'
 import type { VaultApi } from '../useVault'
 import { useMemo, useState, type ReactNode } from 'react'
@@ -40,7 +42,7 @@ function ValueRow({ label, value, secret, onCopy, testId }: { label: string; val
         </>
       }
     >
-      <span data-testid={testId} className={secret ? 'whitespace-pre-wrap break-all font-mono text-lg' : 'whitespace-pre-wrap'}>{secret && !show ? '••••••••••' : value}</span>
+      <span data-testid={testId} className={secret ? 'whitespace-pre-wrap break-all font-mono text-lg' : 'whitespace-pre-wrap'}>{!secret ? value : show ? <Secret value={value} /> : '••••••••••'}</span>
     </Row>
   )
 }
@@ -67,6 +69,9 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
   const link = safeHttpUrl(entry.url)
   const type = itemType(entry)
   const withPassword = hasPassword(type) || entry.password !== ''
+  // Only real problems. A suggestion, such as a password's age, is in Password health.
+  const { report } = useHealthReport(vault.entries)
+  const issues = report.findings.find((e) => e.entryId === entry.id)?.issues.filter((i) => i.kind === 'finding')
   const rotation = effectiveRotationStatus(entry, Date.now())
 
   const copy = async (text: string, what: string): Promise<boolean> => {
@@ -97,15 +102,15 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
   }
 
   return (
-    <Screen title={entry.title}>
+    <Screen title={entry.title} icon={<ItemIcon entry={entry} large />} note={entry.category ? `${ITEM_TYPE_LABELS[type].one}, ${entry.category}` : ITEM_TYPE_LABELS[type].one}>
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" aria-label="Back to vault" onClick={onBack}>Back</Button>
-        <Button variant="secondary" onClick={() => void vault.toggleFavorite(entry.id)} aria-pressed={Boolean(entry.favorite)} className="inline-flex items-center gap-2"><Star key={String(entry.favorite)} filled={Boolean(entry.favorite)} size={15} />{entry.favorite ? 'Favorited' : 'Favorite'}</Button>
+        <Button variant="secondary" aria-label="Back to vault" onClick={onBack}><Icon size={18}>{BACK}</Icon>Back</Button>
+        <Button variant="secondary" onClick={() => void vault.toggleFavorite(entry.id)} aria-pressed={Boolean(entry.favorite)}><Star key={String(entry.favorite)} filled={Boolean(entry.favorite)} size={15} />{entry.favorite ? 'Favorited' : 'Favorite'}</Button>
         <Button variant="secondary" onClick={onEdit}>Edit</Button>
       </div>
+      {issues && <Alert><p className="font-semibold">{describeIssues(issues)}.</p></Alert>}
 
-      <Card className="!gap-6">
-        {type !== 'login' && <Row label="Type">{ITEM_TYPE_LABELS[type].one}</Row>}
+      <Card className="lit !gap-6">
         {entry.username && <ValueRow label="Username" value={entry.username} onCopy={copy} />}
         {entry.email && <ValueRow label="Email" value={entry.email} onCopy={copy} />}
         {withPassword && (entry.password
@@ -115,7 +120,6 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
         {entry.url && <Row label="Website">{link ? <a href={link} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2">{entry.url}</a> : entry.url}</Row>}
         {entry.application && <Row label="Application">{entry.application}</Row>}
         {entry.accountStatus === 'inactive' && <Row label="Account status">Inactive</Row>}
-        {entry.category && <Row label="Category">{entry.category}</Row>}
         {entry.notes && <Row label="Notes"><span className="whitespace-pre-wrap text-base">{entry.notes}</span></Row>}
         {entry.tags.length > 0 && <Row label="Tags"><span className="flex flex-wrap gap-1">{entry.tags.map((t) => <span key={t} className="rounded-full bg-surface-2 px-2.5 py-0.5 text-sm">{t}</span>)}</span></Row>}
         {rotation && <Row label="Reminder"><span className="text-base">Change it {describeRotation(entry.rotation!)}. {describeDue(rotation)}.</span></Row>}
@@ -129,7 +133,7 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
             {entry.history.map((h, i) => (
               <li key={`${h.replacedAt}-${i}`} className="rounded-2xl bg-surface-2 p-4 text-sm">
                 <p className="font-semibold">Replaced {date(h.replacedAt)} <span className="font-medium text-muted-foreground">({h.reason})</span></p>
-                <p className="mt-1 break-all font-mono text-base">{shownHistory[i] ? h.password : '••••••••••'}</p>
+                <p className="mt-1 break-all font-mono text-base">{shownHistory[i] ? <Secret value={h.password} /> : '••••••••••'}</p>
                 <div className="flex flex-wrap gap-2 pt-2">
                   <Button variant="secondary" onClick={() => setShownHistory((s) => ({ ...s, [i]: !s[i] }))} aria-pressed={shownHistory[i] ?? false}>{shownHistory[i] ? 'Hide' : 'Show'}</Button>
                   <CopyButton variant="secondary" onCopy={() => copy(h.password, 'Earlier password')} />
@@ -141,7 +145,11 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
         </Card>
       )}
 
-      <p className="text-sm text-muted-foreground">Saved {date(entry.createdAt)}. Last changed {date(entry.updatedAt)}{entry.lastAccessedAt ? `. Last used ${date(entry.lastAccessedAt)}.` : '.'}</p>
+      <dl className="flex flex-col flex-wrap gap-x-10 gap-y-3 px-5 text-sm sm:flex-row">
+        {([['Created', entry.createdAt], ['Last modified', entry.updatedAt], ['Last used', entry.lastAccessedAt]] as const).map(([label, at]) => at !== undefined && (
+          <div key={label}><dt className="text-faint">{label}</dt><dd className="font-semibold text-muted-foreground">{date(at)}</dd></div>
+        ))}
+      </dl>
       <p role="status" aria-live="polite" className="text-sm empty:-mt-5">{note}</p>
 
       <Dialog open={confirming} onClose={() => setConfirming(false)} label="Delete item">

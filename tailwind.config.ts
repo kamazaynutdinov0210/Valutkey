@@ -4,7 +4,7 @@ export default {
   content: ['./index.html', './{about,privacy,terms}/index.html', './src/**/*.{ts,tsx}'],
   theme: {
     // Semantic colours are backed by the --vk-* custom properties in src/index.css,
-    // so a single token change re-skins every screen in both themes.
+    // so a single token change re-skins every screen.
     // These replace Tailwind's palette, so an off-brand class such as bg-amber-50 does nothing.
     colors: {
       transparent: 'transparent',
@@ -14,14 +14,17 @@ export default {
       elevated: 'rgb(var(--vk-elevated) / <alpha-value>)',
       surface: 'rgb(var(--vk-surface) / <alpha-value>)',
       'surface-2': 'rgb(var(--vk-surface-2) / <alpha-value>)',
+      field: 'rgb(var(--vk-field) / <alpha-value>)',
       foreground: 'rgb(var(--vk-text) / <alpha-value>)',
       muted: {
         foreground: 'rgb(var(--vk-text-muted) / <alpha-value>)',
       },
+      faint: 'rgb(var(--vk-text-faint) / <alpha-value>)',
       line: 'rgb(var(--vk-border) / <alpha-value>)',
       edge: 'rgb(var(--vk-field-edge) / <alpha-value>)',
       accent: 'rgb(var(--vk-accent) / <alpha-value>)',
       vivid: 'rgb(var(--vk-accent-vivid) / <alpha-value>)',
+      deep: 'rgb(var(--vk-accent-deep) / <alpha-value>)',
       'on-primary': 'rgb(var(--vk-on-accent) / <alpha-value>)',
       'on-danger': 'rgb(var(--vk-on-danger) / <alpha-value>)',
       primary: 'rgb(var(--vk-accent-strong) / <alpha-value>)',
@@ -33,7 +36,7 @@ export default {
       dangertext: 'rgb(var(--vk-danger-text) / <alpha-value>)',
       'warning-surface': 'rgb(var(--vk-warning-surface) / <alpha-value>)',
       warningtext: 'rgb(var(--vk-warning-text) / <alpha-value>)',
-      // Always-dark brand surfaces (auth panel, mobile header), same in both themes.
+      // The deeper green of the first screens and the public pages' header.
       brand: 'rgb(var(--vk-brand-bg) / <alpha-value>)',
       'brand-card': 'rgb(var(--vk-brand-surface) / <alpha-value>)',
       'brand-line': 'rgb(var(--vk-brand-border) / <alpha-value>)',

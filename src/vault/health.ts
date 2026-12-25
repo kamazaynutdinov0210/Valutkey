@@ -29,7 +29,7 @@ export interface HealthGroup {
   titles: string[]
 }
 
-/** Counts only what is in the vault. There is no overall score: a single number would claim more than the data shows. */
+/** Counts only what is in the vault. */
 export interface HealthReport {
   total: number // items of every type
   checked: number // items that should have a password
@@ -51,6 +51,11 @@ export interface HealthReport {
   /** Items with advice but no findings. */
   advice: EntryHealth[]
 }
+
+/** The share of checked passwords with nothing to fix, in percent, or null with nothing to check. It is rounded down, so
+    100 always means every one of them. It says nothing about leaks, which VaultKey cannot see. */
+export const securityScore = ({ checked, withFindings }: Pick<HealthReport, 'checked' | 'withFindings'>): number | null =>
+  checked === 0 ? null : Math.floor(((checked - withFindings) / checked) * 100)
 
 const WEAK_LEVEL_MAX = 1 // Very weak, Weak
 const OKAY_LEVEL = 2

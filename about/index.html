@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#0b100e" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#08100c" />
     <meta name="referrer" content="no-referrer" />
     <meta name="description" content="A password manager that keeps your passwords encrypted on your own device. Works offline, with no account and no server." />
     <meta property="og:site_name" content="VaultKey" />
@@ -28,7 +28,7 @@
   </head>
   <body>
     <a href="#main" class="skip-link">Skip to the content</a>
-    <header class="on-brand bg-brand text-brand-foreground">
+    <header class="bg-brand text-brand-foreground">
       <div class="site-width flex flex-wrap items-center justify-between gap-3 py-4">
         <a href="/about/" class="flex min-h-11 items-center gap-3 rounded-lg text-lg font-bold tracking-tight">
           <span class="grid h-10 w-10 place-items-center rounded-xl bg-brand-card text-brand-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" /><path d="M9 12l2 2 4-4" /></svg></span>
@@ -43,7 +43,7 @@
       </div>
     </header>
     <main id="main">
-      <section class="brand-panel on-brand text-brand-foreground">
+      <section class="brand-panel text-brand-foreground">
         <div class="site-width pt-14 md:pt-20">
           <div class="grid items-end gap-8 lg:grid-cols-[3fr_2fr]">
             <h1 class="site-title">Your passwords, kept on your own device.</h1>
@@ -72,7 +72,7 @@
           <p data-demo="value" class="site-password">Make a password to see one here.</p>
           <div class="flex flex-wrap items-end gap-x-6 gap-y-4">
             <label class="flex w-full max-w-xs flex-col gap-1 text-sm font-semibold"><span>Length: <span data-demo="length">20</span> characters</span>
-              <input data-demo="range" type="range" min="8" max="40" value="20" class="h-11 w-full accent-vivid" />
+              <input data-demo="range" type="range" min="8" max="40" value="20" class="range" />
             </label>
             <button data-demo="make" type="button" class="press min-h-11 whitespace-nowrap rounded-xl bg-primary px-5 font-semibold text-on-primary shadow-accent hover:bg-primary-hover">Make a password</button>
           </div>
@@ -158,7 +158,7 @@
         </div>
       </section>
     </main>
-    <footer class="on-brand bg-brand text-brand-foreground">
+    <footer class="bg-brand text-brand-foreground">
       <div class="site-width flex flex-wrap items-start justify-between gap-8 py-10 text-sm">
         <p class="max-w-sm text-brand-muted">VaultKey %VERSION%, a beta by KAMAZAY. Free and open source under the MIT licence. It has not been independently audited.</p>
         <nav aria-label="More" class="flex flex-wrap gap-x-6 font-semibold">

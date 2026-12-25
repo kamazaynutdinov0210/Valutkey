@@ -10,10 +10,10 @@ import { lockVault } from '../lock'
 import { describeError } from '../messages'
 import { secretClipboard } from '../clipboard'
 import { CommandPalette, type Command } from '../CommandPalette'
-import { SaveStatus } from '../components'
+import { Icon, SaveStatus } from '../components'
 import { ShieldMark } from './ShieldMark'
-import { getAutoBackupEnabled, getAutoBackupIntervalHours, getAutoBackupRun, getAutoLockMinutes, getBackgroundEnabled, getLastBackupAt, getLastNotifiedDay, getNotifyEnabled, getSessionLimitHours, setAutoBackupEnabled, setAutoBackupIntervalHours, setAutoBackupRun, setLastBackupAt, setLastNotifiedDay } from '../prefs'
-import { useSessionState } from '../hooks'
+import { getAutoBackupEnabled, getAutoBackupIntervalHours, getAutoBackupRun, getAutoLockMinutes, getBackgroundEnabled, getLastBackupAt, getLastNotifiedDay, getNarrowSidebar, getNotifyEnabled, getSessionLimitHours, setAutoBackupEnabled, setAutoBackupIntervalHours, setAutoBackupRun, setLastBackupAt, setLastNotifiedDay, setNarrowSidebar } from '../prefs'
+import { useMediaQuery, useSessionState } from '../hooks'
 import { Generator } from '../screens/Generator'
 import { Reminders } from '../screens/Reminders'
 import { Settings } from '../screens/Settings'
@@ -33,37 +33,41 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'applications', label: 'Apps' },
   { id: 'settings', label: 'Settings' },
 ]
+// On a phone Settings is in the top bar, so the five places people go to most have room at the bottom.
+const PHONE_TABS = TABS.filter((t) => t.id !== 'settings')
 
 const SHORTCUT = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K'
 
-const HELP_ICON = (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable={false} className="shrink-0"><circle cx="12" cy="12" r="9.5" /><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4M12 17.4h.01" /></svg>
-)
-
-function LockIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable={false} className="shrink-0">
-      <rect x="3" y="11" width="18" height="11" rx="2" />
-      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-    </svg>
-  )
-}
-
-// One 24px grid, one 2px stroke, one distinct shape per destination.
-const TAB_ICONS: Record<Tab, ReactNode> = {
+// One distinct shape per destination.
+const SHAPES: Record<Tab | 'lock' | 'help' | 'find' | 'sidebar', ReactNode> = {
   vault: <><rect x="3" y="4" width="18" height="15" rx="2.5" /><circle cx="12" cy="11.5" r="3" /><path d="M12 8.5V7M12 16v-1.5M15 11.5h1.5M7.5 11.5H9M7 19v2M17 19v2" /></>,
   dashboard: <><rect x="3" y="3" width="7.5" height="10" rx="1.5" /><rect x="13.5" y="3" width="7.5" height="6" rx="1.5" /><rect x="13.5" y="12" width="7.5" height="9" rx="1.5" /><rect x="3" y="16" width="7.5" height="5" rx="1.5" /></>,
   reminders: <><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2.5h-15L6 16z" /><path d="M10 21.5a2.2 2.2 0 0 0 4 0" /></>,
   generator: <><circle cx="7.5" cy="16.5" r="4.5" /><path d="M10.7 13.3 20 4M16 8l3 3M13 11l2 2" /></>,
   applications: <><path d="m12 3 9 5-9 5-9-5 9-5z" /><path d="m3 12.5 9 5 9-5" /><path d="m3 17 9 5 9-5" /></>,
   settings: <><path d="M4 7h8M18 7h2M4 17h2M12 17h8" /><circle cx="15" cy="7" r="3" /><circle cx="9" cy="17" r="3" /></>,
+  lock: <><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>,
+  help: <><circle cx="12" cy="12" r="9.5" /><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4M12 17.4h.01" /></>,
+  find: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></>,
+  sidebar: <><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" /></>,
 }
 
-function TabIcon({ id }: { id: Tab }) {
+/** One line of the sidebar. As a narrow strip it shows its icon only, and its name stays for screen readers and as a tip. */
+function SideButton({ icon, label, narrow, current, className = '', onClick, children }: { icon: keyof typeof SHAPES; label: string; narrow: boolean; current?: boolean; className?: string; onClick: () => void; children?: ReactNode }) {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable={false} className="shrink-0">
-      {TAB_ICONS[id]}
-    </svg>
+    <button
+      type="button"
+      aria-current={current ? 'page' : undefined}
+      title={narrow ? label : undefined}
+      onClick={onClick}
+      className={`relative flex min-h-11 shrink-0 items-center gap-3 rounded-xl text-left text-base font-semibold ${narrow ? 'w-11 justify-center' : '-mx-3 px-3'} ${
+        current ? 'bg-accent-soft text-accent before:absolute before:left-0 before:h-5 before:w-1 before:rounded-full before:bg-vivid' : 'text-muted-foreground hover:bg-surface hover:text-foreground'
+      } ${className}`}
+    >
+      <Icon size={22}>{SHAPES[icon]}</Icon>
+      <span className={narrow ? 'sr-only' : 'flex-1'}>{label}</span>
+      {children}
+    </button>
   )
 }
 
@@ -85,6 +89,10 @@ export function Shell({ onHelp }: { onHelp: () => void }) {
   const [lastBackupAt, setLastBackupAtState] = useState(getLastBackupAt)
   const [autoBackupRun, setAutoBackupRunState] = useState(getAutoBackupRun)
   const sync = useSync()
+  // On a tablet the sidebar starts narrow, because the page needs the width. A choice made by hand wins.
+  const [chosenNarrow, setChosenNarrow] = useState(getNarrowSidebar)
+  const roomy = useMediaQuery('(min-width: 1024px)')
+  const narrow = chosenNarrow ?? !roomy
   const reload = useRef(vault.reload)
   reload.current = vault.reload
   const markAccessed = useRef(vault.markAccessed)
@@ -243,118 +251,85 @@ export function Shell({ onHelp }: { onHelp: () => void }) {
   }, [minutes])
 
   return (
-    <div className="min-h-svh bg-background md:flex">
+    <div className="ambient min-h-svh bg-background md:flex">
       {/* One nav element: a bottom tab bar on phones, a sidebar from tablet width up. */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-20 flex bg-background-2 pb-[env(safe-area-inset-bottom)] shadow-lg md:sticky md:top-0 md:h-svh md:w-64 md:shrink-0 md:flex-col md:p-6 md:pr-5 md:shadow-none"
+        className={`fixed inset-x-0 bottom-0 z-20 flex bg-background-2 pb-[env(safe-area-inset-bottom)] shadow-lg md:sticky md:top-0 md:h-svh md:shrink-0 md:flex-col md:py-6 md:shadow-card ${narrow ? 'md:w-20 md:items-center' : 'md:w-64 md:pl-6 md:pr-5'}`}
       >
         <p className="mb-7 hidden items-center gap-3 text-lg font-bold tracking-tight md:flex">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-card text-brand-accent">
-            <ShieldMark size={18} />
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-card text-brand-accent">
+            <ShieldMark size={20} />
           </span>
-          VaultKey
+          <span className={narrow ? 'sr-only' : ''}>VaultKey</span>
         </p>
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
-          className="mb-4 hidden min-h-11 items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-muted-foreground hover:border-accent hover:text-foreground md:flex"
+          title={narrow ? `Quick find, ${SHORTCUT}` : undefined}
+          className={`mb-4 hidden min-h-11 items-center gap-3 rounded-xl border border-line bg-field text-sm font-semibold text-muted-foreground hover:bg-surface-2 hover:text-foreground md:flex ${narrow ? 'w-11 justify-center' : 'px-3'}`}
         >
-          <span>Quick find</span>
-          <kbd className="font-sans text-xs">{SHORTCUT}</kbd>
+          <Icon size={18}>{SHAPES.find}</Icon>
+          <span className={narrow ? 'sr-only' : 'flex-1 text-left'}>Quick find</span>
+          {!narrow && <kbd className="font-sans text-xs">{SHORTCUT}</kbd>}
         </button>
         {/* The highlight on a row reaches 12px past its icon and label, which stay in line with the logo.
             The list is wider than that again, so scrolling never clips the highlight or the focus ring. */}
-        <div className="-mx-4 hidden flex-1 flex-col gap-1 overflow-y-auto px-4 py-1 md:flex">
+        <div className={`hidden flex-1 flex-col gap-1 overflow-y-auto py-1 md:flex ${narrow ? 'px-2' : '-mx-4 px-4'}`}>
           {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              aria-current={tab === t.id ? 'page' : undefined}
-              onClick={() => setTab(t.id)}
-              className={`-mx-3 flex min-h-11 shrink-0 items-center gap-3 rounded-xl px-3 text-left text-base font-semibold ${t.id === 'settings' ? 'mt-6' : ''} ${
-                tab === t.id
-                  ? 'bg-accent-soft text-accent'
-                  : 'text-muted-foreground hover:bg-surface hover:text-foreground'
-              }`}
-            >
-              <TabIcon id={t.id} />
-              <span className="flex-1">{t.label}</span>
+            <SideButton key={t.id} icon={t.id} label={t.label} narrow={narrow} current={tab === t.id} onClick={() => setTab(t.id)} className={t.id === 'settings' ? 'mt-6' : ''}>
               {t.id === 'reminders' && dueCount > 0 && (
                 <>
-                  <span aria-hidden="true" className={`rounded-full px-2 py-0.5 text-xs font-bold ${badge}`}>
-                    {dueCount} due
+                  <span aria-hidden="true" className={`rounded-full text-xs font-bold ${badge} ${narrow ? 'absolute -right-0.5 -top-0.5 min-w-5 px-1 text-center leading-5' : 'px-2 py-0.5'}`}>
+                    {narrow ? dueCount : `${dueCount} due`}
                   </span>
                   <span className="sr-only">, {dueCount} due</span>
                 </>
               )}
-            </button>
+            </SideButton>
           ))}
-          <button
-            type="button"
-            onClick={lockVault}
-            className="-mx-3 flex min-h-11 shrink-0 items-center gap-3 rounded-xl px-3 text-left text-base font-semibold text-muted-foreground hover:bg-surface hover:text-foreground"
-          >
-            <LockIcon />
-            <span>Lock</span>
-          </button>
-          <button
-            type="button"
-            onClick={onHelp}
-            className="-mx-3 mt-auto flex min-h-11 shrink-0 items-center gap-3 rounded-xl px-3 text-left text-base font-semibold text-muted-foreground hover:bg-surface hover:text-foreground"
-          >
-            {HELP_ICON}
-            <span>Help</span>
-          </button>
+          <SideButton icon="lock" label="Lock" narrow={narrow} onClick={lockVault} />
+          <SideButton icon="help" label="Help" narrow={narrow} onClick={onHelp} className="mt-auto" />
+          <SideButton icon="sidebar" label={narrow ? 'Show names' : 'Icons only'} narrow={narrow} onClick={() => { setNarrowSidebar(!narrow); setChosenNarrow(!narrow) }} />
         </div>
-        {/* Tabs are as wide as their labels need, so all six names fit in full on a 320px phone. */}
-        <div className="flex w-full px-0.5 md:hidden">
-          {TABS.map((t) => (
+        <div className="flex w-full px-1 md:hidden">
+          {PHONE_TABS.map((t) => (
             <button
               key={t.id}
               type="button"
               aria-current={tab === t.id ? 'page' : undefined}
               onClick={() => setTab(t.id)}
               aria-label={t.id === 'reminders' && dueCount > 0 ? `${t.label}, ${dueCount} due` : t.label}
-              className={`relative flex min-h-14 min-w-10 flex-auto flex-col items-center justify-center gap-1 rounded-xl font-semibold ${dueCount > 0 ? 'pb-2 pt-6' : 'py-2'} ${
-                tab === t.id ? 'bg-accent-soft text-accent' : 'text-muted-foreground hover:bg-surface'
-              }`}
+              className={`relative flex min-h-16 min-w-11 flex-1 flex-col items-center justify-center gap-1 rounded-xl font-semibold ${tab === t.id ? 'text-accent' : 'text-muted-foreground'}`}
             >
-              <TabIcon id={t.id} />
+              <span className={`grid h-8 w-14 place-items-center rounded-full ${tab === t.id ? 'bg-accent-soft' : ''}`}><Icon size={22}>{SHAPES[t.id]}</Icon></span>
               <span className="text-[11px] leading-tight tracking-tight min-[360px]:text-xs min-[360px]:tracking-normal">{t.label}</span>
               {t.id === 'reminders' && dueCount > 0 && (
-                <span aria-hidden="true" className={`absolute top-1 rounded-full px-1.5 text-[11px] font-bold leading-4 ${badge}`}>
-                  {dueCount} due
-                </span>
+                <span aria-hidden="true" className={`absolute left-[calc(50%+0.85rem)] top-1 min-w-5 rounded-full px-1 text-center text-xs font-bold leading-5 ${badge}`}>{dueCount}</span>
               )}
             </button>
           ))}
         </div>
       </nav>
-      {/* Mobile top bar: brand + Lock live here so the bottom bar only carries destinations. */}
-      <header className="on-brand sticky top-0 z-10 flex items-center justify-between gap-3 bg-brand px-4 py-2 shadow-card md:hidden">
-        <p className="flex min-w-0 items-center gap-2.5 text-base font-bold tracking-tight text-brand-foreground">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-card text-brand-accent">
-            <ShieldMark size={16} />
+      {/* Phone top bar: who you are with, and the things that are not places in the bottom bar. */}
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-background-2 px-4 py-2 shadow-card md:hidden">
+        <p className="flex min-w-0 items-center gap-2.5 text-base font-bold tracking-tight">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-card text-brand-accent">
+            <ShieldMark size={18} />
           </span>
-          <span className="max-[359px]:sr-only">VaultKey</span>
+          <span className="max-[399px]:sr-only">VaultKey</span>
         </p>
-        <div className="flex shrink-0 gap-1">
-          <button type="button" aria-label="Help" onClick={onHelp} className="grid h-11 w-11 place-items-center rounded-xl text-brand-foreground hover:bg-brand-card">
-            {HELP_ICON}
-          </button>
-          <button type="button" aria-label="Quick find" onClick={() => setPaletteOpen(true)} className="grid h-11 w-11 place-items-center rounded-xl text-brand-foreground hover:bg-brand-card">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" focusable={false}><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
-          </button>
-          <button
-            type="button"
-            onClick={lockVault}
-            className="ml-1 flex min-h-11 items-center gap-2 rounded-xl bg-brand-accent px-3.5 text-sm font-semibold text-brand shadow-brand hover:bg-brand-accent-2"
-          >
-            <LockIcon />
+        <nav aria-label="More" className="flex shrink-0 gap-0.5">
+          {([['find', 'Quick find', () => setPaletteOpen(true)], ['help', 'Help', onHelp], ['settings', 'Settings', () => setTab('settings')]] as const).map(([icon, label, run]) => (
+            <button key={icon} type="button" aria-label={label} aria-current={icon === 'settings' && tab === 'settings' ? 'page' : undefined} onClick={run} className="grid h-11 w-11 place-items-center rounded-xl text-muted-foreground hover:bg-surface-2 hover:text-foreground aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent">
+              <Icon size={22}>{SHAPES[icon]}</Icon>
+            </button>
+          ))}
+          <button type="button" onClick={lockVault} className="ml-1.5 flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface-2 px-3.5 text-sm font-semibold hover:bg-accent-soft">
+            <Icon size={18}>{SHAPES.lock}</Icon>
             <span>Lock</span>
           </button>
-        </div>
+        </nav>
       </header>
       <main id="main-content" className="relative min-w-0 flex-1 px-4 pb-32 pt-6 sm:px-6 md:px-10 md:pb-16 md:pt-9">
         {/* In the margin above the title, so "All changes saved." never pushes the page down. */}
@@ -371,13 +346,14 @@ export function Shell({ onHelp }: { onHelp: () => void }) {
             onHealth={() => show({ kind: 'health' })}
             onOpenEntry={openEntry}
             onReview={() => setTab('reminders')}
+            onGenerate={() => setTab('generator')}
             onBackup={() => openSettings('settings-backup')}
           />
         )}
-        {tab === 'vault' && <Vault vault={vault} due={dueCount > 0 ? describeDueCount(overdue, soon) : ''} onReview={() => setTab('reminders')} request={request} onArrived={onArrived} onImport={() => openSettings('settings-import')} newGenerator={generator} />}
-        {tab === 'applications' && <Applications vault={vault} />}
+        {tab === 'vault' && <Vault vault={vault} due={dueCount > 0 ? describeDueCount(overdue, soon) : ''} onReview={() => setTab('reminders')} request={request} onArrived={onArrived} onImport={() => openSettings('settings-import')} onBackup={() => openSettings('settings-backup')} newGenerator={generator} />}
+        {tab === 'applications' && <Applications vault={vault} onManage={openSettings} />}
         {tab === 'generator' && <Generator initial={generator} />}
-        {tab === 'reminders' && <Reminders vault={vault} />}
+        {tab === 'reminders' && <Reminders vault={vault} onSettings={() => openSettings('settings-reminders')} />}
         {tab === 'settings' && <Settings vault={vault} vaultKey={vaultKey} vaultId={vaultId} minutes={minutes} onMinutesChange={setMinutes} sessionHours={sessionHours} onSessionHoursChange={setSessionHours} generator={generator} onGeneratorChange={setGenerator} background={background} onBackgroundChange={setBackground} sync={sync} onSynced={vault.reload} autoBackupEnabled={autoBackupEnabled} autoBackupHours={autoBackupHours} onAutoBackupChange={(on) => { setAutoBackupEnabled(on); setAutoBackupOn(on) }} onAutoBackupHoursChange={(hours) => { setAutoBackupIntervalHours(hours); setAutoBackupHoursTo(hours) }} lastBackupAt={lastBackupAt} autoBackupRun={autoBackupRun} onBackupRecorded={markBackup} />}
       </main>
       <CommandPalette

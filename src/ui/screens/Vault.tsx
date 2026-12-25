@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import type { GeneratorSettings } from '../../generator'
 import type { Entry, ItemType } from '../../vault/entry'
 import type { SortKey } from '../../vault/search'
-import { Button, Screen } from '../components'
+import { Button, Card, Loading, Screen } from '../components'
+import { useMediaQuery } from '../hooks'
+import { getLastBackupAt } from '../prefs'
+import { ScoreShield } from '../shell/Shield'
+import { useHealthReport } from '../useHealthReport'
 import { PasswordHealth } from './PasswordHealth'
 import { EntryDetail } from '../vault/EntryDetail'
 import { EntryForm } from '../vault/EntryForm'
@@ -10,14 +14,14 @@ import { EntryList } from '../vault/EntryList'
 import { RotateView } from '../vault/RotateView'
 import type { VaultApi } from '../useVault'
 
-type View = { kind: 'list' } | { kind: 'health' } | { kind: 'detail'; id: string } | { kind: 'form'; id?: string } | { kind: 'rotate'; id: string }
+type View = { kind: 'list' } | { kind: 'health' } | { kind: 'detail'; id: string } | { kind: 'form'; id?: string; from?: 'health' } | { kind: 'rotate'; id: string; from?: 'health' }
 
 /** What another part of the app asked the Vault to show. It counts once: coming back later shows the list. */
 export type VaultRequest = { kind: 'detail'; id: string } | { kind: 'health' } | { kind: 'form' }
 
 const UNDO_MS = 10_000
 
-export function Vault({ vault, due, onReview, request, onArrived, onImport, newGenerator }: { vault: VaultApi; due: string; onReview: () => void; request: VaultRequest | null; onArrived: () => void; onImport: () => void; newGenerator: GeneratorSettings }) {
+export function Vault({ vault, due, onReview, request, onArrived, onImport, onBackup, newGenerator }: { vault: VaultApi; due: string; onReview: () => void; request: VaultRequest | null; onArrived: () => void; onImport: () => void; onBackup: () => void; newGenerator: GeneratorSettings }) {
   const [view, setView] = useState<View>({ kind: 'list' })
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState<string | undefined>(undefined)
@@ -29,17 +33,11 @@ export function Vault({ vault, due, onReview, request, onArrived, onImport, newG
   const undoTimer = useRef<number | undefined>(undefined)
   // The list pane is only mounted beside the detail on wide screens; on narrow screens
   // the detail replaces the list (one copy of each control in the DOM at any size).
-  const [wide, setWide] = useState(() => window.matchMedia('(min-width: 1024px)').matches)
+  const wide = useMediaQuery('(min-width: 1024px)')
+  const roomy = useMediaQuery('(min-width: 1280px)')
 
   useEffect(() => () => {
     if (undoTimer.current !== undefined) window.clearTimeout(undoTimer.current)
-  }, [])
-
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1024px)')
-    const onChange = () => setWide(mq.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
   }, [])
 
   useEffect(() => {
@@ -58,7 +56,7 @@ export function Vault({ vault, due, onReview, request, onArrived, onImport, newG
   if (!vault.ready) {
     return (
       <Screen title="Vault">
-        <p aria-busy="true">Opening your vault…</p>
+        <Loading>Opening your vault…</Loading>
       </Screen>
     )
   }
@@ -87,7 +85,23 @@ export function Vault({ vault, due, onReview, request, onArrived, onImport, newG
     </div>
   )
 
-  if (view.kind === 'health') return <><PasswordHealth entries={vault.entries} onOpen={toDetail} onBack={toList} />{undoBanner}</>
+  if (view.kind === 'health') {
+    return (
+      <>
+        <PasswordHealth
+          entries={vault.entries}
+          onOpen={toDetail}
+          onFix={(id) => setView({ kind: 'rotate', id, from: 'health' })}
+          onEdit={(id) => setView({ kind: 'form', id, from: 'health' })}
+          onBack={toList}
+        />
+        {undoBanner}
+      </>
+    )
+  }
+  // Someone working through Password health goes back to it after each fix.
+  const after = (id: string) => ((view.kind === 'form' || view.kind === 'rotate') && view.from === 'health' ? setView({ kind: 'health' }) : toDetail(id))
+  const withSide = roomy && vault.entries.length > 0
 
   const listPane = (beside: boolean) => (
     <EntryList
@@ -100,7 +114,7 @@ export function Vault({ vault, due, onReview, request, onArrived, onImport, newG
       onAdd={() => setView({ kind: 'form' })}
       due={due}
       onReview={onReview}
-      onHealth={() => setView({ kind: 'health' })}
+      onHealth={withSide || beside ? undefined : () => setView({ kind: 'health' })}
       sort={sort}
       onSort={setSort}
       favoritesOnly={favoritesOnly}
@@ -129,15 +143,15 @@ export function Vault({ vault, due, onReview, request, onArrived, onImport, newG
         onRemoved={onRemoved}
       />
     ) : view.kind === 'form' ? (
-      <EntryForm key={current ? `edit-${current.id}` : 'new'} vault={vault} entry={current} newGenerator={newGenerator} onCancel={() => (current ? toDetail(current.id) : toList())} onSaved={(entry) => toDetail(entry.id)} />
+      <EntryForm key={current ? `edit-${current.id}` : 'new'} vault={vault} entry={current} newGenerator={newGenerator} onCancel={() => (current ? after(current.id) : toList())} onSaved={(entry) => after(entry.id)} />
     ) : view.kind === 'rotate' && current ? (
-      <RotateView key={current.id} vault={vault} entry={current} onDone={() => toDetail(current.id)} onCancel={() => toDetail(current.id)} />
+      <RotateView key={current.id} vault={vault} entry={current} onDone={() => after(current.id)} onCancel={() => after(current.id)} />
     ) : null
 
   if (detailPane) {
     return (
       <>
-        <div className={wide ? 'lg:grid lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] lg:items-start lg:gap-6' : undefined}>
+        <div className={wide ? 'max-w-[100rem] lg:grid lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] 2xl:grid-cols-[30rem_minmax(0,1fr)] lg:items-start lg:gap-8' : undefined}>
           {wide && <div className="min-w-0">{listPane(true)}</div>}
           {/* Beside a long list the details stay in view and scroll on their own. The padding leaves room for focus rings. */}
           <div className={wide ? 'min-w-0 lg:sticky lg:top-0 lg:-mx-3 lg:-my-4 lg:max-h-svh lg:overflow-y-auto lg:px-3 lg:py-4' : 'min-w-0'}>{detailPane}</div>
@@ -150,7 +164,36 @@ export function Vault({ vault, due, onReview, request, onArrived, onImport, newG
   return (
     <>
       {undoBanner}
-      {listPane(false)}
+      {withSide ? (
+        <div className="max-w-[100rem] items-start gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_17rem] 2xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:gap-8">
+          {listPane(false)}
+          <AtAGlance entries={vault.entries} onHealth={() => setView({ kind: 'health' })} onBackup={onBackup} />
+        </div>
+      ) : listPane(false)}
     </>
+  )
+}
+
+/** Beside the list, while nothing is open there and the window has room. */
+function AtAGlance({ entries, onHealth, onBackup }: { entries: Entry[]; onHealth: () => void; onBackup: () => void }) {
+  const { report, pending } = useHealthReport(entries)
+  const last = getLastBackupAt()
+  return (
+    <aside aria-label="At a glance" className="sticky top-9 flex flex-col gap-5">
+      <Card className="lit items-start !gap-4">
+        <ScoreShield report={report} pending={pending} className="w-28 self-center" />
+        <p className="text-pretty">
+          {pending > 0 ? `Checking your passwords. ${pending} left.`
+            : report.checked === 0 ? 'There are no passwords to check yet.'
+              : report.withFindings === 0 ? `Nothing to fix among the ${report.checked} checked.`
+                : `${report.withFindings} of ${report.checked} checked items ${report.withFindings === 1 ? 'has' : 'have'} something to fix.`}
+        </p>
+        <Button variant="secondary" className="w-full" onClick={onHealth}>Password health</Button>
+      </Card>
+      <Card title="Backup" className="items-start">
+        <p className="text-sm text-muted-foreground">{last === null ? 'No backup saved from this device yet. This browser holds the only copy.' : `Last saved ${new Date(last).toLocaleDateString(undefined, { dateStyle: 'medium' })}.`}</p>
+        <Button variant="secondary" className="w-full" onClick={onBackup}>Save a backup</Button>
+      </Card>
+    </aside>
   )
 }

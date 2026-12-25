@@ -27,7 +27,7 @@ Each defect was reproduced with a failing test or by reading the exact code path
 | High | An edit deleted any data in an item that this version did not know | Unknown keys and types survive | `entries.test.ts` |
 | Medium | CSV import dropped one-time code secrets and custom fields | Kept as hidden fields; unused columns are named | `importCsv.test.ts` |
 | Medium | The encrypted activity list lost events that arrived together, and a failed read could empty it | Events are written one after another; a failed read changes nothing | `activity.test.ts` |
-| Medium | Password health showed a score out of 100 with no basis, and rated secure notes as very weak passwords | No score. Findings apart from suggestions, only for items with a password | `health.test.ts` |
+| Medium | Password health showed a score out of 100 with no basis, and rated secure notes as very weak passwords | The old score is gone. The percentage shown now is the share of passwords with nothing to fix, explained beside it. Findings apart from suggestions, only for items with a password | `health.test.ts` |
 | Medium | The app promised that the clipboard would be cleared. A browser can refuse | It says what it will try and what it can't promise | `clipboard.test.ts` |
 | Medium | On a computer, opening an item from far down the list left its details out of sight | Details stay beside the list | `entries.spec.ts` |
 | High | An item changed on two devices before a sync lost the older version's notes, user name, website and extra fields | The older version is also saved as its own item, “(other version)” | `sync-merge.test.ts`, `sync-service.test.ts`, `backup.spec.ts` |
@@ -87,7 +87,7 @@ Run on this version, on Linux with Node 22 and Chromium:
 | Unit tests | 539 passed, 55 files |
 | Browser tests, computer and 360 px phone | 186 passed |
 | Layout, site, navigation and motion tests again with a wider font | 28 passed |
-| Accessibility scan (axe, WCAG 2.2 A and AA) of every screen, dark and light | No problems found. A scan finds only part of what a person would |
+| Accessibility scan (axe, WCAG 2.2 A and AA) of every screen, in dark and in the light look that existed then | No problems found. A scan finds only part of what a person would |
 | `npm audit`, all and production only | 0 known vulnerabilities |
 | Security headers in the build | Pass |
 | Two builds compared with `npm run checksums` | Identical |

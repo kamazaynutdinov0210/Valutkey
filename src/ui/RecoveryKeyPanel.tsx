@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { secretClipboard } from './clipboard'
 import { Alert, Button, Field } from './components'
 import { saveTextFile } from './download'
@@ -59,9 +59,9 @@ export function RecoveryKeyPanel({ recoveryKey, intro, confirmLabel, onConfirm }
       <div>{intro}</div>
       <p
         data-testid="recovery-key"
-        className="select-all break-all rounded-2xl bg-surface-2 p-4 font-mono text-xl leading-relaxed text-foreground"
+        className="select-all rounded-2xl bg-field [overflow-wrap:anywhere] p-4 font-mono text-xl leading-relaxed text-foreground"
       >
-        {recoveryKey}
+        {recoveryKey.split('-').map((group, i) => <Fragment key={i}>{i > 0 && <>-<wbr /></>}{group}</Fragment>)}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" onClick={() => void copy()}>

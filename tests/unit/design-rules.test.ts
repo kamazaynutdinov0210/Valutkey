@@ -66,9 +66,9 @@ function distance(rgb: number[], hue: number): number {
   return along < 0 ? Math.hypot(a, b) : across
 }
 
-const GREEN = 158
-const AMBER = 74
-const RED = 22
+const GREEN = 162
+const AMBER = 79
+const RED = 23
 const hueOf = (name: string) => (name.includes('danger') ? RED : name.includes('warning') ? AMBER : GREEN)
 
 const tokens = (block: string) => [...block.matchAll(/--vk-([\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()] as const)
@@ -91,23 +91,27 @@ describe('colour tokens', () => {
     expect(off).toEqual([])
   })
 
-  it('are the same whether light comes from the device or from Settings', () => {
-    const device = tokens(block(":root[data-theme='system']"))
-    expect(device.length).toBeGreaterThan(10)
-    expect(tokens(block(":root[data-theme='light']"))).toEqual(device)
+  it('come in one theme only, always dark', () => {
+    expect(css).not.toMatch(/data-theme|prefers-color-scheme/)
+    expect(css).toMatch(/:root \{[^}]*color-scheme: dark;/)
+    expect(css.match(/--vk-bg:/g)).toHaveLength(1)
+    const code = Object.entries(files).filter(([, text]) => /data-theme|dataset\.theme|prefers-color-scheme/.test(text))
+    expect(code.map(([file]) => file)).toEqual([])
   })
 
   // Every pairing the app uses. 4.5:1 is WCAG AA for text, 3:1 for the edge of a control or a focus ring.
-  const surfaces = ['bg', 'bg-2', 'surface', 'surface-2', 'elevated']
+  const surfaces = ['bg', 'bg-2', 'surface', 'surface-2', 'elevated', 'field']
   const pairs: [text: string, on: string[], least: number][] = [
     ['text', [...surfaces, 'accent-soft', 'danger-surface', 'warning-surface'], 4.5],
     ['text-muted', [...surfaces, 'accent-soft', 'danger-surface', 'warning-surface'], 4.5],
+    ['text-faint', surfaces, 4.5],
     ['accent', [...surfaces, 'accent-soft'], 4.5],
     ['danger-text', [...surfaces, 'danger-surface'], 4.5],
     ['warning-text', [...surfaces, 'warning-surface'], 4.5],
     ['on-accent', ['accent-strong', 'accent-stronger'], 4.5],
     ['on-danger', ['danger', 'danger-hover'], 4.5],
     ['accent-vivid', surfaces, 3],
+    ['accent-deep', ['surface', 'surface-2'], 3], // a part of a chart, always with its name and number
     ['field-edge', surfaces, 3],
     ['brand-text', ['brand-bg', 'brand-surface'], 4.5],
     ['brand-muted', ['brand-bg', 'brand-surface'], 4.5],
@@ -118,8 +122,8 @@ describe('colour tokens', () => {
     const [r, g, b] = value.split(' ').map((v) => (Number(v) / 255 <= 0.04045 ? Number(v) / 255 / 12.92 : ((Number(v) / 255 + 0.055) / 1.055) ** 2.4)) as [number, number, number]
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
   }
-  it.each(['dark', 'light'])('are readable on every surface they are used on (%s)', (theme) => {
-    const values = new Map([...tokens(block(':root')), ...(theme === 'light' ? tokens(block(":root[data-theme='light']")) : [])])
+  it('are readable on every surface they are used on', () => {
+    const values = new Map(tokens(block(':root')))
     const low = pairs.flatMap(([text, on, least]) =>
       on.flatMap((surface) => {
         const [dark, light] = [luminance(values.get(text)!), luminance(values.get(surface)!)].sort((a, b) => a - b) as [number, number]

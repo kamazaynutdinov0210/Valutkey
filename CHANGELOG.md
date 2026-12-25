@@ -21,6 +21,8 @@ The next version, 1.0.0-beta.3. The owner sets its date when it is released.
 ### Added
 - **Secure notes, cards, identities and Wi-Fi**, each with fitting fields, and your own extra fields that can be hidden.
 - **One-time codes.** Paste the setup key or `otpauth://` link from a site into a login, and the open item shows the current code with the time it has left. Imported secrets work at once. It is optional: anyone who opens the vault then has both the password and the code.
+- **Reminders can be added, changed and removed on the Reminders screen**, without opening the item. It also shows what is coming up and what you changed in the last 30 days.
+- Apps lists what VaultKey can work with on this device and whether it is set up. It is connected to no online service.
 - **Quick find** on every screen: Ctrl K, ⌘K or the magnifying glass. Passwords and hidden fields are never searched.
 - **Export as CSV** for moving to another password manager. The file is not encrypted, so it asks for the master password and a clear yes.
 - Settings for the password style of new items, less movement, and the two locking choices above.
@@ -28,8 +30,12 @@ The next version, 1.0.0-beta.3. The owner sets its date when it is released.
 - `npm run checksums`, and a launch kit in `marketing/`.
 
 ### Changed
-- **New colours, dark first.** VaultKey starts dark. If you never chose a theme and want the old behaviour, pick *Match my device* in Settings.
-- **Password health has no score any more.** The number out of 100 could not be justified. It now lists what is wrong and, apart from that, what you might improve.
+- **A new design in one look, dark emerald.** The light look and the theme choice are gone; a theme saved by an older version is removed. Nothing else you saved changes.
+- **Phones have five tabs:** Vault, Overview, Reminders, Generator and Apps. Settings, Help, Quick find and Lock are in the top bar. Questions such as *Delete?* come up from the bottom, near your thumb.
+- **On a computer** the sidebar can show icons only, and the Vault shows how your passwords are doing beside the list.
+- The Vault has buttons for passwords, cards, secure notes, Wi-Fi and identities, each with its number.
+- Settings are grouped, with a list of sections beside them on a wide screen.
+- **Password health shows a percentage you can check yourself:** the share of your passwords with nothing to fix. The old number out of 100, which could not be explained, is gone. It lists what is wrong with a button to fix it and, apart from that, what you might improve.
 - Overview shows what is wrong, what is due, your favorites and what you used last, all from your own items.
 - *Add password* is now **Add item**.
 - **The Vault starts with search and your items.** Sorting and filters moved behind one *Filters* button on phones and beside an open item, so the first item shows without scrolling.
@@ -70,7 +76,6 @@ The next version, 1.0.0-beta.3. The owner sets its date when it is released.
 - **A long username could hide the title of a password on phones.** The username and tags now sit under the title.
 - A very long title made Overview, Password health and Apps scroll sideways.
 - Phone tab names and some Overview labels were cut off ("Remin…", "Saved…").
-- Choosing the Light theme on a device set to dark kept the dark theme's shadows.
 - The Help button could cover the last button on a page.
 
 ## [1.0.0-beta.2] — 2026-12-21 — erase, storage persistence and fixes

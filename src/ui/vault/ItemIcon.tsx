@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
+import { Icon } from '../components'
 import { itemType, type Entry, type ItemType } from '../../vault/entry'
 
-const SHAPES: Record<Exclude<ItemType, 'login'>, ReactNode> = {
+export const TYPE_SHAPES: Record<ItemType, ReactNode> = {
+  login: <><circle cx="7.5" cy="16.5" r="4.5" /><path d="M10.7 13.3 20 4M16 8l3 3M13 11l2 2" /></>,
   note: <><path d="M6 3h8l5 5v13H6z" /><path d="M14 3v5h5M9 13h7M9 17h5" /></>,
   card: <><rect x="2.5" y="5" width="19" height="14" rx="2.5" /><path d="M2.5 10h19M6 15h4" /></>,
   identity: <><circle cx="12" cy="8" r="4" /><path d="M4.5 21c.6-4 3.6-6 7.5-6s6.9 2 7.5 6" /></>,
@@ -9,14 +11,14 @@ const SHAPES: Record<Exclude<ItemType, 'login'>, ReactNode> = {
 }
 
 /** A login shows the first letter of its name; the other types show what they are. Decorative: the name is next to it. */
-export function ItemIcon({ entry }: { entry: Entry }) {
+export function ItemIcon({ entry, large }: { entry: Entry; large?: boolean }) {
   const type = itemType(entry)
   return (
-    <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-sm font-bold text-accent">
+    <span aria-hidden="true" className={`grid shrink-0 place-items-center bg-accent-soft font-bold text-accent ${large ? 'h-14 w-14 rounded-2xl text-2xl' : 'h-10 w-10 rounded-xl text-base'}`}>
       {type === 'login' ? (
         (entry.title.trim().charAt(0) || '?').toUpperCase()
       ) : (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" focusable={false}>{SHAPES[type]}</svg>
+        <Icon size={large ? 28 : 20}>{TYPE_SHAPES[type]}</Icon>
       )}
     </span>
   )

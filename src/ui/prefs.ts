@@ -1,8 +1,6 @@
 // Non-secret preferences. localStorage is fine here: nothing in it can open the vault.
 import { normalizeAutoBackupRun, type AutoBackupRun } from '../sync/status'
 
-export type ThemePref = 'system' | 'light' | 'dark'
-export const THEME_OPTIONS: readonly (readonly [ThemePref, string])[] = [['dark', 'Dark'], ['light', 'Light'], ['system', 'Match my device']]
 export const AUTO_LOCK_CHOICES = [1, 2, 5, 10, 15] as const
 export const CLIPBOARD_CHOICES = [10, 20, 30, 60, 90] as const
 /** Hours after unlocking when the vault locks even if it is in use. 0 is no limit. */
@@ -52,18 +50,21 @@ export function applyMotion(reduce: boolean): void {
   else document.documentElement.removeAttribute('data-motion')
 }
 
-export function getTheme(): ThemePref {
-  const v = read('vk.theme')
-  return v === 'light' || v === 'system' ? v : 'dark'
+/** VaultKey has one look. Older versions could save another one, which nothing reads any more. */
+export function forgetOldTheme(): void {
+  try {
+    localStorage.removeItem('vk.theme')
+  } catch {
+    /* storage is blocked: there is nothing to forget */
+  }
 }
-export function setTheme(theme: ThemePref): void {
-  write('vk.theme', theme)
-  applyTheme(theme)
+
+/** The sidebar as a narrow strip of icons: yes, no, or null when the person has not chosen. */
+export function getNarrowSidebar(): boolean | null {
+  const v = read('vk.sidebar')
+  return v === 'narrow' ? true : v === 'wide' ? false : null
 }
-/** The styles are dark on their own, so the page is right before this runs. "system" lets the device decide. */
-export function applyTheme(theme: ThemePref): void {
-  document.documentElement.setAttribute('data-theme', theme)
-}
+export const setNarrowSidebar = (narrow: boolean): void => write('vk.sidebar', narrow ? 'narrow' : 'wide')
 
 export const getNotifyEnabled = (): boolean => read('vk.notify') === '1'
 export const setNotifyEnabled = (on: boolean): void => write('vk.notify', on ? '1' : '0')

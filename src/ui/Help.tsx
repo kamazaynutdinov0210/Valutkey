@@ -12,7 +12,7 @@ export function HelpButton({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       aria-label="Help and about VaultKey"
-      className="fixed bottom-5 right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-surface text-lg font-bold text-foreground shadow-lg hover:bg-surface-2 md:bottom-6 md:right-6"
+      className="absolute right-4 top-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface-2 text-lg font-bold text-foreground shadow-card hover:bg-accent-soft lg:fixed lg:bottom-6 lg:right-6 lg:top-auto"
     >
       <span aria-hidden="true">?</span>
     </button>
