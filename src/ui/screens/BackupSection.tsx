@@ -201,7 +201,7 @@ export function BackupSection({ sync, onChanged, vaultKey, vaultId, autoBackupEn
 
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" disabled={isBusy || !sync} onClick={() => void saveBackup()}>Save a backup file</Button>
-        <label className={`flex min-h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-xl border border-line bg-surface px-5 py-2 text-center text-base font-semibold text-foreground hover:bg-surface-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent ${isBusy || !sync ? 'pointer-events-none opacity-50' : ''}`}>
+        <label className={`flex min-h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-xl border border-line bg-surface-2 px-5 py-2 text-center text-base font-semibold text-foreground hover:bg-accent-soft focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent ${isBusy || !sync ? 'pointer-events-none opacity-50' : ''}`}>
           Merge a backup file
           <input type="file" accept=".vaultkey,application/json" className="sr-only" disabled={isBusy || !sync}
             onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void mergeFile(file) }} />

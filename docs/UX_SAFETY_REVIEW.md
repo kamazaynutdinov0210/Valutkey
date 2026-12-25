@@ -19,6 +19,7 @@
 - Ran axe (WCAG 2.2 A/AA) on every screen at both widths and both themes, and the
   44 px tap-target check.
 - Screenshots: `docs/ux-review/` (desktop and 360 px).
+- The light look existed when this review was made and was removed later. Later runs cover the one dark look.
 - Evidence below is code plus the named automated test. Claims about real
   devices, DNS or other people are explicitly not made.
 

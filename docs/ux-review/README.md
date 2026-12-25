@@ -1,7 +1,7 @@
 # UX review screenshots
 
 Captured from the production build at desktop (1280 px) and phone (360 px),
-dark mode, using fake data only (`Example bank`, `sam@example.com`).
+using fake data only (`Example bank`, `sam@example.com`).
 
 | File | Screen |
 |---|---|

@@ -40,8 +40,8 @@ export default defineConfig(({ mode }) => ({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#0b100e',
-        theme_color: '#0b100e',
+        background_color: '#08100c',
+        theme_color: '#08100c',
         categories: ['security', 'utilities'],
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },

@@ -22,7 +22,7 @@ describes what it does with your information in plain language.
 | Device-unlock secret (passkey-derived) | This browser's IndexedDB | Yes, tied to this vault and device |
 | Backup and sync files you choose | The file or cloud folder you pick | Yes, `.vaultkey` files are encrypted |
 | A CSV file you export | Your downloads | **No.** VaultKey says so and asks for your master password first |
-| Preferences (theme, locking and clipboard times, password style, last-backup time) | This browser's local storage | No; contains no vault content |
+| Preferences (sidebar, motion, locking and clipboard times, password style, last-backup time) | This browser's local storage | No; contains no vault content |
 | Activity log (events such as "backup created") | This browser's storage | Encrypted when the vault is unlocked; events recorded while locked are held as pending metadata until the next unlock |
 
 The app never writes your master password, recovery key or decrypted entries to

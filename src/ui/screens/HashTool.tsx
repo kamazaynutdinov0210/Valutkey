@@ -25,7 +25,7 @@ export function HashTool() {
 
   return (
     <details className="rounded-[var(--vk-radius)] bg-surface shadow-card">
-      <summary className="min-h-11 cursor-pointer px-5 py-4 text-lg font-semibold">Hash some text <span className="text-sm text-muted-foreground">(advanced)</span></summary>
+      <summary className="min-h-11 cursor-pointer px-5 py-4 text-lg font-bold tracking-tight">Hash some text <span className="text-sm text-muted-foreground">(advanced)</span></summary>
       <div className="flex flex-col gap-3 px-5 pb-5">
         <Alert role="note"><p>{HASH_TOOL_NOTICE}</p></Alert>
         <label className="flex flex-col gap-1">

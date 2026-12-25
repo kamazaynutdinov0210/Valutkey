@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { ratePassword, type Strength } from '../generator'
 import { installKind, installStore, isStandalone, type InstallKind } from '../pwa/install'
 import type { Store } from '../pwa/store'
@@ -34,4 +34,14 @@ export const useStore = <T,>(store: Store<T>): T => useSyncExternalStore(store.s
 export function useInstallKind(): InstallKind {
   const { hasPrompt } = useStore(installStore)
   return installKind({ standalone: isStandalone(), hasPrompt, userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints })
+}
+
+/** Whether the window matches, kept up to date. */
+export function useMediaQuery(query: string): boolean {
+  const subscribe = useCallback((changed: () => void) => {
+    const mq = window.matchMedia(query)
+    mq.addEventListener('change', changed)
+    return () => mq.removeEventListener('change', changed)
+  }, [query])
+  return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches)
 }

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { createVault } from './helpers'
 
-const NAMES = ['Vault', 'Overview', 'Reminders', 'Generator', 'Apps', 'Settings']
+const NAMES = ['Vault', 'Overview', 'Reminders', 'Generator', 'Apps']
 
 for (const width of [320, 360, 1280]) {
   test(`navigation is readable without horizontal overflow at ${width}px`, async ({ page }) => {
@@ -10,14 +10,17 @@ for (const width of [320, 360, 1280]) {
 
     const nav = page.getByRole('navigation', { name: 'Main' })
     const buttons = nav.getByRole('button')
-    // On phones Lock lives in the top bar, so the bottom bar carries only the six destinations.
+    // On phones Settings, Help and Lock live in the top bar, so the bottom bar carries only the five destinations.
     const mobile = width < 768
-    await expect(buttons).toHaveCount(mobile ? 6 : 9)
-    expect(await buttons.evaluateAll((els) => els.map((el) => (el.getAttribute('aria-label') || el.textContent || '').trim()))).toEqual(mobile ? NAMES : ['Quick findCtrl K', ...NAMES, 'Lock', 'Help'])
+    await expect(buttons).toHaveCount(mobile ? 5 : 10)
+    expect(await buttons.evaluateAll((els) => els.map((el) => (el.getAttribute('aria-label') || el.textContent || '').trim()))).toEqual(mobile ? NAMES : ['Quick findCtrl K', ...NAMES, 'Settings', 'Lock', 'Help', 'Icons only'])
     if (mobile) {
-      const lock = page.getByRole('button', { name: 'Lock' })
-      await expect(lock).toBeVisible()
-      expect((await lock.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
+      const top = page.getByRole('navigation', { name: 'More' })
+      for (const name of ['Quick find', 'Help', 'Settings', 'Lock']) {
+        const box = await top.getByRole('button', { name }).boundingBox()
+        expect(box?.height ?? 0, name).toBeGreaterThanOrEqual(44)
+        expect(box?.width ?? 0, name).toBeGreaterThanOrEqual(44)
+      }
     }
 
     const boxes = await buttons.evaluateAll((els) => els.map((el) => {

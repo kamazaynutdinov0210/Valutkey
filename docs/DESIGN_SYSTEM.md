@@ -1,7 +1,7 @@
 # VaultKey design system
 
-The look of KAMAZAY: deep forest green on near-black, calm and restrained. **Dark is the main look**
-and the default; light is the alternative. The brand panel with its dial is the one bold thing; everything around it stays plain. The theme is driven by CSS custom properties in
+The look of KAMAZAY: dark charcoal, deep emerald and a little bright green, calm and restrained. **There is one look**:
+no light version, no theme choice **(tested)**. The shield in its safe dial is the one bold thing; everything around it stays plain. The colours are CSS custom properties in
 `src/index.css` and used through the semantic class names in `tailwind.config.ts`
 (`bg-surface`, `text-muted-foreground`, `border-line`, …).
 
@@ -10,49 +10,41 @@ source and `tests/e2e/layout.spec.ts` checks every screen at 320, 360, 768 and 1
 
 ## Color tokens
 
-Dark values are in `:root`. Light values are written twice, for Light chosen in Settings and for a
-light device with “Match my device”, and must match **(tested)**.
+Every value is written once, in `:root`.
 
 | Token | Class | Use |
 |---|---|---|
 | `--vk-bg` | `background` | Page |
 | `--vk-bg-2` | `background-2` | Navigation, alternate bands |
-| `--vk-surface` | `surface` | Cards, fields, secondary buttons |
-| `--vk-surface-2` | `surface-2` | Boxes inside a card, hover |
+| `--vk-surface` | `surface` | Cards |
+| `--vk-surface-2` | `surface-2` | Boxes inside a card, secondary buttons, hover |
 | `--vk-elevated` | `elevated` | Dialogs and notices that float above the page |
+| `--vk-field` | `field` | Inside of a field, and the box a password is shown in |
 | `--vk-border` | `line` | Quiet edges: secondary buttons, filter pills |
 | `--vk-field-edge` | `edge` | Edge of a field, 3:1 against its surroundings |
 | `--vk-text`, `--vk-text-muted` | `foreground`, `muted-foreground` | Text |
+| `--vk-text-faint` | `faint` | Small headings of lists of links, names of dates |
 | `--vk-accent` | `accent` | Links, icons, small green text |
 | `--vk-accent-vivid` | `vivid` | Focus ring, meters, checkboxes |
+| `--vk-accent-deep` | `deep` | “Okay” in the strength split, always with its name and number |
 | `--vk-accent-strong`, `--vk-accent-stronger`, `--vk-on-accent` | `primary`, `primary-hover`, `on-primary` | Main button and its text |
 | `--vk-accent-soft` | `accent-soft` | Selected items, success |
 | `--vk-danger`, `--vk-danger-hover`, `--vk-on-danger` | `danger`, `danger-hover`, `on-danger` | Destructive button and its text |
 | `--vk-danger-text`, `--vk-danger-surface` | `dangertext`, `danger-surface` | Errors |
 | `--vk-warning-text`, `--vk-warning-surface` | `warningtext`, `warning-surface` | Warnings |
-| `--vk-brand-*` | `brand`, `brand-card`, `brand-line`, `brand-foreground`, `brand-muted`, `brand-accent`, `brand-accent-2` | Always-dark brand surfaces, the same in both themes |
+| `--vk-brand-*` | `brand`, `brand-card`, `brand-line`, `brand-foreground`, `brand-muted`, `brand-accent`, `brand-accent-2` | The panel and the shield of the first screens |
 
-- **One hue per family (tested).** Greens and neutrals sit on OKLCH hue 158, amber on 74, red on 22.
+- **One hue per family (tested).** Greens and neutrals sit on OKLCH hue 162, amber on 79, red on 23.
   To add a shade, change lightness and chroma, never the hue.
 - **Contrast (tested).** Text reaches 4.5:1 on every surface it is used on, field edges and the focus ring 3:1.
-  Where a brand colour is too pale for that, it stays as a fill and small text gets a darker shade of the same hue:
-
-  | Brand colour | On white | Where it stays | Shade used for text |
-  |---|---|---|---|
-  | Accent `#168B59` | 4.31 | focus ring, meters | `#036E43`; main button `#128152` with white text |
-  | Secondary text `#66736A` | 4.30 on `#EBF0EA` | not used | `#5B6860` |
-  | Error `#BD5353` | 4.02 on `#EBF0EA` | destructive button | `#9A3135` |
-  | Warning `#AD7B36` | 3.71 | not used | `#795215` |
-  | Muted `#718076` (dark) | 4.07 on `#141F19` | field edges | `#A0AEA4` |
-
-  Buttons in dark have near-black text, because white on `#36B879` reaches only 2.53:1.
+  Green buttons have near-black text, because white on `#00C989` is hard to read.
 - **Tokens only (tested).** Tailwind's own palette is switched off, so `amber-*` or `zinc-*` does nothing.
 - **Say it in words.** Colour never carries a message alone: "2 due", "Overdue by 3 days".
 - For a callout use `Alert`, with `tone` and the fitting `role`.
 
 ## Surfaces and lines
 
-- Cards stand apart by surface colour and shadow, with no outline. A box inside a card changes
+- Cards stand apart by surface colour, shadow and a faint light rim (`--vk-rim`), as glass has at its edge. There is no blur, which is slow on phones **(tested)**. A box inside a card changes
   tone (`surface-2`) and has no outline or shadow.
 - Lines belong to things a person can operate: fields, secondary buttons, filter pills. No
   dividers, stripes or rules between sections; use space.
@@ -60,7 +52,8 @@ light device with “Match my device”, and must match **(tested)**.
   `shadow-danger`, `shadow-brand`. Never neutral grey.
 - **A surface means “you act on this”.** `Card` with `quiet` has none, and is for what is only worth knowing:
   suggestions, past activity, limits. A screen of equal cards has no order, so don't build one.
-- **One gradient**, on `.brand-panel`: radial, with eased stops. No linear gradients **(tested)**.
+- **Light, not decoration.** `.ambient` is one soft light behind the page and `.lit` marks the main card of a screen, one per screen. `.brand-panel` is the panel of the first screens. All radial with eased stops; no linear gradients **(tested)**.
+- **Glow is only for the shield and the main button.**
 - A highlight reaches 12 px past its text (`.row-link` and the navigation), so the text itself
   stays on the column's edge.
 - To fade something, fade its container as one. Overlapping parts faded one by one show through each other.
@@ -87,6 +80,21 @@ light device with “Match my device”, and must match **(tested)**.
   Generator, Add item in the Vault. A chosen tab or filter is `accent-soft`, so it does not look like a second one.
 - A button that opens a delete question is `danger-quiet`. Solid red is the answer inside the question.
 
+## Shared parts
+
+| Part | For |
+|---|---|
+| `ShieldArt`, `ScoreShield` (`shell/Shield.tsx`) | The shield of the first screens and empty lists; the shield whose edge fills with the score |
+| `ItemIcon`, `TYPE_SHAPES` (`vault/ItemIcon.tsx`) | The first letter of a login, or the shape of its type |
+| `Screen` (`icon`, `note`, `actions`, `wide`) | Title row of every screen |
+| `Card`, `Stats`, `Alert`, `EmptyState`, `Loading`, `Secret`, `Button`, `CopyIconButton` (`components.tsx`) | Everything inside it. `Secret` draws digits and symbols greener than letters |
+| `Dialog` | Centred, or a bottom sheet on a phone. One with a text field stays centred, clear of the on-screen keyboard |
+
+## Score
+
+The percentage is the share of checked passwords with nothing to fix, rounded down. It always stands beside words that say so
+and say what it cannot tell. With nothing to check there is no number. Never call it a rating of how safe someone is.
+
 ## Page order
 
 - **The Vault is for finding and copying.** Search comes first, then the items. Filters are behind a button on a phone
@@ -112,6 +120,8 @@ light device with “Match my device”, and must match **(tested)**.
   | `pop` | 180 ms, slight spring | A star that was just switched on, the tick after copying |
   | `meter-step` | 180 ms | Strength meter |
   | dialogs | 240 ms | Grow from 97%, from the button that opened them. Closing is immediate |
+  | dialogs on a phone | 240 ms | A bottom sheet rises from the edge of the screen |
+  | `lift` | 180 ms | A card that is a button rises 2 px under the pointer |
   | `enter-page` | 260 ms | A new screen |
   | `enter-welcome` | 520 ms, 60 ms apart | First screens only, because they are seen rarely |
   | `dial` | 1800 ms at most, once | The safe dial on the first screens turns while a password is checked. The vault opens as soon as it can, wherever the dial is |
@@ -141,7 +151,7 @@ light device with “Match my device”, and must match **(tested)**.
 | Timing | The `--vk-time-*` tokens in the table above |
 | Interruptible animation | Everything works from the first frame. Escape closes a dialog while it is still opening |
 | Follow-through | A short notice after saving, copying and deleting, never before the work is done |
-| Volume and depth | Surface steps and tinted shadows, the same in both themes. No glass effect |
+| Volume and depth | Surface steps, a light rim and tinted shadows. No blur |
 | Frequency of use | A press takes 120 ms, a screen 260 ms, the welcome screens 520 ms, the dial as long as unlocking takes |
 | Peak and ending | Every movement runs once and ends at rest. Nothing loops |
 
@@ -149,7 +159,7 @@ Dragging and swiping are not used either: VaultKey has nothing to reorder, and a
 
 ## Icons and images
 
-- The dial (`AuthLayout.tsx`) uses the parts of the Vault icon, in `brand-line`, always cropped by the panel's edge and never behind text.
+- The dial (`Shield.tsx`) uses the parts of the Vault icon, in `brand-line`, around the shield and never behind text.
 - Checkboxes are drawn in CSS (`.check`), because the browser's empty one is neutral grey.
 - Inline SVG marks only (no icon dependency); one outline style, 2px stroke, decorative icons `aria-hidden`, icon-only controls get an accessible name. Emoji are never structural icons — favorites use an SVG star.
 - The favicon, app icons and `public/preview.png` are drawn from `ShieldMark.tsx` and the tokens by
@@ -157,12 +167,12 @@ Dragging and swiping are not used either: VaultKey has nothing to reorder, and a
 
 ## Voice and claims
 
-- Say what VaultKey does, then what it can't. Never “unhackable”, “military-grade”, “zero-knowledge” or a security score.
+- Say what VaultKey does, then what it can't. Never “unhackable”, “military-grade”, “zero-knowledge”.
 - A finding is something wrong with a saved item. A suggestion is advice. Never mix the two.
 - “VaultKey” is the product, “KAMAZAY” the brand that makes it: “VaultKey by KAMAZAY”.
 
 ## Accessibility
 
 - **Never remove the focus ring (tested).** Every control reached with Tab shows it, and so does a heading that receives focus by keyboard.
-- Color pairs exercised by the axe checks meet WCAG 2.2 AA contrast (>= 4.5:1 for normal text) in both themes.
-- Hover states use solid colors, not opacity, on white-text buttons.
+- Color pairs exercised by the axe checks meet WCAG 2.2 AA contrast (>= 4.5:1 for normal text).
+- Hover states use solid colors, not opacity.

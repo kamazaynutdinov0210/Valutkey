@@ -6,7 +6,7 @@ Everything here is for the owner to publish. Nothing in it is posted, uploaded o
 |---|---|---|
 | Logo: green, black and white shield | `logo/` | `node scripts/render-banners.mjs` |
 | App icons and link preview | `../public/` | `node scripts/render-brand-images.mjs` |
-| Screenshots, dark and light | `screenshots/` | `node scripts/render-screenshots.mjs` |
+| Screenshots | `screenshots/` | `node scripts/render-screenshots.mjs` |
 | Banners: wide post 1600×900, header 1500×500, three square features | `banners/` | `node scripts/render-banners.mjs` |
 | Announcement texts | [launch-announcement.md](launch-announcement.md) | written by hand |
 | Demo video plan | [demo-storyboard.md](demo-storyboard.md) | written by hand |

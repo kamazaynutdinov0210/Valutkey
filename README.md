@@ -21,7 +21,7 @@ Everything is encrypted on your device before it is saved. There is no account a
 - Rotation reminders: per-entry interval, Due soon / Overdue lists, suggested new password from the entry's own settings that you confirm before it replaces the old one.
 - Master password (Argon2id), AES-256-GCM encryption, recovery key, change password, new recovery key, new vault key, optional unlock with fingerprint / face / device PIN.
 - Encrypted backup files, restore on a new device, sync through a file in your own cloud folder (Chrome and Edge on a computer), and opt-in scheduled backups to that file while the app is open, with a local-only status panel for the last backup, next backup, and last scheduled result.
-- Works offline. Installs on phone and desktop. Locks after inactivity, after a longest session time, and when closed. Dark and light mode. Built for WCAG 2.2 AA (verified via axe on desktop and 360 px phone, light and dark).
+- Works offline. Installs on phone and desktop. Locks after inactivity, after a longest session time, and when closed. One look: dark emerald. Built for WCAG 2.2 AA (verified via axe on desktop and 360 px phone).
 
 ## Supported browsers
 - **Chromium (Chrome/Edge)** on desktop and Android: full feature set, including folder/cloud-folder sync and scheduled backups on supported desktops.

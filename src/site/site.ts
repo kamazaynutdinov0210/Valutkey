@@ -1,10 +1,11 @@
 import '../index.css'
 import './site.css'
 import { defaultSettings, generate } from '../generator'
-import { applyMotion, applyTheme, getReduceMotion, getTheme } from '../ui/prefs'
+import { fillTo } from '../ui/range'
+import { applyMotion, forgetOldTheme, getReduceMotion } from '../ui/prefs'
 
 // The public pages (about, privacy, terms). They share the app's styles and generator but never open the vault.
-applyTheme(getTheme())
+forgetOldTheme()
 applyMotion(getReduceMotion())
 
 const part = <T extends HTMLElement>(name: string) => document.querySelector<T>(`[data-demo="${name}"]`)
@@ -19,6 +20,7 @@ if (value && range && length && note && make) {
     const made = generate({ ...defaultSettings('password'), length: range.valueAsNumber } as ReturnType<typeof defaultSettings>)
     value.textContent = made.value
     length.textContent = range.value
+    range.style.setProperty('--fill', fillTo(range.valueAsNumber, Number(range.min), Number(range.max)))
     return made
   }
   range.addEventListener('input', draw)

@@ -41,7 +41,7 @@ test('screens and rows appear in sequence on opening, never while searching', as
   await tab(page, 'Overview').click()
   await expect(page.getByRole('heading', { name: 'Password check' })).toBeVisible()
   const parts = (await page.evaluate(animationsOf('main section.enter-sequence > *'))) as string[]
-  expect(parts.slice(0, 4)).toEqual(['none 0s', 'vk-rise 0.02s', 'vk-rise 0.04s', 'vk-rise 0.06s'])
+  expect(parts).toEqual(['none 0s', 'vk-rise 0.02s', 'vk-rise 0.04s'])
 
   await tab(page, 'Vault').click()
   const rows = page.getByRole('main').getByRole('listitem')
@@ -65,7 +65,7 @@ test('the dial on the locked screen turns only while the password is being check
   expect(await running()).toBe(0)
 })
 
-test('a dialog grows from the button that opened it', async ({ page }) => {
+test('a dialog grows from the button that opened it, and is a bottom sheet on a phone', async ({ page }) => {
   await createVault(page)
   await page.getByRole('button', { name: 'Add item', exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill('Alpha')
@@ -76,6 +76,15 @@ test('a dialog grows from the button that opened it', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Delete item' })
   await expect(dialog).toBeVisible()
   await dialog.evaluate((d) => Promise.allSettled(d.getAnimations().map((a) => a.finished)))
+  if (page.viewportSize()!.width < 640) {
+    const box = (await dialog.boundingBox())!
+    expect(Math.round(box.width)).toBe(page.viewportSize()!.width)
+    expect(Math.round(box.y + box.height)).toBe(page.viewportSize()!.height)
+    expect(await dialog.evaluate((d) => getComputedStyle(d).animationName)).toBe('vk-sheet')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    return
+  }
   const off = await dialog.evaluate((d) => {
     const from = [...document.querySelectorAll('main button')].find((b) => b.textContent === 'Delete')!.getBoundingClientRect()
     const box = d.getBoundingClientRect()

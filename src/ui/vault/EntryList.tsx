@@ -1,10 +1,10 @@
 import { useEffect, useId, useMemo, useState } from 'react'
-import { ITEM_TYPES, ITEM_TYPE_LABELS, itemType, type Entry, type ItemType } from '../../vault/entry'
+import { ITEM_TYPE_LABELS, itemType, type ItemType } from '../../vault/entry'
 import { allCategories, allTags, countTypes, searchEntries, type SortKey } from '../../vault/search'
 import { secretClipboard } from '../clipboard'
-import { Alert, Button, CopyIconButton, EmptyState, Screen, SearchField } from '../components'
+import { Alert, Button, CopyIconButton, EmptyState, Icon, PLUS, Screen, SearchField } from '../components'
 import type { VaultApi } from '../useVault'
-import { ItemIcon, Star } from './ItemIcon'
+import { ItemIcon, Star, TYPE_SHAPES } from './ItemIcon'
 
 interface Props {
   vault: VaultApi
@@ -17,7 +17,8 @@ interface Props {
   /** What is due, in one sentence, or an empty string. */
   due: string
   onReview: () => void
-  onHealth: () => void
+  /** Left out when Password health is offered beside the list. */
+  onHealth?: () => void
   sort: SortKey
   onSort: (s: SortKey) => void
   favoritesOnly: boolean
@@ -30,6 +31,9 @@ interface Props {
   /** The list is the narrow column next to an open item. */
   beside: boolean
 }
+
+// The order people look for things in, and the word they look for: a login is where a password lives.
+const KINDS: [ItemType, string][] = [['login', 'Passwords'], ['card', 'Cards'], ['note', 'Secure notes'], ['wifi', 'Wi-Fi'], ['identity', 'Identities']]
 
 // Rendering a very large vault all at once makes the list slow. Show batches; every item stays
 // reachable by pressing the button, so keyboard access and E2E selectors are unchanged.
@@ -54,19 +58,30 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
   const [filtersOpen, setFiltersOpen] = useState(false)
   const filtersId = useId()
   const isTag = (t: string) => tag?.toLowerCase() === t.toLowerCase()
-  const active = [tag, category, type, favoritesOnly].filter(Boolean).length
+  const active = [tag, category, beside && type, favoritesOnly].filter(Boolean).length
   const showAll = () => { onQuery(''); onTag(undefined); onCategory(undefined); onType(undefined); onFavoritesOnly(false) }
   const [note, setNote] = useState('')
-  const copyPassword = async (e: Entry): Promise<boolean> => {
-    try { await secretClipboard().copy(e.password); setNote(''); return true }
-    catch { setNote('Couldn’t copy. Open the item, show the password and copy it yourself.'); return false }
+  const copy = async (text: string, failed: string): Promise<boolean> => {
+    try { await secretClipboard().copy(text); setNote(''); return true }
+    catch { setNote(failed); return false }
   }
+  const kinds = (types.size > 1 || type) && (
+    <div role="group" aria-label="Type" className="flex flex-wrap gap-2">
+      <button type="button" aria-pressed={!type} onClick={() => onType(undefined)} className="pill">All <span className="tabular-nums">{vault.entries.length}</span></button>
+      {KINDS.filter(([t]) => types.has(t) || t === type).map(([t, label]) => (
+        <button key={t} type="button" aria-pressed={type === t} onClick={() => onType(t)} className="pill">
+          <Icon size={16}>{TYPE_SHAPES[t]}</Icon>{label} <span className="tabular-nums">{types.get(t) ?? 0}</span>
+        </button>
+      ))}
+    </div>
+  )
   return (
     <Screen
       title="Vault"
+      wide
       actions={<>
-        <Button variant="secondary" onClick={onHealth}>Password health</Button>
-        <Button onClick={onAdd}>Add item</Button>
+        {onHealth && <Button variant="secondary" onClick={onHealth}>Password health</Button>}
+        <Button onClick={onAdd}><Icon size={18}>{PLUS}</Icon>Add item</Button>
       </>}
     >
       {due && (
@@ -79,9 +94,10 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
       {vault.entries.length > 0 && (
         <div className="flex flex-col gap-3">
           <div className="flex gap-2">
-            <SearchField value={query} onChange={onQuery} placeholder="Search" />
+            <SearchField value={query} onChange={onQuery} placeholder="Search your vault" />
             <Button variant="secondary" aria-expanded={filtersOpen} aria-controls={filtersId} onClick={() => setFiltersOpen(!filtersOpen)} className={beside ? '' : 'md:hidden'}>{active > 0 ? `Filters (${active})` : 'Filters'}</Button>
           </div>
+          {!beside && kinds}
           {/* Behind the button on a phone and in the narrow column, always there on a wide page. */}
           <div id={filtersId} className={`${filtersOpen ? 'flex' : beside ? 'hidden' : 'hidden md:flex'} flex-wrap gap-2`}>
             <select aria-label="Sort" className="select" value={sort} onChange={(e) => onSort(e.target.value as SortKey)}>
@@ -90,21 +106,16 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
               <option value="recent">Recently used</option>
               <option value="created">Recently added</option>
             </select>
-            {(types.size > 1 || type) && (
-              <select aria-label="Type" className="select" value={type ?? ''} onChange={(e) => onType((e.target.value || undefined) as ItemType | undefined)}>
-                <option value="">All types</option>
-                {ITEM_TYPES.filter((t) => types.has(t) || t === type).map((t) => <option key={t} value={t}>{ITEM_TYPE_LABELS[t].many} ({types.get(t) ?? 0})</option>)}
-              </select>
-            )}
+            {beside && kinds}
             {categories.length > 0 && (
               <select aria-label="Category" className="select" value={category ?? ''} onChange={(e) => onCategory(e.target.value || undefined)}>
                 <option value="">All categories</option>
                 {categories.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             )}
-            <button type="button" aria-pressed={favoritesOnly} onClick={() => onFavoritesOnly(!favoritesOnly)} className="pill">Favorites only</button>
+            <button type="button" aria-pressed={favoritesOnly} onClick={() => onFavoritesOnly(!favoritesOnly)} className="pill"><Star size={15} filled={favoritesOnly} />Favorites only</button>
             {tags.length > 0 && (
-              <div role="group" aria-label="Filter by tag" className="flex min-w-0 flex-wrap gap-2">
+              <div role="group" aria-label="Filter by tag" className="contents">
                 {tags.map((t) => (
                   <button key={t} type="button" aria-pressed={isTag(t)} onClick={() => onTag(isTag(t) ? undefined : t)} className="pill">{t}</button>
                 ))}
@@ -116,7 +127,7 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
       <p role="status" className="text-sm font-medium empty:-mt-5">{note}</p>
 
       {vault.entries.length === 0 ? (
-        <EmptyState className="flex flex-col gap-4">
+        <EmptyState>
           <div>
             <p className="text-lg font-bold text-foreground">Your vault is ready</p>
             <p className="mt-1">Save your first item, or bring your passwords in from another app or browser.</p>
@@ -128,12 +139,12 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
           <p>This browser will hold the only copy, so save a backup in Settings once you have added something.</p>
         </EmptyState>
       ) : shown.length === 0 ? (
-        <EmptyState className="flex flex-col items-start gap-4">
+        <EmptyState>
           <p role="status">Nothing matches your search.</p>
           <Button variant="secondary" onClick={showAll}>Show all items</Button>
         </EmptyState>
       ) : (
-        <ul className={`flex flex-col rounded-[var(--vk-radius)] bg-surface px-5 py-2 shadow-card ${opening && query === '' ? 'enter-rows' : ''}`}>
+        <ul className={`flex flex-col rounded-[var(--vk-radius)] bg-surface px-5 py-2.5 shadow-card ${opening && query === '' ? 'enter-rows' : ''}`}>
           {shown.slice(0, opening ? FIRST_ROWS : visibleCount).map((e) => (
             // The whole row opens the item; its copy button lies above that. The highlight belongs to the row.
             <li key={e.id} className="row-link relative">
@@ -143,9 +154,15 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
                   <span className="flex items-center gap-2 font-semibold">{e.favorite && <><Star /><span className="sr-only">Favorite:</span></>}<span className="truncate">{e.title}</span></span>
                   {(e.username || itemType(e) !== 'login') && <span className="block truncate text-sm text-muted-foreground">{e.username || ITEM_TYPE_LABELS[itemType(e)].one}</span>}
                 </span>
-                {(e.category || e.tags.length > 0) && <span className={`${beside ? 'hidden' : 'hidden sm:flex'} max-w-[40%] shrink-0 gap-1 text-xs text-muted-foreground`}>{[e.category, ...e.tags.slice(0, 2)].filter(Boolean).map((t, i) => <span key={i} className="min-w-0 truncate rounded-full bg-surface-2 px-2 py-0.5">{t}</span>)}</span>}
+                {(e.category || e.tags.length > 0) && <span className={`${beside ? 'hidden' : 'hidden sm:flex'} max-w-[40%] shrink-0 gap-1 text-xs text-muted-foreground`}>{[e.category, ...e.tags.slice(0, 2)].filter(Boolean).map((t, i) => <span key={i} className="min-w-0 truncate rounded-full bg-surface-2 px-2.5 py-1">{t}</span>)}</span>}
               </button>
-              {e.password !== '' && <CopyIconButton label={`Copy password for ${e.title}`} onCopy={() => copyPassword(e)} className="relative" />}
+              {(e.username || e.password) && (
+                <span className="relative flex">
+                  {/* With a pointer and room to spare. On a phone the item itself has it. */}
+                  {e.username && !beside && <CopyIconButton person label={`Copy username for ${e.title}`} onCopy={() => copy(e.username, 'Couldn’t copy. Open the item and copy it yourself.')} className="hidden lg:grid" />}
+                  {e.password !== '' && <CopyIconButton label={`Copy password for ${e.title}`} onCopy={() => copy(e.password, 'Couldn’t copy. Open the item, show the password and copy it yourself.')} />}
+                </span>
+              )}
             </li>
           ))}
         </ul>

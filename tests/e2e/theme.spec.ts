@@ -1,29 +1,40 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createVault, tab } from './helpers'
+import { createVault, tab, unlock } from './helpers'
 
 const background = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
-const DARK = 'rgb(11, 16, 14)'
-const LIGHT = 'rgb(245, 247, 244)'
+const DARK = 'rgb(8, 16, 12)'
 
-test('starts dark, whatever the device prefers, and remembers another choice', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'light' })
-  await createVault(page)
-  expect(await background(page)).toBe(DARK)
-  await tab(page, 'Settings').click()
-  await page.getByLabel('Theme').selectOption('light')
-  expect(await background(page)).toBe(LIGHT)
-  await page.reload()
-  await expect(page.getByRole('heading', { name: 'VaultKey is locked' })).toBeVisible()
-  expect(await background(page)).toBe(LIGHT)
-})
-
-test('"Match my device" follows the device while the app is open', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('vk.theme', 'system'))
+test('is always dark, whatever the device prefers or an older version saved', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/')
-  expect(await background(page)).toBe(LIGHT)
-  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.evaluate(() => localStorage.setItem('vk.theme', 'light'))
+  await createVault(page)
   expect(await background(page)).toBe(DARK)
+  expect(await page.evaluate(() => localStorage.getItem('vk.theme'))).toBeNull() // the old choice is gone, not just ignored
+  await tab(page, 'Settings').click()
+  await expect(page.getByLabel('Reduce motion')).toBeVisible()
+  await expect(page.getByLabel(/theme|appearance/i)).toHaveCount(0)
+  for (const path of ['/about/', '/privacy/', '/terms/']) {
+    await page.goto(path)
+    expect(await background(page), path).toBe(DARK)
+  }
+})
+
+test('the sidebar can be narrowed to its icons, and stays that way', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await createVault(page)
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  const width = async () => (await nav.boundingBox())!.width
+  expect(await width()).toBeGreaterThan(200)
+  await nav.getByRole('button', { name: 'Icons only' }).click()
+  expect(await width()).toBeLessThan(100)
+  await nav.getByRole('button', { name: 'Generator' }).click() // the names stay for a screen reader
+  await expect(page.getByRole('heading', { name: 'Generator' })).toBeVisible()
+  await page.reload()
+  await unlock(page)
+  expect(await width()).toBeLessThan(100)
+  await nav.getByRole('button', { name: 'Show names' }).click()
+  expect(await width()).toBeGreaterThan(200)
 })
 
 test('"Reduce motion" stops every movement at once', async ({ page }) => {

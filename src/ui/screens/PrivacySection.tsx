@@ -16,7 +16,7 @@ const items = [
   },
   {
     title: 'Preferences',
-    body: 'Theme, lock, clipboard, generator and notification preferences are non-secret settings stored locally. They cannot open your vault.',
+    body: 'Lock, clipboard, sidebar, generator and notification preferences are non-secret settings stored locally. They cannot open your vault.',
   },
   {
     title: 'Clipboard',

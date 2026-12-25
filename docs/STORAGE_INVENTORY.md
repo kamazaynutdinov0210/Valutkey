@@ -41,7 +41,7 @@ Probe result on a fresh unlocked vault: `indexedDB.databases()` returned
 | `vk.sessionLimitHours` | Longest time to stay unlocked |
 | `vk.clipboardSeconds` | When a copied value is cleared |
 | `vk.motion` | Reduced movement |
-| `vk.theme` | `dark` (also when missing), `light` or `system` |
+| `vk.sidebar` | Sidebar with names or icons only: `wide` or `narrow` |
 | `vk.notify` | Reminder notification opt-in |
 | `vk.lastNotifiedDay` | Local day of the last notification |
 | `vk.background` | Background reminder opt-in |
@@ -52,6 +52,8 @@ Probe result on a fresh unlocked vault: `indexedDB.databases()` returned
 | `vk.persistence` | Result of the browser's persistent-storage request (`granted`/`denied`/`unsupported`) and when it was asked |
 | `vk.eraseInProgress` | Non-secret erase marker (see §3) |
 | `vk.eraseCompletedAt` | Non-secret time of a completed erase, used by the first-run banner |
+
+`vk.theme` was used up to 1.0.0-beta.2. VaultKey now has one look, and removes that key when it starts.
 
 `localStorage` never contains the master password, recovery key, vault key, entries or
 plaintext secrets. Losing it loses preferences only.

@@ -1,6 +1,6 @@
 # Demo video: 60 seconds
 
-Record the real app with the made-up vault from `scripts/render-screenshots.mjs`. Dark theme, 1440×900, no sped-up waits: if unlocking takes a second, show the second. Add captions, because many people watch without sound.
+Record the real app with the made-up vault from `scripts/render-screenshots.mjs`. 1440×900, no sped-up waits: if unlocking takes a second, show the second. Add captions, because many people watch without sound.
 
 | Time | On screen | Said or captioned |
 |---|---|---|

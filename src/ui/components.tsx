@@ -1,14 +1,17 @@
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import type { Strength } from '../generator'
+import { ShieldArt } from './shell/Shield'
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' | 'danger-quiet' }
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-quiet' }
 
 const BUTTON_STYLES = {
-  primary: 'bg-primary text-on-primary shadow-accent hover:bg-primary-hover',
-  secondary: 'border border-line bg-surface text-foreground hover:bg-surface-2',
+  primary: 'btn-primary bg-primary text-on-primary shadow-accent hover:bg-primary-hover',
+  secondary: 'border border-line bg-surface-2 text-foreground hover:bg-accent-soft',
+  // For the less important ones of several actions.
+  ghost: 'text-muted-foreground hover:bg-surface-2 hover:text-foreground',
   danger: 'bg-danger text-on-danger shadow-danger hover:bg-danger-hover',
   // Opens a question; the solid red button is the answer to it.
-  'danger-quiet': 'border border-line bg-surface text-dangertext hover:bg-danger-surface',
+  'danger-quiet': 'text-dangertext hover:bg-danger-surface',
 }
 
 /** The label never wraps: put buttons in a `flex flex-wrap` row, so a whole button moves to the next line instead. */
@@ -16,11 +19,22 @@ export function Button({ variant = 'primary', className = '', ...props }: Button
   return (
     <button
       type="button"
-      className={`min-h-11 whitespace-nowrap rounded-xl px-5 py-2 text-base font-semibold press disabled:cursor-not-allowed disabled:opacity-50 ${BUTTON_STYLES[variant]} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 py-2 text-base font-semibold press disabled:cursor-not-allowed disabled:opacity-50 ${BUTTON_STYLES[variant]} ${className}`}
       {...props}
     />
   )
 }
+
+/** Every icon is drawn on one 24px grid with one 2px stroke. Decorative: the words next to it, or a label, say what it is. */
+export const Icon = ({ size = 20, children, className = '' }: { size?: number; children: ReactNode; className?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable={false} className={`shrink-0 ${className}`}>{children}</svg>
+)
+export const PLUS = <path d="M12 5v14M5 12h14" />
+export const REFRESH = <><path d="M20 11a8 8 0 1 0-1.6 5.9" /><path d="M20.5 4.5V11H14" /></>
+export const BACK = <path d="M19 12H5M11 6l-6 6 6 6" />
+export const EXTERNAL = <path d="M14 4h6v6M20 4l-9 9M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" />
+const SHEETS = <><rect x="9" y="9" width="12" height="12" rx="2.5" /><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5" /></>
+const PERSON = <><circle cx="12" cy="8" r="4" /><path d="M4.5 21c.6-4 3.6-6 7.5-6s6.9 2 7.5 6" /></>
 
 const Tick = ({ size = 16, className = '' }: { size?: number; className?: string }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable={false} className={className}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
@@ -57,13 +71,11 @@ export function CopyButton({ onCopy, label = 'Copy', ...props }: Omit<ButtonProp
 }
 
 /** The same without words, for a row of a list. `label` says what it copies. */
-export function CopyIconButton({ onCopy, label, className = '' }: { onCopy: () => Promise<boolean>; label: string; className?: string }) {
+export function CopyIconButton({ onCopy, label, person, className = 'grid' }: { onCopy: () => Promise<boolean>; label: string; person?: boolean; className?: string }) {
   const [times, copy] = useCopied(onCopy)
   return (
-    <button type="button" aria-label={label} title={label} onClick={copy} className={`press grid h-11 w-11 shrink-0 place-items-center rounded-xl hover:bg-accent-soft hover:text-accent ${times ? 'text-accent' : 'text-muted-foreground'} ${className}`}>
-      {times ? <Tick key={times} size={20} className="pop" /> : (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable={false}><rect x="9" y="9" width="12" height="12" rx="2.5" /><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5" /></svg>
-      )}
+    <button type="button" aria-label={label} title={label} onClick={copy} className={`press h-11 w-11 shrink-0 place-items-center rounded-xl hover:bg-accent-soft hover:text-accent ${times ? 'text-accent' : 'text-muted-foreground'} ${className}`}>
+      {times ? <Tick key={times} size={20} className="pop" /> : <Icon>{person ? PERSON : SHEETS}</Icon>}
     </button>
   )
 }
@@ -81,7 +93,7 @@ export function SearchField({ value, onChange, placeholder }: { value: string; o
         onChange={(e) => onChange(e.target.value)}
         autoComplete="off"
         spellCheck={false}
-        className="min-h-11 w-full min-w-0 rounded-xl border border-edge bg-surface pl-11 pr-3 text-base text-foreground placeholder:text-muted-foreground focus:border-accent"
+        className="min-h-11 w-full min-w-0 rounded-xl border border-edge bg-field pl-11 pr-3 text-base text-foreground placeholder:text-muted-foreground focus:border-accent"
       />
     </div>
   )
@@ -107,7 +119,7 @@ export function Field({ label, hint, error, reveal, ...input }: { label: string;
           id={id}
           aria-describedby={describedBy}
           aria-invalid={error ? true : undefined}
-          className="min-h-11 w-full min-w-0 rounded-xl border border-edge bg-surface px-3.5 text-base text-foreground focus:border-accent"
+          className="min-h-11 w-full min-w-0 rounded-xl border border-edge bg-field px-3.5 text-base text-foreground focus:border-accent"
           {...input}
           type={reveal && shown ? 'text' : input.type}
         />
@@ -132,7 +144,7 @@ export function TextArea({ label, ...input }: { label: string } & TextareaHTMLAt
       <textarea
         id={id}
         rows={4}
-        className="w-full min-w-0 rounded-xl border border-edge bg-surface px-3 py-2 text-base text-foreground focus:border-accent"
+        className="w-full min-w-0 rounded-xl border border-edge bg-field px-3 py-2 text-base text-foreground focus:border-accent"
         {...input}
       />
     </div>
@@ -226,13 +238,14 @@ export function StrengthMeter({ strength }: { strength: Strength | null }) {
   )
 }
 
-/** Plain figures side by side. They share the card they sit in, and every label shows in full. */
-export function Stats({ label, items }: { label: string; items: [string, number][] }) {
+/** Plain figures side by side. They share the card they sit in, and every label shows in full. `warn` is for counts of
+    problems: one above zero stands out. */
+export function Stats({ label, items, warn, className = '' }: { label: string; items: [string, number][]; warn?: boolean; className?: string }) {
   return (
-    <ul aria-label={label} className={`grid grid-cols-2 gap-x-6 gap-y-5 pt-3 ${items.length % 4 ? 'sm:grid-cols-3' : 'sm:grid-cols-4'}`}>
+    <ul aria-label={label} className={`grid grid-cols-2 gap-x-6 gap-y-5 pt-3 ${items.length % 4 ? 'sm:grid-cols-3' : 'sm:grid-cols-4'} ${className}`}>
       {items.map(([name, value]) => (
         <li key={name}>
-          <span className="block text-2xl font-bold leading-tight">{value}</span>
+          <span className={`block text-3xl font-bold leading-tight tracking-tight ${warn && value > 0 ? 'text-warningtext' : ''}`}>{value}</span>
           <span className="block text-sm text-muted-foreground">{name}</span>
         </li>
       ))}
@@ -242,14 +255,30 @@ export function Stats({ label, items }: { label: string; items: [string, number]
 
 export function EmptyState({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`rounded-[var(--vk-radius)] bg-background-2 p-6 text-muted-foreground ${className}`}>
+    <div className={`lit flex flex-col items-start gap-5 rounded-[var(--vk-radius)] bg-surface p-6 text-muted-foreground shadow-card sm:p-8 ${className}`}>
+      <ShieldArt className="w-28" />
       {children}
     </div>
   )
 }
 
+/** A generated or revealed password. Digits and symbols are brighter and greener than letters, so look-alikes stand apart. */
+export function Secret({ value }: { value: string }) {
+  return value.split(/([^\p{L}\s]+)/u).map((part, i) => (i % 2 ? <span key={i} className="text-accent">{part}</span> : part))
+}
+
 export function Skeleton({ className = '' }: { className?: string }) {
   return <div aria-hidden="true" className={`animate-pulse rounded-xl bg-surface-2 ${className}`} />
+}
+
+/** A list that is still being opened. The words are for screen readers; the shapes keep the page from jumping. */
+export function Loading({ children }: { children: string }) {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-3">
+      <p className="sr-only">{children}</p>
+      {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16" />)}
+    </div>
+  )
 }
 
 /** Honest save state: saving, saved (briefly), or failed. */
@@ -279,14 +308,15 @@ export function SaveStatus({ state }: { state: 'idle' | 'saving' | 'saved' | 'er
 /** Polite status message. The caller controls how long it stays visible. */
 export function Toast({ children }: { children: ReactNode }) {
   return (
-    <div role="status" aria-live="polite" className="enter-small fixed inset-x-4 bottom-24 z-50 mx-auto w-fit max-w-md rounded-xl bg-foreground px-4 py-2 text-sm text-background shadow-lg">
+    <div role="status" aria-live="polite" className="enter-small fixed inset-x-4 bottom-24 z-50 mx-auto w-fit max-w-md rounded-xl bg-elevated px-4 py-3 text-sm font-semibold shadow-lg">
       {children}
     </div>
   )
 }
 
-/** `inSequence` lets the parts of a screen appear one after another instead of all at once. `actions` sit beside the title. */
-export function Screen({ title, inSequence, actions, children }: { title: string; inSequence?: boolean; actions?: ReactNode; children: ReactNode }) {
+/** `inSequence` lets the parts of a screen appear one after another instead of all at once. `actions` sit beside the title.
+    `icon` stands before the title and `note` under it. `wide` is for screens that put things side by side. */
+export function Screen({ title, icon, note, inSequence, wide, actions, children }: { title: string; icon?: ReactNode; note?: ReactNode; inSequence?: boolean; wide?: boolean; actions?: ReactNode; children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null)
   // A new screen replaces the one that had focus. Moving focus to its heading tells screen readers where they are
   // and keeps keyboard users from being dropped back at the top of the page.
@@ -296,13 +326,21 @@ export function Screen({ title, inSequence, actions, children }: { title: string
     if ((heading.current?.getBoundingClientRect().top ?? 0) < 0) window.scrollTo(0, 0)
   }, [])
   const h1 = (
-    <h1 ref={heading} tabIndex={-1} className="w-fit max-w-full text-[32px] font-bold leading-tight tracking-tight text-foreground [overflow-wrap:anywhere]">
+    <h1 ref={heading} tabIndex={-1} className="w-fit max-w-full text-[28px] font-bold leading-tight tracking-tight md:text-[34px] text-foreground [overflow-wrap:anywhere]">
       {title}
     </h1>
   )
   return (
-    <section className={`${inSequence ? 'enter-sequence' : 'enter-page'} flex w-full max-w-4xl flex-col gap-5`}>
-      {actions ? <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">{h1}<div className="flex flex-wrap gap-2">{actions}</div></header> : h1}
+    <section className={`${inSequence ? 'enter-sequence' : 'enter-page'} flex w-full ${wide ? 'max-w-[100rem]' : 'max-w-4xl'} flex-col gap-5`}>
+      {actions || icon || note ? (
+        <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+          <div className="flex min-w-0 max-w-full items-center gap-4">
+            {icon}
+            <div className="min-w-0">{h1}{note && <p className="mt-1 text-muted-foreground">{note}</p>}</div>
+          </div>
+          {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+        </header>
+      ) : h1}
       {children}
     </section>
   )

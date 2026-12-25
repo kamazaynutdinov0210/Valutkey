@@ -4,7 +4,7 @@ import { suggestPassword } from '../../reminders/suggest'
 import { recordActivity } from '../../security/activityStore'
 import { EntryError, safeHttpUrl, type Entry } from '../../vault/entry'
 import { secretClipboard } from '../clipboard'
-import { Alert, Button, Card, CopyButton, Screen, StrengthMeter } from '../components'
+import { Alert, Button, Card, CopyButton, Icon, REFRESH, Screen, Secret, StrengthMeter } from '../components'
 import type { VaultApi } from '../useVault'
 import { useSessionState } from '../hooks'
 
@@ -35,14 +35,14 @@ export function RotateView({ vault, entry, onDone, onCancel }: { vault: VaultApi
     <Screen title={`Change password: ${entry.title}`}>
       <Alert role="note">
         <p className="text-base">Here is a new password for this account. <strong>Change it on the website first</strong>, then tap “Save new password” so VaultKey keeps the right one. Until you save, your current password stays as it is.</p>
-        {link && <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center rounded-lg bg-surface px-3 py-2 text-sm font-medium text-accent underline underline-offset-2">Open the website</a>}
+        {link && <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center min-h-11 rounded-xl bg-surface px-4 text-sm font-semibold text-accent underline underline-offset-2">Open the website</a>}
       </Alert>
-      <Card className="gap-3">
-        <p data-testid="suggested-password" className="break-all rounded-2xl bg-surface-2 p-4 font-mono text-xl leading-relaxed">{suggestion.value}</p>
+      <Card className="lit gap-3">
+        <p data-testid="suggested-password" className="break-all rounded-2xl bg-field p-5 font-mono text-2xl leading-relaxed"><Secret value={suggestion.value} /></p>
         <StrengthMeter strength={strengthFromBits(suggestion.entropyBits)} />
         <div className="flex flex-wrap gap-2">
           <CopyButton variant="secondary" className="flex-1" label="Copy new password" onCopy={() => copy(suggestion.value)} />
-          <Button variant="secondary" className="flex-1" onClick={() => setSuggestion(suggestPassword(entry))}>Make another</Button>
+          <Button variant="secondary" className="flex-1" onClick={() => setSuggestion(suggestPassword(entry))}><Icon size={18}>{REFRESH}</Icon>Make another</Button>
         </div>
         <CopyButton variant="secondary" className="self-start" label="Copy current password" onCopy={() => copy(entry.password)} />
       </Card>

@@ -43,21 +43,19 @@ async function webp(png) {
   return Buffer.from(data, 'base64')
 }
 
-for (const [size, viewport, theme] of [
-  ['desktop', { width: 1440, height: 900 }, 'dark'],
-  ['phone', { width: 390, height: 750 }, 'dark'],
-  ['desktop', { width: 1440, height: 900 }, 'light'],
+for (const [size, viewport] of [
+  ['desktop', { width: 1440, height: 900 }],
+  ['phone', { width: 390, height: 750 }],
 ]) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: size === 'phone' ? 2 : 1.5, reducedMotion: 'reduce' })
   const page = await context.newPage()
-  await page.addInitScript((t) => localStorage.setItem('vk.theme', t), theme)
-  const tab = (name) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name })
+  const tab = (name) => page.getByRole('navigation', { name: /^(Main|More)$/ }).getByRole('button', { name })
   const shot = async (name) => {
     // Notices that come and go would only confuse a still picture.
     await page.getByText('All changes saved.').waitFor({ state: 'hidden', timeout: 15_000 }).catch(() => undefined)
     await page.mouse.move(0, 0)
-    const png = await page.screenshot({ path: at(`marketing/screenshots/${name}-${size}-${theme}.png`) })
-    if (theme === 'dark' && [`vault-desktop`, `overview-phone`].includes(`${name}-${size}`)) writeFileSync(at(`src/site/img/${name}-${size}.webp`), await webp(png))
+    const png = await page.screenshot({ path: at(`marketing/screenshots/${name}-${size}.png`) })
+    if ([`vault-desktop`, `overview-phone`].includes(`${name}-${size}`)) writeFileSync(at(`src/site/img/${name}-${size}.webp`), await webp(png))
   }
 
   await page.goto(URL_BASE)

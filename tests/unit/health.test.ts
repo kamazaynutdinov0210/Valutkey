@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { analyzeVaultHealth, describeIssues } from '../../src/vault/health'
+import { analyzeVaultHealth, describeIssues, securityScore } from '../../src/vault/health'
 import { defaultSettings, type PasswordSettings } from '../../src/generator'
 import type { Entry } from '../../src/vault/entry'
 
@@ -66,6 +66,14 @@ describe('password health', () => {
     const report = analyzeVaultHealth([e({ id: 'a', password: '' })])
     expect(report).toMatchObject({ missingPassword: 1, weak: 0, pending: 0 })
     expect(report.findings[0]?.issues).toEqual([{ id: 'missing-password', kind: 'finding', label: 'No password saved' }])
+  })
+
+  it('scores only what was checked, and never rounds up to a perfect score', () => {
+    expect(securityScore({ checked: 0, withFindings: 0 })).toBeNull() // nothing checked is not a good score
+    expect(securityScore({ checked: 8, withFindings: 3 })).toBe(62)
+    expect(securityScore({ checked: 1000, withFindings: 1 })).toBe(99)
+    expect(securityScore({ checked: 4, withFindings: 0 })).toBe(100)
+    expect(securityScore({ checked: 2, withFindings: 2 })).toBe(0)
   })
 
   it('tells the same login saved twice from one password on two accounts', () => {

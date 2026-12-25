@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createVault, lockNow, openFilters, unlock } from './helpers'
+import { createVault, lockNow, openFilters, tab, unlock } from './helpers'
 
 async function addEntry(page: Page, title: string, username: string, tags: string) {
   await page.getByRole('button', { name: 'Add item', exact: true }).click()
@@ -155,7 +155,7 @@ test('only web addresses become links', async ({ page }) => {
 
 test('CSV preview lets the person review rows beyond the first page', async ({ page }) => {
   await createVault(page)
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' }).click()
+  await tab(page, 'Settings').click()
 
   const rows = Array.from({ length: 81 }, (_, i) => `Row ${i + 1},user${i + 1},pw${i + 1},,`).join('\n')
   await page.getByLabel('Choose CSV file').setInputFiles({
@@ -176,7 +176,7 @@ test('CSV preview lets the person review rows beyond the first page', async ({ p
 
 test('a large vault reveals the rest of the list on demand', async ({ page }) => {
   await createVault(page)
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' }).click()
+  await tab(page, 'Settings').click()
 
   const rows = Array.from({ length: 201 }, (_, i) => `Bulk ${i + 1},user${i + 1},pw${i + 1},,`).join('\n')
   await page.getByLabel('Choose CSV file').setInputFiles({
@@ -185,7 +185,7 @@ test('a large vault reveals the rest of the list on demand', async ({ page }) =>
     buffer: Buffer.from(`title,username,password,url,notes\n${rows}\n`),
   })
   await page.getByRole('button', { name: 'Import selected (201)' }).click()
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Vault' }).click()
+  await tab(page, 'Vault').click()
 
   await expect(page.getByText('Showing first 200 of 201 items.')).toBeVisible()
   await expect(page.getByText('Bulk 1', { exact: true })).toBeVisible()
@@ -203,7 +203,7 @@ test('a large vault reveals the rest of the list on demand', async ({ page }) =>
 
 test('hash tool: SHA-256 of "abc" and the plain-language notice', async ({ page }) => {
   await createVault(page)
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Generator' }).click()
+  await tab(page, 'Generator').click()
   await page.getByText('Hash some text (advanced)').click()
   await expect(page.getByText('not how VaultKey protects your vault')).toBeVisible()
   await page.getByLabel('Text to hash').fill('abc')

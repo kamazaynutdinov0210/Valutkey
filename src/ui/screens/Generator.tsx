@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { generate, rateGenerated, type GeneratorSettings } from '../../generator'
-import { Button, Card, CopyButton, Field, Screen, StrengthMeter, Toggle } from '../components'
+import { Button, Card, CopyButton, Field, Icon, REFRESH, Screen, Secret, StrengthMeter, Toggle } from '../components'
 import { secretClipboard } from '../clipboard'
 import { GeneratorOptions, ModeSwitch } from '../GeneratorOptions'
 import { useStrength } from '../hooks'
@@ -24,25 +24,33 @@ export function Generator({ initial }: { initial: GeneratorSettings }) {
   }
 
   return (
-    <Screen title="Generator">
-      <Card className="gap-4">
-        <ModeSwitch settings={settings} onChange={apply} />
-        <p data-testid="generated" className="break-all rounded-2xl bg-surface-2 p-4 font-mono text-2xl leading-relaxed">{secret}</p>
-        <StrengthMeter strength={rateGenerated(settings)} />
-        <div className="flex flex-wrap gap-2">
-          <CopyButton className="flex-1 sm:flex-none sm:px-10" onCopy={() => copy(secret)} />
-          <Button variant="secondary" className="flex-1 sm:flex-none" onClick={() => apply(settings)}>Generate</Button>
-        </div>
-        <p role="status" aria-live="polite" className="text-sm empty:-mt-4">{note}</p>
-      </Card>
-      <Card title="Options"><GeneratorOptions settings={settings} onChange={apply} /></Card>
+    <Screen title="Generator" wide note="Made on this device, from the browser’s own source of randomness.">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Card className="lit !gap-5 sm:!p-6 xl:sticky xl:top-9">
+          <ModeSwitch settings={settings} onChange={apply} />
+          {/* Tall enough for the usual lengths, so the buttons stay put while the length changes. */}
+          <div className="flex min-h-40 items-center rounded-2xl bg-field p-5 sm:p-6">
+            <p data-testid="generated" className="w-full break-all text-center font-mono text-[26px] leading-relaxed sm:text-[32px]"><Secret value={secret} /></p>
+          </div>
+          <StrengthMeter strength={rateGenerated(settings)} />
+          <div className="flex flex-wrap gap-2">
+            <CopyButton className="min-h-12 flex-1" onCopy={() => copy(secret)} />
+            <Button variant="secondary" className="min-h-12 flex-1" onClick={() => apply(settings)}><Icon size={18}>{REFRESH}</Icon>Generate</Button>
+          </div>
+          <p role="status" aria-live="polite" className="text-sm empty:-mt-5">{note}</p>
+        </Card>
+        <div className="flex min-w-0 flex-col gap-5">
+          <details open className="rounded-[var(--vk-radius)] bg-surface shadow-card">
+            <summary className="min-h-11 cursor-pointer px-5 py-4 text-lg font-bold tracking-tight">Options</summary>
+            <div className="px-5 pb-5"><GeneratorOptions settings={settings} onChange={apply} /></div>
+          </details>
       {history.length > 0 && (
         <Card title="Recently generated (this session)">
           <p className="text-sm text-muted-foreground">Kept in memory only. It is cleared when you lock or close VaultKey.</p>
           <ul className="flex flex-col gap-2">
             {history.map((value, i) => (
               <li key={`${value}-${i}`} className="flex flex-wrap items-center gap-2 rounded-2xl bg-surface-2 p-4">
-                <span className="min-w-0 flex-1 break-all font-mono">{showHistory[i] ? value : '••••••••••'}</span>
+                <span className="min-w-0 flex-1 break-all font-mono">{showHistory[i] ? <Secret value={value} /> : '••••••••••'}</span>
                 <Button variant="secondary" onClick={() => setShowHistory((s) => ({ ...s, [i]: !s[i] }))}>{showHistory[i] ? 'Hide' : 'Reveal'}</Button>
                 <CopyButton variant="secondary" aria-label="Copy saved password" onCopy={() => copy(value)} />
               </li>
@@ -50,8 +58,10 @@ export function Generator({ initial }: { initial: GeneratorSettings }) {
           </ul>
         </Card>
       )}
-      <CheckOwn />
-      <HashTool />
+          <CheckOwn />
+          <HashTool />
+        </div>
+      </div>
     </Screen>
   )
 }
@@ -62,7 +72,7 @@ function CheckOwn() {
   const strength = useStrength(typed)
   return (
     <details className="rounded-[var(--vk-radius)] bg-surface shadow-card">
-      <summary className="min-h-11 cursor-pointer px-5 py-4 text-lg font-semibold">Check a password</summary>
+      <summary className="min-h-11 cursor-pointer px-5 py-4 text-lg font-bold tracking-tight">Check a password</summary>
       <div className="flex flex-col gap-3 px-5 pb-5">
         <Field label="Your password" hint="It is checked on this device only and never saved." type={show ? 'text' : 'password'} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
         <Toggle label="Show what I type" checked={show} onChange={(e) => setShow(e.target.checked)} />
