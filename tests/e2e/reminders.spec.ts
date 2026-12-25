@@ -23,6 +23,7 @@ test('a reminder becomes overdue, and confirming a new password resets it', asyn
   await unlock(page) // nobody used it for 16 days, so it is locked
   await expect(page.getByText('1 password is due for a change.')).toBeVisible()
   await expect(tab(page, 'Reminders')).toContainText('1')
+  await expect(tab(page, 'Reminders')).toHaveAccessibleName(/1 due$/)
   await page.getByRole('button', { name: 'Review' }).click()
   await expect(page.getByRole('heading', { name: 'Overdue' })).toBeVisible()
   await expect(page.getByText(/Overdue by 2 days/)).toBeVisible()
@@ -81,6 +82,7 @@ test('a reminder can be added, changed, put off and removed from the Reminders s
   await add.getByRole('button', { name: 'Save reminder' }).click()
   await expect(page.getByRole('heading', { name: 'Due soon' })).toBeVisible()
   await expect(page.getByText('Changes every day', { exact: false })).toBeVisible()
+  await expect(tab(page, 'Reminders')).toHaveAccessibleName(/1 due soon$/) // not yet late, so it never says just “due”
 
   await page.getByRole('button', { name: 'Snooze Example shop for 7 days' }).click()
   await expect(page.getByText('“Example shop” will come back in 7 days.')).toBeVisible()

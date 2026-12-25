@@ -194,6 +194,11 @@ export function Shell({ onHelp }: { onHelp: () => void }) {
   }, [])
   const { overdue, soon } = dueEntries(vault.entries, Date.now())
   const dueCount = overdue.length + soon.length
+  // The badge counts what is late. Only when nothing is does it count what comes next, and then it says so.
+  const badgeCount = overdue.length || soon.length
+  const badgeWord = overdue.length > 0 ? 'due' : 'soon'
+  const spokenDue = [overdue.length > 0 && `${overdue.length} due`, soon.length > 0 && `${soon.length} due soon`].filter(Boolean).join(', ')
+  const dueSentence = dueCount > 0 ? describeDueCount(overdue, soon) : ''
   // Red is kept for what is late.
   const badge = overdue.length > 0 ? 'bg-danger text-on-danger' : 'bg-warning-surface text-warningtext'
 
@@ -209,12 +214,12 @@ export function Shell({ onHelp }: { onHelp: () => void }) {
     const lastDay = getLastNotifiedDay()
     if (shouldNotify({ enabled: getNotifyEnabled(), permission: notificationPermission(), count: dueCount, lastDay, today })) {
       let cancelled = false
-      void showDueNotification(dueCount).then((shown) => {
+      void showDueNotification(dueSentence).then((shown) => {
         if (!cancelled && shown) setLastNotifiedDay(today)
       })
       return () => { cancelled = true }
     }
-  }, [vault.ready, dueCount])
+  }, [vault.ready, dueCount, dueSentence])
 
   // A vault in constant use still locks after the longest time allowed. Same clock, but nothing pokes it.
   useEffect(() => {
@@ -286,9 +291,9 @@ export function Shell({ onHelp }: { onHelp: () => void }) {
               {t.id === 'reminders' && dueCount > 0 && (
                 <>
                   <span aria-hidden="true" className={`rounded-full text-xs font-bold ${badge} ${narrow ? 'absolute -right-0.5 -top-0.5 min-w-5 px-1 text-center leading-5' : 'px-2 py-0.5'}`}>
-                    {narrow ? dueCount : `${dueCount} due`}
+                    {narrow ? badgeCount : `${badgeCount} ${badgeWord}`}
                   </span>
-                  <span className="sr-only">, {dueCount} due</span>
+                  <span className="sr-only">, {spokenDue}</span>
                 </>
               )}
             </SideButton>
@@ -304,13 +309,13 @@ export function Shell({ onHelp }: { onHelp: () => void }) {
               type="button"
               aria-current={tab === t.id ? 'page' : undefined}
               onClick={() => setTab(t.id)}
-              aria-label={t.id === 'reminders' && dueCount > 0 ? `${t.label}, ${dueCount} due` : t.label}
+              aria-label={t.id === 'reminders' && dueCount > 0 ? `${t.label}, ${spokenDue}` : t.label}
               className={`relative flex min-h-16 min-w-11 flex-1 flex-col items-center justify-center gap-1 rounded-xl font-semibold ${tab === t.id ? 'text-accent' : 'text-muted-foreground'}`}
             >
               <span className={`grid h-8 w-14 place-items-center rounded-full ${tab === t.id ? 'bg-accent-soft' : ''}`}><Icon size={22}>{SHAPES[t.id]}</Icon></span>
               <span className="text-[11px] leading-tight tracking-tight min-[360px]:text-xs min-[360px]:tracking-normal">{t.label}</span>
               {t.id === 'reminders' && dueCount > 0 && (
-                <span aria-hidden="true" className={`absolute left-[calc(50%+0.85rem)] top-1 min-w-5 rounded-full px-1 text-center text-xs font-bold leading-5 ${badge}`}>{dueCount}</span>
+                <span aria-hidden="true" className={`absolute left-[calc(50%+0.85rem)] top-1 min-w-5 rounded-full px-1 text-center text-xs font-bold leading-5 ${badge}`}>{badgeCount}</span>
               )}
             </button>
           ))}
@@ -355,7 +360,7 @@ export function Shell({ onHelp }: { onHelp: () => void }) {
             onBackup={() => openSettings('settings-backup')}
           />
         )}
-        {tab === 'vault' && <Vault vault={vault} due={dueCount > 0 ? describeDueCount(overdue, soon) : ''} onReview={() => setTab('reminders')} request={request} onArrived={onArrived} onImport={() => openSettings('settings-import')} onBackup={() => openSettings('settings-backup')} newGenerator={generator} />}
+        {tab === 'vault' && <Vault vault={vault} due={dueSentence} onReview={() => setTab('reminders')} request={request} onArrived={onArrived} onImport={() => openSettings('settings-import')} onBackup={() => openSettings('settings-backup')} newGenerator={generator} />}
         {tab === 'applications' && <Applications vault={vault} onManage={openSettings} />}
         {tab === 'generator' && <Generator initial={generator} />}
         {tab === 'reminders' && <Reminders vault={vault} onSettings={() => openSettings('settings-reminders')} />}

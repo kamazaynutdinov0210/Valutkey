@@ -42,8 +42,8 @@ Expected at this revision:
 
 | Gate | Expected |
 |---|---|
-| `npm test` | 539 passing, 55 files |
-| `npx playwright test` | 186 passing (desktop + 360 px phone) |
+| `npm test` | 544 passing, 55 files |
+| `npx playwright test` | 194 passing (desktop + 360 px phone) |
 | `npm audit` / `audit:prod` | 0 vulnerabilities |
 | `check:headers:file` | all checks pass |
 
@@ -75,7 +75,8 @@ git tag -a v1.0.0-beta.3 -m "VaultKey 1.0.0-beta.3 (beta)"
 git push origin v1.0.0-beta.3
 ```
 
-Create a GitHub Release from the tag with notes in this shape:
+The notes for the next version are kept ready in [`docs/releases/`](releases/). Create a GitHub Release from the tag
+with notes in this shape:
 
 ```markdown
 ## VaultKey <version> — Beta, not independently audited
