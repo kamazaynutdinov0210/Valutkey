@@ -4,6 +4,7 @@ import { Button, Card, CopyButton, Field, Icon, REFRESH, Screen, Secret, Strengt
 import { secretClipboard } from '../clipboard'
 import { GeneratorOptions, ModeSwitch } from '../GeneratorOptions'
 import { useStrength } from '../hooks'
+import { ShieldOnStand } from '../shell/Shield'
 import { HashTool } from './HashTool'
 
 export function Generator({ initial }: { initial: GeneratorSettings }) {
@@ -26,7 +27,7 @@ export function Generator({ initial }: { initial: GeneratorSettings }) {
   return (
     <Screen title="Generator" wide note="Made on this device, from the browser’s own source of randomness.">
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Card className="lit !gap-5 sm:!p-6 xl:sticky xl:top-9">
+        <Card className="lit !gap-5 sm:!p-6">
           <ModeSwitch settings={settings} onChange={apply} />
           {/* Tall enough for the usual lengths, so the buttons stay put while the length changes. */}
           <div className="flex min-h-40 items-center rounded-2xl bg-field p-5 sm:p-6">
@@ -34,16 +35,21 @@ export function Generator({ initial }: { initial: GeneratorSettings }) {
           </div>
           <StrengthMeter strength={rateGenerated(settings)} />
           <div className="flex flex-wrap gap-2">
-            <CopyButton className="min-h-12 flex-1" onCopy={() => copy(secret)} />
-            <Button variant="secondary" className="min-h-12 flex-1" onClick={() => apply(settings)}><Icon size={18}>{REFRESH}</Icon>Generate</Button>
+            <Button className="refresh min-h-12 flex-1" onClick={() => apply(settings)}><Icon size={18}>{REFRESH}</Icon>Generate new</Button>
+            <CopyButton variant="secondary" className="min-h-12 flex-1" onCopy={() => copy(secret)} />
           </div>
           <p role="status" aria-live="polite" className="text-sm empty:-mt-5">{note}</p>
+          <details open>
+            <summary className="min-h-11 cursor-pointer py-2.5 font-bold tracking-tight">Options</summary>
+            <GeneratorOptions settings={settings} onChange={apply} />
+          </details>
         </Card>
         <div className="flex min-w-0 flex-col gap-5">
-          <details open className="rounded-[var(--vk-radius)] bg-surface shadow-card">
-            <summary className="min-h-11 cursor-pointer px-5 py-4 text-lg font-bold tracking-tight">Options</summary>
-            <div className="px-5 pb-5"><GeneratorOptions settings={settings} onChange={apply} /></div>
-          </details>
+          <div className="flex flex-col items-center gap-4 py-2 text-center">
+            <ShieldOnStand className="w-[min(100%,21rem)]" />
+            <p className="text-balance text-2xl font-bold leading-tight tracking-tight">One account,<br />one password.</p>
+            <p className="max-w-[19rem] text-pretty text-muted-foreground">With a different one everywhere, a leak at one site does not open the others.</p>
+          </div>
       {history.length > 0 && (
         <Card title="Recently generated (this session)">
           <p className="text-sm text-muted-foreground">Kept in memory only. It is cleared when you lock or close VaultKey.</p>

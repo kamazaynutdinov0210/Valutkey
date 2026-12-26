@@ -1,8 +1,8 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { ITEM_TYPE_LABELS, itemType, type ItemType } from '../../vault/entry'
 import { allCategories, allTags, countTypes, searchEntries, type SortKey } from '../../vault/search'
 import { secretClipboard } from '../clipboard'
-import { Alert, Button, CopyIconButton, EmptyState, Icon, PLUS, Screen, SearchField } from '../components'
+import { Alert, Button, CopyIconButton, EmptyState, Icon, Loading, PLUS, Screen, SearchField } from '../components'
 import type { VaultApi } from '../useVault'
 import { ItemIcon, Star, TYPE_SHAPES } from './ItemIcon'
 
@@ -28,8 +28,13 @@ interface Props {
   type: ItemType | undefined
   onType: (t: ItemType | undefined) => void
   onImport: () => void
-  /** The list is the narrow column next to an open item. */
+  /** What stands beside the list when the window has room: an open item, or the summary. */
+  side?: ReactNode
+  /** `side` is an open item, so the list is the narrow column next to it. */
   beside: boolean
+  /** Only `side` is shown: a narrow window has no room for both. */
+  alone: boolean
+  selected?: string
 }
 
 // The order people look for things in, and the word they look for: a login is where a password lives.
@@ -40,7 +45,7 @@ const KINDS: [ItemType, string][] = [['login', 'Passwords'], ['card', 'Cards'], 
 const PAGE_SIZE = 200
 const FIRST_ROWS = 20 // more than fits on a screen
 
-export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, due, onReview, onHealth, sort, onSort, favoritesOnly, onFavoritesOnly, category, onCategory, type, onType, onImport, beside }: Props) {
+export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, due, onReview, onHealth, sort, onSort, favoritesOnly, onFavoritesOnly, category, onCategory, type, onType, onImport, side, beside, alone, selected }: Props) {
   const tags = useMemo(() => allTags(vault.entries), [vault.entries])
   const categories = useMemo(() => allCategories(vault.entries), [vault.entries])
   const shown = useMemo(() => searchEntries(vault.entries, query, tag, { sort, favoritesOnly, category, type }), [vault.entries, query, tag, sort, favoritesOnly, category, type])
@@ -58,7 +63,7 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
   const [filtersOpen, setFiltersOpen] = useState(false)
   const filtersId = useId()
   const isTag = (t: string) => tag?.toLowerCase() === t.toLowerCase()
-  const active = [tag, category, beside && type, favoritesOnly].filter(Boolean).length
+  const active = [tag, category, favoritesOnly].filter(Boolean).length
   const showAll = () => { onQuery(''); onTag(undefined); onCategory(undefined); onType(undefined); onFavoritesOnly(false) }
   const [note, setNote] = useState('')
   const copy = async (text: string, failed: string): Promise<boolean> => {
@@ -75,38 +80,40 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
       ))}
     </div>
   )
+  const bar = vault.entries.length > 0 && (
+    <div className="flex gap-2">
+      <SearchField value={query} onChange={onQuery} placeholder="Search your vault" />
+      <Button variant="secondary" aria-expanded={filtersOpen} aria-controls={filtersId} onClick={() => setFiltersOpen(!filtersOpen)}>{active > 0 ? `Filters (${active})` : 'Filters'}</Button>
+    </div>
+  )
   return (
     <Screen
       title="Vault"
-      wide
-      actions={<>
+      wide={!alone}
+      bare={alone}
+      bar={bar}
+      actions={vault.ready ? <>
         {onHealth && <Button variant="secondary" onClick={onHealth}>Password health</Button>}
         <Button onClick={onAdd}><Icon size={18}>{PLUS}</Icon>Add item</Button>
-      </>}
+      </> : <></>}
     >
-      {due && (
+      {!alone && due && (
         <Alert className="!flex-row items-center justify-between !gap-3 !py-2 !pr-2">
           <p className="min-w-0 flex-1 font-medium">{due}</p>
           <Button variant="secondary" onClick={onReview}>Review</Button>
         </Alert>
       )}
 
-      {vault.entries.length > 0 && (
+      {!alone && vault.entries.length > 0 && (
         <div className="flex flex-col gap-3">
-          <div className="flex gap-2">
-            <SearchField value={query} onChange={onQuery} placeholder="Search your vault" />
-            <Button variant="secondary" aria-expanded={filtersOpen} aria-controls={filtersId} onClick={() => setFiltersOpen(!filtersOpen)} className={beside ? '' : 'md:hidden'}>{active > 0 ? `Filters (${active})` : 'Filters'}</Button>
-          </div>
-          {!beside && kinds}
-          {/* Behind the button on a phone and in the narrow column, always there on a wide page. */}
-          <div id={filtersId} className={`${filtersOpen ? 'flex' : beside ? 'hidden' : 'hidden md:flex'} flex-wrap gap-2`}>
+          {kinds}
+          <div id={filtersId} className={`${filtersOpen ? 'enter-drop flex' : 'hidden'} flex-wrap gap-2`}>
             <select aria-label="Sort" className="select" value={sort} onChange={(e) => onSort(e.target.value as SortKey)}>
               <option value="title">Title (A–Z)</option>
               <option value="updated">Recently updated</option>
               <option value="recent">Recently used</option>
               <option value="created">Recently added</option>
             </select>
-            {beside && kinds}
             {categories.length > 0 && (
               <select aria-label="Category" className="select" value={category ?? ''} onChange={(e) => onCategory(e.target.value || undefined)}>
                 <option value="">All categories</option>
@@ -126,7 +133,11 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
       )}
       <p role="status" className="text-sm font-medium empty:-mt-5">{note}</p>
 
-      {vault.entries.length === 0 ? (
+      <div className={!side || alone ? 'contents' : beside
+        ? 'lg:grid lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] lg:items-start lg:gap-6 2xl:grid-cols-[30rem_minmax(0,1fr)]'
+        : 'items-start gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_17rem] 2xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:gap-8'}>
+        {!alone && <div className="flex min-w-0 flex-col gap-5">
+      {!vault.ready ? <Loading>Opening your vault…</Loading> : vault.entries.length === 0 ? (
         <EmptyState>
           <div>
             <p className="text-lg font-bold text-foreground">Your vault is ready</p>
@@ -144,11 +155,11 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
           <Button variant="secondary" onClick={showAll}>Show all items</Button>
         </EmptyState>
       ) : (
-        <ul className={`flex flex-col rounded-[var(--vk-radius)] bg-surface px-5 py-2.5 shadow-card ${opening && query === '' ? 'enter-rows' : ''}`}>
+        <ul className={`flex flex-col gap-0.5 rounded-[var(--vk-radius)] bg-surface px-5 py-2.5 shadow-card ${opening && query === '' ? 'enter-rows' : ''}`}>
           {shown.slice(0, opening ? FIRST_ROWS : visibleCount).map((e) => (
             // The whole row opens the item; its copy button lies above that. The highlight belongs to the row.
-            <li key={e.id} className="row-link relative">
-              <button type="button" onClick={() => onOpen(e.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left after:absolute after:inset-0 after:rounded-xl">
+            <li key={e.id} className={`row-link relative ${selected === e.id ? 'glow-green' : ''}`}>
+              <button type="button" data-item={e.id} aria-current={selected === e.id ? 'true' : undefined} onClick={() => onOpen(e.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left after:absolute after:inset-0 after:rounded-xl">
                 <ItemIcon entry={e} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2 font-semibold">{e.favorite && <><Star /><span className="sr-only">Favorite:</span></>}<span className="truncate">{e.title}</span></span>
@@ -180,6 +191,9 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
           {vault.damaged} saved {vault.damaged === 1 ? 'item' : 'items'} couldn’t be read and {vault.damaged === 1 ? 'was' : 'were'} skipped. If you have a backup, you can restore it.
         </p>
       )}
+        </div>}
+        {side}
+      </div>
     </Screen>
   )
 }

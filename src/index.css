@@ -43,6 +43,13 @@
     --vk-danger-surface: 55 24 23;
     --vk-warning-text: 243 185 83;
     --vk-warning-surface: 51 37 14;
+    /* The colours of item tiles and of the suggestions. Each stays on a hue of its own: blue 250, lime 130, violet 295. */
+    --vk-tile-green: 5 128 86;
+    --vk-tile-blue: 5 113 194;
+    --vk-tile-lime: 81 124 1;
+    --vk-tile-violet: 125 81 210;
+    --vk-violet: 189 167 254;
+    --vk-violet-surface: 33 18 61;
     /* A surface is lit from above: a hairline of light on its top edge, a faint rim, and a shadow in the page's own green. */
     --vk-rim: inset 0 1px 0 rgb(194 233 212 / 0.05), 0 0 0 1px rgb(35 61 48 / 0.6);
     --vk-shadow: var(--vk-rim), 0 16px 34px -22px rgb(1 4 2 / 0.9);
@@ -71,7 +78,10 @@
     --vk-time-page: 260ms;
     --vk-time-welcome: 520ms;
     --vk-time-dial: 1800ms;
-    --vk-time-safe: 20s; /* one round of the picture behind the sidebar */
+    --vk-time-drift: 46s; /* the mountains */
+    --vk-time-wave: 17s; /* the light that flows over them */
+    --vk-time-float: 7s; /* the shield, and the glow around it */
+    --vk-time-spark: 9s;
     --vk-stagger: 60ms;
     --vk-stagger-small: 20ms;
     --vk-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -135,6 +145,70 @@
     );
     background-repeat: no-repeat;
   }
+  /* A card with a colour of its own: green for the password check, violet for suggestions. */
+  .glow-green,
+  .glow-violet {
+    background-color: rgb(var(--vk-glow-base));
+    background-image: radial-gradient(
+      24rem 17rem at 0% 0%,
+      rgb(var(--vk-glow) / 0.5) 0%,
+      rgb(var(--vk-glow) / 0.4) 14%,
+      rgb(var(--vk-glow) / 0.27) 32%,
+      rgb(var(--vk-glow) / 0.14) 54%,
+      rgb(var(--vk-glow) / 0.045) 78%,
+      rgb(var(--vk-glow) / 0) 100%
+    );
+    box-shadow: inset 0 0 0 1px rgb(var(--vk-glow) / 0.75), 0 18px 40px -26px rgb(var(--vk-glow) / 0.9);
+  }
+  .glow-green {
+    --vk-glow: var(--vk-tile-green);
+    --vk-glow-base: var(--vk-accent-soft);
+  }
+  .glow-violet {
+    --vk-glow: var(--vk-tile-violet);
+    --vk-glow-base: var(--vk-violet-surface);
+  }
+  /* The coloured square of an item or a heading. */
+  .tile {
+    @apply grid shrink-0 place-items-center text-foreground;
+    --vk-tile: var(--vk-tile-green);
+    background-color: rgb(var(--vk-tile));
+    box-shadow: inset 0 1px 0 rgb(240 247 243 / 0.22), 0 6px 14px -8px rgb(var(--vk-tile) / 0.95);
+  }
+  .tile-blue {
+    --vk-tile: var(--vk-tile-blue);
+  }
+  .tile-lime {
+    --vk-tile: var(--vk-tile-lime);
+  }
+  .tile-violet {
+    --vk-tile: var(--vk-tile-violet);
+  }
+  .tile-danger {
+    --vk-tile: var(--vk-danger);
+    color: rgb(var(--vk-on-danger));
+  }
+  /* The arrow of a button that leads on, and the arrows of the one that makes a new password. */
+  .arrow,
+  .refresh > svg {
+    transition: transform var(--vk-time-page) var(--vk-ease-out);
+  }
+  @media (hover: hover) {
+    button:hover > .arrow {
+      transform: translateX(4px);
+    }
+  }
+  .refresh:active > svg {
+    transform: rotate(-120deg);
+  }
+  @media (hover: hover) {
+    .row-link .tile {
+      transition: transform var(--vk-time-small) var(--vk-ease-spring);
+    }
+    .row-link:hover .tile {
+      transform: scale(1.08) rotate(-3deg);
+    }
+  }
   /* The one lit card of a screen: a score, the generated password. */
   .lit {
     background-image: radial-gradient(
@@ -191,7 +265,10 @@
   }
   /* A choice that is on or off, such as a tag to filter by. */
   .pill {
-    @apply inline-flex min-h-11 max-w-full items-center gap-2 truncate rounded-full border border-line bg-surface px-3.5 text-sm font-semibold text-muted-foreground hover:bg-surface-2 hover:text-foreground aria-pressed:border-transparent aria-pressed:bg-accent-soft aria-pressed:text-accent;
+    @apply inline-flex min-h-11 max-w-full items-center gap-2 truncate rounded-full border border-line bg-surface px-3.5 text-sm font-semibold text-muted-foreground hover:bg-surface-2 hover:text-foreground aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-on-primary;
+  }
+  .pill[aria-pressed='true'] svg {
+    color: inherit;
   }
   /* A button drawn as a card. It rises a little under the pointer. */
   .lift {
@@ -374,47 +451,143 @@
   .auth:has(form[aria-busy='true']) .dial {
     animation: vk-turn var(--vk-time-dial) var(--vk-ease-turn);
   }
-  /* The picture behind the sidebar. It is dimmed as one group, so its layers never show through each other. */
-  .safe-art {
-    /* As large as the space between Lock and Help. A low window has no such space: the picture then lies behind the
-       names, so faint that they stay at 4.5:1 over its brightest line. */
-    width: clamp(16rem, calc(100svh - 39.5rem), 22rem);
-    opacity: 0.28;
-  }
-  @media (min-height: 55rem) {
-    .safe-art {
-      opacity: 0.6;
-    }
-  }
-  .safe-art > * {
+  /* The valley: mountains, light that flows over them, and sparks that rise. Every moving part is a picture
+     of its own, so the browser moves it without drawing it again. scripts/render-artwork.mjs draws the pictures. */
+  .scene {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
+    overflow: hidden;
+    pointer-events: none;
   }
-  .safe-glow {
+  .scene > img {
+    position: absolute;
+    max-width: none;
+  }
+  .scene-land {
+    inset: -2%;
+    width: 104%;
+    height: 104%;
+    object-fit: cover;
+    object-position: 62% 60%;
+  }
+  .scene-wave {
+    right: -8%;
+    bottom: 0;
+    width: 100%;
+    height: 58%;
+    animation: vk-wave var(--vk-time-wave) var(--vk-ease-turn) infinite alternate;
+  }
+  .scene-wave-2 {
+    right: -10%;
+    bottom: 12%;
+    width: 74%;
+    height: 58%;
+    animation: vk-wave-2 calc(1.35 * var(--vk-time-wave)) var(--vk-ease-turn) infinite alternate;
+  }
+  /* On a phone the name stands above the form, so the dark side of the valley shows there. */
+  @media (max-width: 1023px) {
+    .auth .scene-land,
+    .scene-quiet > .scene-land {
+      object-position: 34% 60%;
+    }
+  }
+  /* Only the small picture has mountains that drift: across a whole window that costs frames without a graphics card. */
+  .scene-side > .scene-land {
+    animation: vk-drift var(--vk-time-drift) var(--vk-ease-turn) infinite alternate;
+  }
+  /* Upright: the light keeps its proportions and flows between the mountains and the last names of the sidebar. */
+  .scene-side > .scene-wave {
+    right: -45%;
+    bottom: 27%;
+    width: 210%;
+    height: auto;
+  }
+  .scene-side > .scene-wave-2 {
+    right: -60%;
+    bottom: 24%;
+    width: 250%;
+    height: auto;
+  }
+  .scene-quiet {
+    opacity: 0.7;
+  }
+  /* In a low window the names lie over the light, which is then dimmed as one group. */
+  @media (max-height: 55rem) {
+    .sidebar-scene {
+      opacity: 0.45;
+    }
+  }
+  .spark {
+    position: absolute;
+    bottom: 12%;
+    width: 3px;
+    height: 3px;
+    border-radius: 999px;
+    background: rgb(var(--vk-brand-accent));
+    opacity: 0;
+    animation: vk-spark var(--vk-time-spark) var(--vk-ease-out) infinite;
+  }
+  /* The light in the corner of every screen behind the vault. It is faint: text lies over it. */
+  .corner-light {
+    animation: vk-wave calc(1.6 * var(--vk-time-wave)) var(--vk-ease-turn) infinite alternate;
+  }
+  /* The shield floats, the light around it breathes, and a glint crosses it now and then. */
+  .shield-float {
+    animation: vk-float var(--vk-time-float) var(--vk-ease-turn) infinite alternate;
+  }
+  .shield-halo {
     background-image: radial-gradient(
       closest-side,
-      rgb(var(--vk-brand-glow) / 0.8) 0%,
-      rgb(var(--vk-brand-glow) / 0.62) 18%,
-      rgb(var(--vk-brand-glow) / 0.36) 40%,
-      rgb(var(--vk-brand-glow) / 0.15) 62%,
-      rgb(var(--vk-brand-glow) / 0.04) 82%,
+      rgb(var(--vk-brand-glow) / 0.75) 0%,
+      rgb(var(--vk-brand-glow) / 0.58) 20%,
+      rgb(var(--vk-brand-glow) / 0.33) 42%,
+      rgb(var(--vk-brand-glow) / 0.13) 64%,
+      rgb(var(--vk-brand-glow) / 0.035) 84%,
       rgb(var(--vk-brand-glow) / 0) 100%
     );
-    animation: vk-safe-glow var(--vk-time-safe) var(--vk-ease-turn) infinite;
+    animation: vk-breathe var(--vk-time-float) var(--vk-ease-turn) infinite alternate;
   }
-  .safe-dial {
-    animation: vk-safe-dial var(--vk-time-safe) var(--vk-ease-turn) infinite;
+  .shield-glint {
+    clip-path: polygon(51.2% 14.5%, 76.3% 27%, 76.3% 48%, 73% 61%, 66% 73%, 51.2% 85%, 37% 74%, 28% 61%, 22.6% 46%, 22.4% 26%);
   }
-  .safe-dial-inner {
-    animation: vk-safe-dial-inner var(--vk-time-safe) var(--vk-ease-turn) infinite;
+  .shield-glint > span {
+    position: absolute;
+    inset: -10% 30%;
+    background-image: radial-gradient(
+      closest-side,
+      rgb(var(--vk-text) / 0.42) 0%,
+      rgb(var(--vk-text) / 0.27) 26%,
+      rgb(var(--vk-text) / 0.11) 55%,
+      rgb(var(--vk-text) / 0.025) 82%,
+      rgb(var(--vk-text) / 0) 100%
+    );
+    transform: translateX(-190%) rotate(20deg);
+    animation: vk-glint calc(1.3 * var(--vk-time-float)) var(--vk-ease-turn) infinite;
   }
-  .safe-light {
-    animation: vk-safe-light var(--vk-time-safe) var(--vk-ease-turn) infinite;
+  .bob {
+    animation: vk-bob var(--vk-time-float) var(--vk-ease-turn) infinite alternate;
   }
-  .safe-lit {
-    animation: vk-safe-lit var(--vk-time-safe) var(--vk-ease-turn) infinite;
+  .bob-2 {
+    animation-delay: calc(-0.6 * var(--vk-time-float));
+  }
+  .orbit {
+    animation: vk-orbit calc(4 * var(--vk-time-float)) var(--vk-ease-turn) infinite;
+  }
+  /* Rings that rise from the stand under the shield. */
+  .rise-ring {
+    opacity: 0;
+    animation: vk-ring var(--vk-time-float) var(--vk-ease-out) infinite;
+  }
+  .rise-ring-2 {
+    animation-delay: calc(-0.5 * var(--vk-time-float));
+  }
+  /* The mark of the open screen slides to the next one. */
+  .nav-mark {
+    transition: transform var(--vk-time-page) var(--vk-ease-out);
+  }
+  .enter-ring {
+    transform-origin: center;
+    animation: vk-ring-in calc(2 * var(--vk-time-welcome)) var(--vk-ease-out) backwards;
   }
   .pop {
     animation: vk-pop var(--vk-time-small) var(--vk-ease-spring) backwards;
@@ -445,31 +618,51 @@
   75% { transform: rotate(60deg); }
   100% { transform: rotate(90deg); }
 }
-/* Right, left, right, then at rest. A quarter turn of the dial looks the same, so the next round starts without a jump. */
-@keyframes vk-safe-dial {
-  0% { transform: rotate(0deg); }
-  28% { transform: rotate(171deg); }
-  50% { transform: rotate(45deg); }
-  72%, 100% { transform: rotate(180deg); }
+@keyframes vk-drift {
+  from { transform: scale(1) translate(-0.5%, 0.5%); }
+  to { transform: scale(1.09) translate(1.5%, -1%); }
 }
-@keyframes vk-safe-dial-inner {
-  0% { transform: rotate(0deg); }
-  28% { transform: rotate(-105deg); }
-  50% { transform: rotate(45deg); }
-  72%, 100% { transform: rotate(-60deg); }
+@keyframes vk-wave {
+  from { opacity: 0.55; transform: translate(-3%, 5%) scaleY(0.88) rotate(1deg); }
+  50% { opacity: 1; }
+  to { opacity: 0.7; transform: translate(5%, -5%) scaleY(1.14) rotate(-3deg); }
 }
-@keyframes vk-safe-light {
-  0% { transform: rotate(0deg); }
-  50% { transform: rotate(400deg); }
-  100% { transform: rotate(720deg); }
+@keyframes vk-wave-2 {
+  from { opacity: 0.9; transform: translate(4%, -4%) scaleY(1.12) rotate(-2deg); }
+  45% { opacity: 0.5; }
+  to { opacity: 1; transform: translate(-6%, 5%) scaleY(0.86) rotate(3deg); }
 }
-@keyframes vk-safe-glow {
-  0%, 60%, 100% { opacity: 0.45; }
-  80% { opacity: 1; }
+@keyframes vk-spark {
+  0% { opacity: 0; transform: translate(0, 0); }
+  25% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate(1.5rem, -13rem); }
 }
-@keyframes vk-safe-lit {
-  0%, 66%, 100% { opacity: 0; }
-  76%, 86% { opacity: 1; }
+@keyframes vk-float {
+  from { transform: translateY(2.2%) rotate(-1deg); }
+  to { transform: translateY(-2.2%) rotate(1deg); }
+}
+@keyframes vk-bob {
+  from { transform: translateY(3px) rotate(-3deg); }
+  to { transform: translateY(-3px) rotate(3deg); }
+}
+@keyframes vk-breathe {
+  from { opacity: 0.55; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1.06); }
+}
+@keyframes vk-glint {
+  0%, 45% { transform: translateX(-190%) rotate(20deg); }
+  85%, 100% { transform: translateX(190%) rotate(20deg); }
+}
+@keyframes vk-orbit {
+  to { transform: rotate(360deg); }
+}
+@keyframes vk-ring {
+  0% { opacity: 0; transform: translateY(0) scale(0.72); }
+  22% { opacity: 0.8; }
+  100% { opacity: 0; transform: translateY(-190%) scale(1.12); }
+}
+@keyframes vk-ring-in {
+  from { opacity: 0; transform: rotate(-150deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {

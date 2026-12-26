@@ -51,3 +51,15 @@ test('a save is confirmed honestly, then the confirmation fades', async ({ page 
   await page.getByRole('button', { name: 'Back to vault' }).click()
   await expect(status).toHaveCount(0, { timeout: 5_000 })
 })
+
+test('turning a tablet keeps a half-filled form', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 })
+  await createVault(page)
+  await page.getByRole('button', { name: 'Add item', exact: true }).click()
+  await page.getByLabel('Title', { exact: true }).fill('Half done')
+  for (const size of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }]) {
+    await page.setViewportSize(size)
+    await page.waitForTimeout(100)
+    await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Half done')
+  }
+})

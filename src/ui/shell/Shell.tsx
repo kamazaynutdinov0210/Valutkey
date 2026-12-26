@@ -11,7 +11,7 @@ import { describeError } from '../messages'
 import { secretClipboard } from '../clipboard'
 import { CommandPalette, type Command } from '../CommandPalette'
 import { Icon, SaveStatus } from '../components'
-import { SafeArt } from './Shield'
+import { CornerLight, Scene } from './Scene'
 import { ShieldMark } from './ShieldMark'
 import { getAutoBackupEnabled, getAutoBackupIntervalHours, getAutoBackupRun, getAutoLockMinutes, getBackgroundEnabled, getLastBackupAt, getLastNotifiedDay, getNarrowSidebar, getNotifyEnabled, getSessionLimitHours, setAutoBackupEnabled, setAutoBackupIntervalHours, setAutoBackupRun, setLastBackupAt, setLastNotifiedDay, setNarrowSidebar } from '../prefs'
 import { useMediaQuery, useSessionState } from '../hooks'
@@ -62,7 +62,7 @@ function SideButton({ icon, label, narrow, current, className = '', onClick, chi
       title={narrow ? label : undefined}
       onClick={onClick}
       className={`relative flex min-h-11 shrink-0 items-center gap-3 rounded-xl text-left text-base font-semibold ${narrow ? 'w-11 justify-center' : '-mx-3 px-3'} ${
-        current ? 'bg-accent-soft text-accent before:absolute before:left-0 before:h-5 before:w-1 before:rounded-full before:bg-vivid' : 'text-muted-foreground hover:bg-surface hover:text-foreground'
+        current ? 'text-accent' : 'text-foreground hover:bg-surface-2/70'
       } ${className}`}
     >
       <Icon size={22}>{SHAPES[icon]}</Icon>
@@ -257,15 +257,15 @@ export function Shell({ onHelp }: { onHelp: () => void }) {
   }, [minutes])
 
   return (
-    <div className="ambient min-h-svh bg-background md:flex">
+    <div className="ambient relative isolate min-h-svh bg-background md:flex">
+      <CornerLight />
       {/* One nav element: a bottom tab bar on phones, a sidebar from tablet width up. */}
       <nav
         aria-label="Main"
         className={`fixed inset-x-0 bottom-0 z-20 flex bg-background-2 pb-[env(safe-area-inset-bottom)] shadow-lg md:sticky md:top-0 md:h-svh md:shrink-0 md:flex-col md:py-6 md:shadow-card ${narrow ? 'md:w-20 md:items-center' : 'md:w-64 md:pl-6 md:pr-5'}`}
       >
-        {/* In the middle of the space between Lock and Help. */}
-        <div className="absolute inset-0 -z-10 hidden overflow-hidden md:block">
-          <SafeArt className={`absolute left-1/2 top-[calc(50%+12.25rem)] -translate-x-1/2 -translate-y-1/2 ${narrow ? 'w-36' : ''}`} />
+        <div className="absolute inset-x-0 bottom-0 -z-10 hidden h-[min(26rem,58svh)] md:block">
+          <Scene side sparks className="sidebar-scene" />
         </div>
         <p className="mb-7 hidden items-center gap-3 text-lg font-bold tracking-tight md:flex">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-card text-brand-accent">
@@ -285,9 +285,12 @@ export function Shell({ onHelp }: { onHelp: () => void }) {
         </button>
         {/* The highlight on a row reaches 12px past its icon and label, which stay in line with the logo.
             The list is wider than that again, so scrolling never clips the highlight or the focus ring. */}
-        <div className={`hidden flex-1 flex-col gap-1 overflow-y-auto py-1 md:flex ${narrow ? 'px-2' : '-mx-4 px-4'}`}>
+        <div className={`relative hidden flex-1 flex-col gap-1 overflow-y-auto py-1 md:flex ${narrow ? 'px-2' : '-mx-4 px-4'}`}>
+          {/* Lies under the open screen's name and slides to the next one: a row is 2.75rem high with 0.25rem between. */}
+          <span aria-hidden="true" className={`nav-mark glow-green absolute top-1 h-11 rounded-xl ${narrow ? 'left-2 w-11' : 'inset-x-1'}`} style={{ transform: `translateY(${TABS.findIndex((t) => t.id === tab) * 3 + (tab === 'settings' ? 1.5 : 0)}rem)` }} />
           {TABS.map((t) => (
             <SideButton key={t.id} icon={t.id} label={t.label} narrow={narrow} current={tab === t.id} onClick={() => setTab(t.id)} className={t.id === 'settings' ? 'mt-6' : ''}>
+              {t.id === 'vault' && vault.ready && vault.entries.length > 0 && !narrow && <span aria-hidden="true" className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${tab === 'vault' ? 'bg-primary text-on-primary' : 'bg-surface-2 text-accent'}`}>{vault.entries.length}</span>}
               {t.id === 'reminders' && dueCount > 0 && (
                 <>
                   <span aria-hidden="true" className={`rounded-full text-xs font-bold ${badge} ${narrow ? 'absolute -right-0.5 -top-0.5 min-w-5 px-1 text-center leading-5' : 'px-2 py-0.5'}`}>
@@ -358,6 +361,8 @@ export function Shell({ onHelp }: { onHelp: () => void }) {
             onReview={() => setTab('reminders')}
             onGenerate={() => setTab('generator')}
             onBackup={() => openSettings('settings-backup')}
+            onActivity={() => openSettings('settings-activity')}
+            onList={(list) => show({ kind: 'list', ...list })}
           />
         )}
         {tab === 'vault' && <Vault vault={vault} due={dueSentence} onReview={() => setTab('reminders')} request={request} onArrived={onArrived} onImport={() => openSettings('settings-import')} onBackup={() => openSettings('settings-backup')} newGenerator={generator} />}
