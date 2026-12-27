@@ -1,5 +1,6 @@
-// Takes the screenshots used on the public pages and in marketing/, from the real app with made-up data.
-// Build and serve the app first (npm run build, npm run preview), then: node scripts/render-screenshots.mjs
+// Takes the screenshots in marketing/ (and two for the pages of the web version), from the real app with made-up data.
+// Build the page of the Windows program (npm run desktop:page) and serve desktop/app on localhost, for example with
+// npx vite preview --outDir desktop/app --port 4173, then: node scripts/render-screenshots.mjs
 // It uses Playwright's own browser, or the one CHROMIUM_PATH points to.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
@@ -54,11 +55,14 @@ for (const [size, viewport] of [
     // Notices that come and go would only confuse a still picture.
     await page.getByText('All changes saved.').waitFor({ state: 'hidden', timeout: 15_000 }).catch(() => undefined)
     await page.mouse.move(0, 0)
-    const png = await page.screenshot({ path: at(`marketing/screenshots/${name}-${size}.png`) })
+    const png = await page.screenshot({ path: size === 'desktop' ? at(`marketing/screenshots/${name}-${size}.png`) : undefined })
     if ([`vault-desktop`, `overview-phone`].includes(`${name}-${size}`)) writeFileSync(at(`src/site/img/${name}-${size}.webp`), await webp(png))
   }
 
   await page.goto(URL_BASE)
+  await page.getByRole('heading', { name: 'Before you start' }).waitFor()
+  for (const box of await page.getByRole('checkbox').all()) await box.check() // age and terms
+  await page.getByRole('button', { name: 'Continue' }).click()
   await page.getByLabel('Master password').fill(MASTER)
   await page.getByLabel('Type it again').fill(MASTER)
   await page.getByRole('button', { name: 'Create my vault' }).click()

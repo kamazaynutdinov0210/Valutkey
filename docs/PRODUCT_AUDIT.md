@@ -84,8 +84,9 @@ Run on this version, on Linux with Node 22 and Chromium:
 | Check | Result |
 |---|---|
 | Lint, types, actions pinned to a commit | Pass |
-| Unit tests | 543 passed, 55 files |
-| Browser tests, computer and 360 px phone | 203 passed |
+| Unit tests | 550 passed, 56 files |
+| Browser tests, computer and 360 px phone | 211 passed |
+| Tests of the Windows program | 5 passed |
 | Layout, site, navigation and motion tests again with a wider font | 28 passed |
 | Accessibility scan (axe, WCAG 2.2 A and AA) of every screen | No problems found. A scan finds only part of what a person would |
 | `npm audit`, all and production only | 0 known vulnerabilities |
@@ -112,10 +113,10 @@ Not run: Safari, Firefox, real phones, passkey hardware, cloud folder providers,
 | | What | Who |
 |---|---|---|
 | Must do before trusting it with real passwords | An independent security audit | Owner |
-| Must do before a public launch | Try it on a real iPhone, a real Android phone, Safari and Firefox. Only Chromium is tested | Owner or testers |
-| Now | Switch on GitHub private vulnerability reporting (repository settings, Security). It is **off**, but SECURITY.md and the site send people there | Owner |
-| Before a public launch | Legal reading of `/privacy/` and `/terms/`; final web address and `SITE_URL` | Owner |
-| Limit | Whoever serves the web app could serve changed code. Checksums and public source help; they do not remove this | Inherent |
+| Must do before a public launch | Try both `.exe` files on real Windows computers, with Windows Hello and a cloud folder | Owner or testers |
+| Now | Switch on GitHub private vulnerability reporting (repository settings, Security). It is **off**, but SECURITY.md sends people there | Owner |
+| Before a public launch | Legal reading of the terms and the privacy notice (`src/legal.ts`); a signing certificate, or accepting that Windows warns every new user | Owner |
+| Limit | The program is not signed and does not update itself. Checksums and public source help; security fixes only reach people who download them | Inherent |
 | Limit | JavaScript can't reliably wipe memory. Malware or a harmful extension on an unlocked device sees what the person sees | Inherent |
 | Limit | A device that never saw a newer sync file can't tell that an old one is old | Known |
 | Limit | 1.0.0-beta.2 and earlier drop item types and extra fields when they save such an item | Update every device first |

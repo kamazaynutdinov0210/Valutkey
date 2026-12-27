@@ -6,7 +6,7 @@ Replace `<address>` with the link to the release before you post. The facts belo
 
 > VaultKey is a password manager for Windows that stays on your computer. No account, no server, no internet connection. It is free, open source and in beta: no outside expert has audited it yet, so try it with things you can afford to lose. <address>
 
-Image: `banners/social-wide.png`. Alt text: “The words: Your passwords, kept on your own device. Beside them, VaultKey on a phone showing one login with its password hidden.”
+Image: `banners/social-wide.png`. Alt text: “The words: Your passwords, kept on your own computer. Beside them, the VaultKey window with a list of made-up items.”
 
 ## Longer post
 
