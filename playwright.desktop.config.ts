@@ -5,6 +5,6 @@ export default defineConfig({
   testDir: 'tests/desktop',
   forbidOnly: !!process.env.CI,
   workers: process.env.CI ? 1 : 2,
-  timeout: 60_000,
+  timeout: 40_000,
   reporter: process.env.CI ? 'github' : 'list',
 })
