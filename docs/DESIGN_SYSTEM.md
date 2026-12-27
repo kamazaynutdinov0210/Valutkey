@@ -56,7 +56,7 @@ Every value is written once, in `:root`.
   `shadow-danger`, `shadow-brand`. Never neutral grey.
 - **A surface means “you act on this”.** `Card` with `quiet` has none, and is for what is only worth knowing:
   suggestions, past activity, limits. A screen of equal cards has no order, so don't build one.
-- **Light, not decoration.** `.ambient` is one soft light behind the page and `.lit` marks the main card of a screen. `.glow-green` is for the open item in the list, the password check and what a check cannot tell; `.glow-violet` for suggestions. `.brand-panel` is the header of the public pages. All radial with eased stops; no linear gradients **(tested)**.
+- **Light, not decoration.** The valley fills the whole window behind the open vault (`Scene open`, `.scene-open`): the sidebar and the scroll bars have no panel, cards let 16% of the picture through, and the light stays weak enough for text to pass 4.5:1 anywhere. `.lit` marks the main card of a screen. `.glow-green` is for the open item in the list, the password check and what a check cannot tell; `.glow-violet` for suggestions. `.brand-panel` is the header of the public pages. All radial with eased stops; no linear gradients **(tested)**.
 - **Glow is only for the shield, the valley, the main button, tiles and the two glowing cards.**
 - A highlight reaches 12 px past its text (`.row-link` and the navigation), so the text itself
   stays on the column's edge.
@@ -88,7 +88,7 @@ Every value is written once, in `:root`.
 
 | Part | For |
 |---|---|
-| `Scene` (`shell/Scene.tsx`) | The valley: whole behind the first screens, upright (`side`) in the sidebar and along the edge of an open item |
+| `Scene` (`shell/Scene.tsx`) | The valley: strong behind the first screens, quiet (`open`) behind the whole window of an open vault, and as a strip of light in an open item (`scene-strip`) |
 | `ShieldArt`, `ShieldOnStand`, `ScoreRing` (`shell/Shield.tsx`) | The shield of the first screens and empty lists; the one on its stand in the Generator; the ring that fills with the score |
 | `ItemIcon`, `TYPE_SHAPES` (`vault/ItemIcon.tsx`) | What an item is for: the shape of its type, a sign when a login's name or category says bank, mail, photo, shop, travel or film, otherwise its first letter. The words are looked for on the device only |
 | `Screen` (`icon`, `note`, `bar`, `actions`, `wide`) | Title row of every screen. A `bar` takes the place of the title in a wide window |
@@ -163,7 +163,7 @@ and say what it cannot tell. With nothing to check there is no number. Never cal
 | Inertia and momentum | The browser's own scrolling, unchanged |
 | Secondary actions | The tick on a copy button, the star, the strength meter |
 | Arc-based movement | The light over the valley swings and tilts as it moves; sparks drift sideways while they rise |
-| Background effects | The valley in the places named above, and a faint band of light in the corner of each screen |
+| Background effects | The valley in the places named above, and nowhere else |
 | Timing | The `--vk-time-*` tokens in the table above |
 | Interruptible animation | Everything works from the first frame. Escape closes a dialog while it is still opening |
 | Follow-through | A short notice after saving, copying and deleting, never before the work is done |

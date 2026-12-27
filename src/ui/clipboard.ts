@@ -109,6 +109,8 @@ export function createClipboardCleaner(deps: CleanerDeps) {
 
 let shared: ReturnType<typeof createClipboardCleaner> | undefined
 export function secretClipboard() {
-  shared ??= createClipboardCleaner({ clipboard: navigator.clipboard, delayMs: () => getClipboardSeconds() * 1000 })
+  // The Windows app can empty the clipboard while another window is in front; a page may not.
+  const clipboard: ClipboardLike = { writeText: (text) => (text === '' && window.vaultkeyDesktop ? window.vaultkeyDesktop.clearClipboard() : navigator.clipboard.writeText(text)) }
+  shared ??= createClipboardCleaner({ clipboard, delayMs: () => getClipboardSeconds() * 1000 })
   return shared
 }

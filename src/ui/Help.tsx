@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react'
-import { feedbackUrl, isTemporaryAddress, sourceRepoUrl } from '../config'
+import { feedbackUrl, HERE, isDesktop, isTemporaryAddress, sourceRepoUrl } from '../config'
 import { appleStorageSplitNote, erasePlatformNote, phoneStorageNote, readPlatform } from '../pwa/platform'
 import { Alert, Button } from './components'
+import { LegalLinks } from './Legal'
+import { Scene } from './shell/Scene'
 
 const docs = (path: string) => `${sourceRepoUrl}/blob/main/${path}`
 
@@ -55,8 +57,9 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
       ref={ref}
       aria-labelledby="help-title"
       onCancel={(e) => { e.preventDefault(); onClose() }}
-      className="m-0 h-svh max-h-none w-full max-w-none bg-background p-0 text-foreground backdrop:bg-background"
+      className="help over-scene m-0 h-svh max-h-none w-full max-w-none bg-background p-0 text-foreground backdrop:bg-background"
     >
+      {open && <div className="fixed inset-0 -z-10 hidden md:block"><Scene open /></div>}
       <div className="mx-auto flex min-h-svh w-full max-w-3xl flex-col gap-4 px-4 py-6 sm:px-6">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -73,24 +76,31 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
           </Alert>
         )}
 
-        <Section title="The address you are using">
+        {!isDesktop && <Section title="The address you are using">
           <p className="text-sm">You are on <strong className="break-all">{address}</strong>.</p>
           <p className="text-sm text-muted-foreground">
             Bookmark this address from a trusted source (the project README on GitHub), never from a link in a message or email. VaultKey will never ask for your master password anywhere other than this exact address.
             Your data and passkeys belong to this address; a clone at a different address cannot read them, but it can try to trick you into typing your password.
           </p>
-        </Section>
+        </Section>}
+
+        {isDesktop && (
+          <Section title="Where VaultKey comes from">
+            <p className="text-sm">Download VaultKey only from <a className="underline underline-offset-2" href={`${sourceRepoUrl}/releases`} target="_blank" rel="noopener noreferrer">its releases on GitHub</a>, never from a link in a message or email. A copy from somewhere else could steal your master password.</p>
+            <p className="text-sm text-muted-foreground">This beta is not signed by a certificate, so Windows says “unknown publisher”. You can compare the file with the checksum listed on the release. VaultKey does not look for updates by itself.</p>
+          </Section>
+        )}
 
         <Section title="The three things to understand">
           <ol className="list-decimal space-y-1 pl-5 text-sm">
             <li><strong>Master password.</strong> The one password you remember. It unlocks everything. A few random words is best, and never reuse it.</li>
             <li><strong>Recovery key.</strong> A long code shown once when you set up. It is the only way back in if you forget the master password. Keep it on paper or somewhere safe that is not this device.</li>
-            <li><strong>Backups.</strong> Your passwords live in this browser. If the browser clears its data, or you lose the device, a backup file is how you get them back. Save one regularly.</li>
+            <li><strong>Backups.</strong> {isDesktop ? 'Your passwords live on this computer. If the disk breaks, or you lose the computer,' : 'Your passwords live in this browser. If the browser clears its data, or you lose the device,'} a backup file is how you get them back. Save one regularly.</li>
           </ol>
         </Section>
 
         <Section title="What is encrypted, and where your data lives">
-          <p className="text-sm">Everything you type into the vault is encrypted on this device with AES-256-GCM before it is stored. The browser only ever holds ciphertext on disk. The unlocked key stays in memory and is dropped when VaultKey locks.</p>
+          <p className="text-sm">Everything you type into the vault is encrypted on this device with AES-256-GCM before it is stored. Only ciphertext is ever on the disk. The unlocked key stays in memory and is dropped when VaultKey locks.</p>
           <p className="text-sm text-muted-foreground">There is no account and no server that receives your data. Backup and sync files are encrypted before they leave this device. Your cloud folder only stores ciphertext.</p>
         </Section>
 
@@ -108,7 +118,7 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
           <p className="text-sm text-muted-foreground">Full guide: <a className="underline underline-offset-2" href={docs('docs/USER_GUIDE.md')} target="_blank" rel="noopener noreferrer">User guide</a>.</p>
         </Section>
 
-        <Section title="Using VaultKey on a phone">
+        {!isDesktop && <Section title="Using VaultKey on a phone">
           <p className="text-sm">
             Install VaultKey from the browser menu on Android, or from <strong>Share → Add to Home Screen</strong> in Safari on iPhone and iPad. An installed app opens without the address bar and
             still works offline after the first load.
@@ -118,33 +128,34 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
           </p>
           {phoneNote && <p className="text-sm">{phoneNote}</p>}
           {splitNote && <p className="text-sm text-muted-foreground">{splitNote}</p>}
-        </Section>
+        </Section>}
 
         <Section title="Erase this device">
           <p className="text-sm">
             Unlocked: <strong>Settings → Erase all data on this device</strong>. Locked: <strong>Erase this device</strong>.
-            Both ask you to type <strong>ERASE</strong>; the unlocked path asks for your master password again if the tab has been unlocked for a while.
+            Both ask you to type <strong>ERASE</strong>; the unlocked path asks for your master password again if the vault has been unlocked for a while.
           </p>
-          <p className="text-sm">It removes the encrypted vault, its settings, backup dates, the app cache and the offline worker from this browser. It cannot be undone.</p>
+          <p className="text-sm">It removes the encrypted vault, its settings and backup dates from {HERE}. It cannot be undone.</p>
           <p className="text-sm">
             It does <strong>not</strong> remove backup files, copies in cloud folders or anywhere else, passkeys kept by your operating system or password manager, or anything you already copied into another app. Save an encrypted backup
             first if you may want the vault back.
           </p>
           {platformNote.installedNote && <p className="text-sm">{platformNote.installedNote}</p>}
           <p className="text-sm text-muted-foreground">
-            Passkeys live outside the browser. Delete them yourself if you want them gone: iPhone/iPad <strong>Settings → Passwords</strong>; Android <strong>Google Password Manager</strong> or Chrome; Windows <strong>Settings
+            Passkeys live outside VaultKey. Delete them yourself if you want them gone: iPhone/iPad <strong>Settings → Passwords</strong>; Android <strong>Google Password Manager</strong> or Chrome; Windows <strong>Settings
             → Accounts → Passkeys</strong>; macOS <strong>System Settings → Passwords</strong>. Labels vary by version.
           </p>
-          <p className="text-sm text-muted-foreground">{platformNote.firstReloadNote}</p>
+          {platformNote.firstReloadNote && <p className="text-sm text-muted-foreground">{platformNote.firstReloadNote}</p>}
         </Section>
 
         <Section title="If your data disappears">
           <p className="text-sm">
-            The browser may clear VaultKey’s saved data when the device is low on space or after the app has not been opened for a long time. VaultKey asks the browser for persistent storage after setup or a backup, but that is a request, not a
-            guarantee.
+            {isDesktop
+              ? 'The vault is in your Windows user folder, under AppData\\Roaming\\VaultKey. A broken disk, a reset of Windows, a cleaning tool or another Windows account can make it disappear.'
+              : 'The browser may clear VaultKey’s saved data when the device is low on space or after the app has not been opened for a long time. VaultKey asks the browser for persistent storage after setup or a backup, but that is a request, not a guarantee.'}
           </p>
           <p className="text-sm">
-            VaultKey <strong>cannot detect</strong> a silent eviction: if the vault is gone when the app opens, it looks the same as a first run. An encrypted backup is the only way back.
+            VaultKey <strong>cannot detect</strong> this: if the vault is gone when the app opens, it looks the same as a first run. An encrypted backup is the only way back.
           </p>
           {phoneNote && <p className="text-sm text-muted-foreground">{phoneNote}</p>}
           {splitNote && <p className="text-sm text-muted-foreground">{splitNote}</p>}
@@ -168,15 +179,16 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
           <ul className="list-disc space-y-1 pl-5 text-sm">
             <li>Not independently audited. Passing tests are not a security audit.</li>
             <li>Losing both the master password and the recovery key means permanent data loss.</li>
-            <li>Browser JavaScript cannot guarantee that secrets are wiped from memory.</li>
-            <li>The app cannot detect a silent storage eviction, and it cannot delete backup files or OS/authenticator passkeys.</li>
+            <li>VaultKey cannot guarantee that secrets are wiped from memory.</li>
+            <li>The app cannot detect that its data was removed by something else, and it cannot delete backup files or OS/authenticator passkeys.</li>
             <li>A device that has never seen a newer sync file may not detect an older-but-authentic one.</li>
-            <li>Background reminders depend on browser limits and may not fire when the app is closed or the device is asleep.</li>
+            <li>{isDesktop ? 'Reminders only show while VaultKey is open.' : 'Background reminders depend on browser limits and may not fire when the app is closed or the device is asleep.'}</li>
           </ul>
         </Section>
 
         <Section title="Privacy and reporting a problem">
-          <p className="text-sm">No accounts, no analytics, and no third-party requests. The app is built to work offline. Read the <a className="underline underline-offset-2" href="/privacy/" target="_blank" rel="noopener noreferrer">privacy page</a>, the <a className="underline underline-offset-2" href="/terms/" target="_blank" rel="noopener noreferrer">terms of use</a> or the <a className="underline underline-offset-2" href="/about/" target="_blank" rel="noopener noreferrer">introduction to VaultKey</a>.</p>
+          <p className="text-sm">No accounts, no analytics, and no third-party requests. The app is built to work offline.</p>
+          <LegalLinks />
           <p className="text-sm">Found a bug or have a suggestion? Use <a className="underline underline-offset-2" href={feedbackUrl} target="_blank" rel="noopener noreferrer">GitHub Issues</a>. For a security problem, report it privately per <a className="underline underline-offset-2" href={docs('SECURITY.md')} target="_blank" rel="noopener noreferrer">SECURITY.md</a>; do not open a public issue.</p>
         </Section>
       </div>

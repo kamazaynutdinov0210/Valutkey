@@ -10,6 +10,10 @@ It does not describe an independent security audit.
 
 ## 1. Where data lives
 
+In the Windows program, everything below is inside `%APPDATA%\VaultKey`, which Chromium manages. *Erase all data* empties
+the stores and leaves the folder with Chromium's own files (caches of the program's files, window state). Deleting the
+folder removes those too. The parts about the service worker, caches and browser settings only apply to the web version.
+
 ### IndexedDB — database `vaultkey`, version 2
 
 The app opens one database and two object stores. Connections are opened per operation and
@@ -40,6 +44,7 @@ Probe result on a fresh unlocked vault: `indexedDB.databases()` returned
 | `vk.autoLockMinutes` | Auto-lock interval |
 | `vk.sessionLimitHours` | Longest time to stay unlocked |
 | `vk.clipboardSeconds` | When a copied value is cleared |
+| `vk.terms` | Which version of the terms someone agreed to. No age, name or time |
 | `vk.motion` | Reduced movement |
 | `vk.sidebar` | Sidebar with names or icons only: `wide` or `narrow` |
 | `vk.notify` | Reminder notification opt-in |

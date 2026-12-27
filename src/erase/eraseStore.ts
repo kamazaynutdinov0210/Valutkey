@@ -15,7 +15,7 @@ export const STAGE_LABELS: Record<EraseStage, string> = {
   lock: 'Locking the vault',
   clipboard: 'Clearing the clipboard',
   'local-storage': 'Clearing saved settings',
-  'session-storage': 'Clearing temporary tab data',
+  'session-storage': 'Clearing temporary data',
   'vault-storage': 'Deleting the vault',
   'reset-session': 'Starting fresh',
   cleanup: 'Removing empty storage',

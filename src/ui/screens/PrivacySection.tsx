@@ -1,14 +1,15 @@
-import { feedbackUrl, sourceRepoUrl } from '../../config'
+import { feedbackUrl, isDesktop } from '../../config'
 import { Card } from '../components'
+import { LegalLinks } from '../Legal'
 
 const items = [
   {
     title: 'Local encrypted storage',
-    body: 'Vault entries are encrypted with AES-256-GCM before they are written to IndexedDB. What is on disk is ciphertext, not your passwords.',
+    body: 'Vault entries are encrypted with AES-256-GCM before they are saved. What is on disk is ciphertext, not your passwords.',
   },
   {
-    title: 'Browser memory',
-    body: 'While unlocked, the vault key lives in memory as a non-extractable browser key. VaultKey drops it when you lock or close the app. A browser gives no way to prove that memory has been wiped.',
+    title: 'Memory',
+    body: 'While unlocked, the vault key lives in memory as a key that cannot be read out. VaultKey drops it when you lock or close the app. There is no way to prove that memory has been wiped.',
   },
   {
     title: 'Master password and recovery key',
@@ -24,7 +25,7 @@ const items = [
   },
   {
     title: 'Network',
-    body: 'The app is built to run offline. Its security policy blocks connections to any site other than where it was loaded from.',
+    body: isDesktop ? 'The app makes no internet connections, not even to look for updates. Links open in your own browser.' : 'The app is built to run offline. Its security policy blocks connections to any site other than where it was loaded from.',
   },
   {
     title: 'Backups and sync',
@@ -40,12 +41,12 @@ export function PrivacySection() {
   return (
     <Card title="Privacy center">
       <p className="text-sm text-muted-foreground">
-        Where your information lives and how VaultKey keeps it private. There are no accounts, no analytics, no telemetry and no third-party requests: your data stays in this browser and in the encrypted files you choose.
+        Where your information lives and how VaultKey keeps it private. There are no accounts, no analytics, no telemetry and no third-party requests: your data stays on this device and in the encrypted files you choose.
       </p>
       <p className="text-sm">
-        Read the full <a className="underline underline-offset-2" href={`${sourceRepoUrl}/blob/main/PRIVACY.md`} target="_blank" rel="noopener noreferrer">privacy note</a>.
         To report a problem, use <a className="underline underline-offset-2" href={feedbackUrl} target="_blank" rel="noopener noreferrer">GitHub Issues</a>.
       </p>
+      <LegalLinks />
       <dl className="grid gap-x-8 gap-y-5 pt-2 sm:grid-cols-2">
         {items.map((item) => (
           <div key={item.title}>

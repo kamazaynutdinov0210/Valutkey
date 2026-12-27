@@ -1,3 +1,5 @@
+import { isDesktop } from '../config'
+
 export interface Platform {
   /** Running from an installed app / Home Screen icon rather than an ordinary browser tab. */
   installed: boolean
@@ -46,7 +48,8 @@ export function readPlatform(): Platform {
  * What an erase changes about the installed app. Removing the icon/app is an operating-system
  * action, and the first load after an erase has no offline copy to fall back on.
  */
-export function erasePlatformNote(platform: Platform): { installedNote: string | null; firstReloadNote: string } {
+export function erasePlatformNote(platform: Platform): { installedNote: string | null; firstReloadNote: string | null } {
+  if (isDesktop) return { installedNote: 'Erasing does not uninstall VaultKey. To remove the program too, uninstall it in Windows Settings → Apps, or delete the file if you use the version that needs no installation.', firstReloadNote: null }
   return {
     installedNote: platform.installed
       ? 'Erasing does not uninstall VaultKey. The VaultKey icon or app stays on your Home Screen or app list until you remove it there.'

@@ -1,0 +1,58 @@
+name: Windows app
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Builds the program the way a release would, then uses it on a real Windows:
+  # the tests run on the packed files, and the installer and both .exe files are started.
+  # Nothing is published. Only a run that the owner starts by hand keeps the files.
+  app:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - name: Install
+        run: |
+          npm ci --ignore-scripts
+          npm --prefix desktop ci --ignore-scripts
+          node desktop/node_modules/electron/install.js
+      - name: Build the installer and the program without installation
+        run: npm run desktop:dist
+      - name: Test what is inside the program
+        run: npm run test:desktop
+        env:
+          DESKTOP_APP: desktop/dist/win-unpacked/resources/app.asar
+      - name: Install, start, close and uninstall
+        run: ./scripts/check-windows-app.ps1
+        shell: pwsh
+      - name: Checksums
+        run: Get-FileHash desktop/dist/*.exe -Algorithm SHA256 | Format-List
+        shell: pwsh
+      - name: Keep the files for a week
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vaultkey-windows
+          path: desktop/dist/*.exe
+          retention-days: 7

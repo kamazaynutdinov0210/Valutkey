@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { isTemporaryAddress } from '../../config'
+import { isDesktop, isTemporaryAddress, sourceRepoUrl } from '../../config'
 import type { VaultApi } from '../useVault'
 import { Button, Card, Choice, Screen, StrengthMeter, Toggle } from '../components'
 import { EraseSection } from '../erase/EraseSection'
@@ -26,7 +26,7 @@ const GROUPS: { title: string; sections: [id: string, label: string][] }[] = [
   { title: 'Backup and recovery', sections: [['settings-backup', 'Backup and sync']] },
   { title: 'Vault', sections: [['settings-generator', 'New passwords'], ['settings-reminders', 'Reminders'], ['settings-import', 'Import'], ['settings-export', 'Export']] },
   { title: 'Privacy', sections: [['settings-privacy', 'Privacy'], ['settings-activity', 'Activity']] },
-  { title: 'This app', sections: [['settings-motion', 'Motion'], ['settings-install', 'Install app'], ['settings-data', 'Storage'], ['settings-about', 'About']] },
+  { title: 'This app', sections: [['settings-motion', 'Motion'], ...(isDesktop ? [] : [['settings-install', 'Install app'] as [string, string]]), ['settings-data', 'Storage'], ['settings-about', 'About']] },
   { title: 'Erase', sections: [['settings-erase', 'Erase vault']] },
 ]
 
@@ -75,7 +75,7 @@ export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, s
     <Screen title="Settings" wide actions={<Button variant="secondary" onClick={lockVault}>Lock now</Button>}>
       <div className="grid items-start gap-x-10 gap-y-5 xl:grid-cols-[minmax(0,56rem)_14rem]">
         {roomy ? (
-          <nav aria-label="Settings sections" className="sticky top-9 order-last hidden xl:flex max-h-[calc(100svh-4.5rem)] flex-col gap-5 overflow-y-auto p-1">
+          <nav aria-label="Settings sections" className="sticky top-9 order-last hidden xl:flex max-h-[calc(100svh-4.5rem)] flex-col gap-5 overflow-y-auto p-1 [scrollbar-width:none]">
             {GROUPS.map((g) => (
               <div key={g.title}>
                 <p className="px-3 pb-1 text-sm font-semibold text-faint">{g.title}</p>
@@ -151,13 +151,14 @@ export function Settings({ vault, vaultKey, vaultId, minutes, onMinutesChange, s
                 <p className="text-sm text-muted-foreground">If your device already asks for less motion, VaultKey follows it.</p>
               </Card>
             </At>
-            <At id="settings-install"><InstallSection /></At>
+            {!isDesktop && <At id="settings-install"><InstallSection /></At>}
             <At id="settings-data"><DataSection lastBackupAt={lastBackupAt} /></At>
             <At id="settings-about">
               <Card title="About">
                 <p className="text-sm text-muted-foreground">
-                  VaultKey {__VAULTKEY_VERSION__}. Beta, not independently audited. Everything stays on this device and is locked with your master password. VaultKey also locks when you close it. If you lose both your master password and your recovery key, the vault cannot be recovered.
+                  VaultKey {__VAULTKEY_VERSION__}. Beta, not independently audited. Everything stays on this device and is locked with your master password. VaultKey also locks when you close it{isDesktop ? ', and when Windows locks or sleeps' : ''}. If you lose both your master password and your recovery key, the vault cannot be recovered.
                 </p>
+                {isDesktop && <p className="text-sm text-muted-foreground">VaultKey does not look for updates by itself, because it never goes online. New versions are on <a className="underline underline-offset-2" href={`${sourceRepoUrl}/releases`} target="_blank" rel="noopener noreferrer">GitHub</a>.</p>}
                 {isTemporaryAddress && (
                   <p className="text-sm font-medium text-warningtext">
                     This is a temporary beta address. It may change; use fake data only, and keep an up-to-date backup of anything you would miss. Help explains how to move safely.

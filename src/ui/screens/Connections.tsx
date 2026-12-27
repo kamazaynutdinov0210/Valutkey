@@ -15,7 +15,7 @@ export function Connections({ onManage }: { onManage: (section: string) => void 
   }, [])
   const rows: { name: string; on: boolean; state: string; text: string; action?: [string, string] }[] = [
     { name: 'Fingerprint, face or device PIN', on: deviceUnlock, state: deviceUnlock ? 'On' : 'Off', text: 'Opens the vault without typing the master password.', action: ['Set up device unlock', 'settings-security'] },
-    { name: 'Sync file', on: syncFile !== null, state: syncFile !== null ? 'Set up' : folderSyncSupported() ? 'Not set up' : 'By hand in this browser', text: syncFile !== null ? `Uses the encrypted file “${syncFile}”, which you chose.` : 'Keeps an encrypted file, for example in a cloud folder, in step with this vault.', action: ['Set up a sync file', 'settings-backup'] },
+    { name: 'Sync file', on: syncFile !== null, state: syncFile !== null ? 'Set up' : folderSyncSupported() ? 'Not set up' : 'By hand', text: syncFile !== null ? `Uses the encrypted file “${syncFile}”, which you chose.` : 'Keeps an encrypted file, for example in a cloud folder, in step with this vault.', action: ['Set up a sync file', 'settings-backup'] },
     { name: 'Browsers and other password managers', on: false, state: 'By file', text: 'Takes in the CSV file they export. VaultKey never reads their data by itself.', action: ['Import from a file', 'settings-import'] },
     { name: 'Filling in passwords on websites', on: false, state: 'Not available', text: 'There is no browser extension. Copy a password from the list or with Quick find.' },
   ]

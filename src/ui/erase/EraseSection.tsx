@@ -3,6 +3,7 @@ import { runErase } from '../../erase/controller'
 import { todayKey } from '../../reminders/notify'
 import { recordActivity } from '../../security/activityStore'
 import type { SyncService } from '../../sync/service'
+import { HERE } from '../../config'
 import { Button, Card } from '../components'
 import { saveTextFile } from '../download'
 import { useSessionState } from '../hooks'
@@ -32,7 +33,7 @@ export function EraseSection({ sync, vaultKey, vaultId, lastBackupAt, onBackupRe
   return (
     <Card title="Erase all data on this device" className="gap-2">
       <p className="text-sm text-muted-foreground">
-        Removes the vault, settings, app cache and offline worker from this browser. This cannot be undone. Backup files and passkeys stored by your device are not
+        Removes the vault and all settings from {HERE}. This cannot be undone. Backup files and passkeys stored by your device are not
         removed.
       </p>
       <Button variant="danger" className="self-start" onClick={() => setOpen(true)}>

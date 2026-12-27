@@ -147,7 +147,7 @@ export function EntryList({ vault, query, onQuery, tag, onTag, onOpen, onAdd, du
             <Button onClick={onAdd}>Add your first item</Button>
             <Button variant="secondary" onClick={onImport}>Import a file</Button>
           </div>
-          <p>This browser will hold the only copy, so save a backup in Settings once you have added something.</p>
+          <p>This device will hold the only copy, so save a backup in Settings once you have added something.</p>
         </EmptyState>
       ) : shown.length === 0 ? (
         <EmptyState>

@@ -1,5 +1,8 @@
 # Moving VaultKey to a new address
 
+> Only for the web version. The Windows program has no address; to move it to another computer, save a backup and
+> restore it there.
+
 > Status: the beta runs on a temporary `<PAGES_PROJECT_NAME>.pages.dev` address.
 > While `isTemporaryAddress` is `true` in `src/config.ts`, every user-facing
 > notice says the address may change and testers should use fake data only (or

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { MASTER, createVault, lockNow, tab } from './helpers'
+import { MASTER, agree, createVault, lockNow, tab } from './helpers'
 
 const ERASE_BUTTON = 'Erase everything'
 
@@ -58,7 +58,7 @@ test('unlocked: save a backup first, erase everything, and leave no app data beh
   await expect(dialog.getByRole('button', { name: ERASE_BUTTON })).toBeEnabled()
   await dialog.getByRole('button', { name: ERASE_BUTTON }).click()
 
-  await expect(page.getByRole('heading', { name: 'Welcome to VaultKey' })).toBeVisible({ timeout: 45_000 })
+  await expect(page.getByRole('heading', { name: 'Before you start' })).toBeVisible({ timeout: 45_000 })
   await expect(page.getByText('VaultKey was erased on this device.')).toBeVisible()
 
   const leftovers = await storageLeftovers(page)
@@ -69,6 +69,7 @@ test('unlocked: save a backup first, erase everything, and leave no app data beh
   expect(leftovers.serviceWorkers).toBe(0)
 
   // The old export was outside the origin, so it must still restore the vault.
+  await agree(page)
   await page.getByRole('button', { name: 'Restore from a backup' }).click()
   await page.getByLabel('Backup file').setInputFiles(backupPath)
   await page.getByLabel('Master password').fill(MASTER)
@@ -90,7 +91,7 @@ test('locked: erase from the lock screen with the stronger confirmation', async 
   await expect(dialog.getByRole('button', { name: ERASE_BUTTON })).toBeEnabled()
   await dialog.getByRole('button', { name: ERASE_BUTTON }).click()
 
-  await expect(page.getByRole('heading', { name: 'Welcome to VaultKey' })).toBeVisible({ timeout: 45_000 })
+  await expect(page.getByRole('heading', { name: 'Before you start' })).toBeVisible({ timeout: 45_000 })
   expect((await storageLeftovers(page)).databases).toEqual([])
 })
 
@@ -155,7 +156,7 @@ test('a failed erase says so, keeps the marker, and retry can finish it', async 
     delete (window as unknown as { __vaultkeyEraseFault?: unknown }).__vaultkeyEraseFault
   })
   await page.getByRole('button', { name: 'Try again' }).click()
-  await expect(page.getByRole('heading', { name: 'Welcome to VaultKey' })).toBeVisible({ timeout: 45_000 })
+  await expect(page.getByRole('heading', { name: 'Before you start' })).toBeVisible({ timeout: 45_000 })
   await expect(page.getByText('VaultKey was erased on this device.')).toBeVisible()
   expect(await storageLeftovers(page).then((left) => left.databases)).toEqual([])
 })
@@ -178,7 +179,7 @@ test('closing and reopening mid-erase finishes the erase before showing anything
 
   // The hook exists only in the page, so the reloaded page resumes without it.
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Welcome to VaultKey' })).toBeVisible({ timeout: 45_000 })
+  await expect(page.getByRole('heading', { name: 'Before you start' })).toBeVisible({ timeout: 45_000 })
   await expect(page.getByText('VaultKey was erased on this device.')).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('vk.eraseInProgress'))).toBeNull()
 })
@@ -197,11 +198,11 @@ test('another open tab locks and says the vault was erased elsewhere', async ({ 
   await dialog.getByLabel('Type ERASE to confirm').fill('ERASE')
   await dialog.getByRole('button', { name: ERASE_BUTTON }).click()
 
-  await expect(other.getByRole('heading', { name: 'This device’s vault was erased in another tab' })).toBeVisible({ timeout: 30_000 })
+  await expect(other.getByRole('heading', { name: 'This device’s vault was erased in another window' })).toBeVisible({ timeout: 30_000 })
   await expect(other.getByRole('navigation', { name: 'Main' })).toHaveCount(0)
   await expect(other.getByText('Backup files and passkeys stored by your device are not affected.')).toBeVisible()
 
-  await expect(page.getByRole('heading', { name: 'Welcome to VaultKey' })).toBeVisible({ timeout: 45_000 })
+  await expect(page.getByRole('heading', { name: 'Before you start' })).toBeVisible({ timeout: 45_000 })
 })
 
 test('unlocked erase asks for the master password again after the recent-unlock window', async ({ page }) => {
@@ -229,7 +230,7 @@ test('unlocked erase asks for the master password again after the recent-unlock 
 
   await dialog.getByLabel('Type ERASE to confirm').fill('ERASE')
   await dialog.getByRole('button', { name: ERASE_BUTTON }).click()
-  await expect(page.getByRole('heading', { name: 'Welcome to VaultKey' })).toBeVisible({ timeout: 45_000 })
+  await expect(page.getByRole('heading', { name: 'Before you start' })).toBeVisible({ timeout: 45_000 })
 })
 
 test('an installed app says the icon stays and the first load needs the network', async ({ page }) => {

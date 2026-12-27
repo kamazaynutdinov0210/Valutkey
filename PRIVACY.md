@@ -1,68 +1,86 @@
 # Privacy note
 
-VaultKey is a password manager that runs entirely in your browser. This note
-describes what it does with your information in plain language.
+VaultKey is a password manager for Windows that keeps everything on your computer.
+This is the long version, for people who also read the source code. The app shows a
+shorter one under *Privacy notice* on the first screen, in Settings and in Help. Its
+text is in [`src/legal.ts`](src/legal.ts).
 
 ## The short version
 
 - **No account.** There is no sign-up, no email address and no user profile.
-- **No analytics, telemetry or tracking.** The app makes no third-party requests
-  and loads no ads, fonts or scripts from other sites.
-- **Your vault stays on your device.** Everything you save is encrypted with
-  AES-256-GCM before it is written to the browser's storage.
-- **The host only serves files.** The web server delivers the app; it does not
-  receive your vault, your master password or your recovery key.
+- **No analytics, telemetry, crash reports or tracking.** The program makes no internet
+  connections of its own, not even to look for updates.
+- **Your vault stays on your computer.** Everything you save is encrypted with
+  AES-256-GCM before it is written to disk.
+- **Nobody receives anything.** KAMAZAY never gets your vault, your master password or
+  your recovery key, and cannot restore them.
 
 ## What is stored, and where
 
-| Data | Where | Encrypted? |
-|---|---|---|
-| Passwords, usernames, notes, tags, history, reminder metadata | This browser's IndexedDB | Yes, per record |
-| Vault header (salt, Argon2id settings, wrapped keys) | This browser's IndexedDB | Keys are wrapped; the header itself is not secret |
-| Device-unlock secret (passkey-derived) | This browser's IndexedDB | Yes, tied to this vault and device |
-| Backup and sync files you choose | The file or cloud folder you pick | Yes, `.vaultkey` files are encrypted |
-| A CSV file you export | Your downloads | **No.** VaultKey says so and asks for your master password first |
-| Preferences (sidebar, motion, locking and clipboard times, password style, last-backup time) | This browser's local storage | No; contains no vault content |
-| Activity log (events such as "backup created") | This browser's storage | Encrypted when the vault is unlocked; events recorded while locked are held as pending metadata until the next unlock |
+Everything is in one folder of your Windows account: `%APPDATA%\VaultKey`.
 
-The app never writes your master password, recovery key or decrypted entries to
-disk. The unlocked key exists only in memory and is dropped when VaultKey locks.
+| Data | Encrypted? |
+|---|---|
+| Items, their history, tags and reminders | Yes, each item by itself |
+| Vault header (salt, Argon2id settings, wrapped keys) | The keys are wrapped; the header itself is not secret |
+| Device-unlock secret (from a passkey) | Yes, tied to this vault and device |
+| Activity list (events such as "backup created") | Yes. Events recorded while the vault is locked wait without encryption until the next unlock |
+| Settings, the time of the last backup, the next reminder date, the name of a sync file, the version of the terms you agreed to | No. They contain nothing from your items |
 
-## Network activity
+Files you make yourself are where you put them. Backup and sync files (`.vaultkey`) are
+encrypted. **A CSV file you export is not**; VaultKey says so and asks for your master
+password first.
 
-VaultKey is built to work offline. In normal use it makes **same-origin requests
-only** (loading the app and its files). The Content Security Policy restricts
-network connections to the same origin, and the automated tests check that no
-external request is made during normal local use.
+VaultKey never writes your master password, your recovery key or readable items to disk
+by itself. The unlocked key exists only in memory and is dropped when VaultKey locks.
+Windows may write memory to disk when it runs low or hibernates; turn on BitLocker or
+device encryption to protect that.
 
-If you choose a file in a cloud folder for sync, the browser writes that file
-through the operating system. Your cloud provider stores the encrypted file, not
-the plaintext. VaultKey does not contact the provider itself.
+## Age and terms
 
-## Your choices
+Before a vault is made, VaultKey asks you to confirm that you are 18 or older, or that a
+parent or guardian agrees to the terms for you. It does not ask for a date of birth or a
+name. It keeps only the version of the terms, on this computer.
 
-- **Backups:** you decide where backup and sync files go.
-- **Notifications:** reminders are opt-in and can be turned off in Settings.
-- **Device unlock:** opt-in; it stores a passkey-derived secret on this device
-  only and never in backups.
-- **Deleting data:** clearing this site's data in your browser removes the local
-  vault. Keep an encrypted backup if you want to restore it later. There is no
-  server-side copy to delete.
+## Connections
 
-## Beta address
+The program answers all its own requests from files packed inside it. Looking up internet
+names is switched off, and the page's security policy allows no other address. Tests
+check both.
 
-The current beta address may change. Storage and passkeys are tied to the exact
-web address, so a move means restoring from a backup. During the beta, use fake
-data only; if you keep real data, keep an up-to-date encrypted backup. See
-[DOMAIN_MIGRATION.md](docs/DOMAIN_MIGRATION.md).
+Three things are outside VaultKey:
+
+- **Links.** A website saved in an item, or a link to GitHub, opens in your own browser.
+  That site then sees your visit.
+- **Windows.** It may check a downloaded program with Microsoft before the first start. If
+  you turned on clipboard history or clipboard sync, Windows may keep what you copy.
+- **GitHub.** It sees that you download VaultKey, and keeps what you write in an issue.
+
+If you put a sync file in a cloud folder, your cloud provider stores the encrypted file.
+VaultKey does not contact the provider.
+
+## Your choices and rights
+
+- **See, correct or move your data:** open an item, change it, or export it.
+- **Delete it:** *Settings → Erase all data*. Do this before you uninstall. Uninstalling
+  alone keeps the folder, so that an update or a new installation finds your vault.
+- **Reminders, device unlock, sync and one-time codes** are off until you turn them on.
+
+We hold no personal data about you, so there is nothing for us to look up, correct or
+delete. The [storage inventory](docs/STORAGE_INVENTORY.md) lists every stored value.
+
+## The web version
+
+The same code can be built as a web page, for development and tests. It is not offered to
+the public. If someone hosts it, their web server sees the IP address, browser and time of
+each visit, and the data is kept in the browser instead of the folder above.
 
 ## Reporting a problem
 
-For bugs and suggestions, use the project's GitHub Issues. For a security
-problem, follow [SECURITY.md](SECURITY.md) and report it privately; do not open a
-public issue.
+For bugs and suggestions, use the project's GitHub Issues. They are public. For a
+security problem, follow [SECURITY.md](SECURITY.md) and report it privately.
 
 ## Changes
 
-This note describes the app as of `1.0.0-beta.3`. The same text in short form is on the site at `/privacy/`. If data handling
-changes, the change is recorded in [CHANGELOG.md](CHANGELOG.md).
+This note describes `1.0.0-beta.3`. If data handling changes, this note, the text in the
+app and [CHANGELOG.md](CHANGELOG.md) change with it.

@@ -1,5 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
-import { createVault, lockNow, MASTER, tab } from './helpers'
+import { agree, createVault, lockNow, MASTER, tab } from './helpers'
 
 const SECOND_ORIGIN = 'http://127.0.0.1:4173'
 const NEW_MASTER = 'granite lantern pepper walnut orbit kettle meadow'
@@ -71,7 +71,7 @@ test('a vault moves between origins by backup, but the passkey stays behind', as
 
   // Origin B: a different origin starts with nothing, and no vault data is readable.
   await page.goto(SECOND_ORIGIN)
-  await expect(page.getByRole('heading', { name: 'Welcome to VaultKey' })).toBeVisible()
+  await agree(page)
   await expect(page.getByText('Cross-origin entry')).toHaveCount(0)
 
   // Restore the encrypted backup at the new origin.
