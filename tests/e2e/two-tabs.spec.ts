@@ -21,7 +21,7 @@ test('finishing setup in a second tab never replaces a vault made in the first',
 
   await proveSavedRecoveryKey(late, lateKey)
   await late.getByRole('button', { name: 'Continue' }).click()
-  await expect(late.getByText('another tab')).toBeVisible()
+  await expect(late.getByText('another window')).toBeVisible()
 
   await page.reload()
   await unlock(page)

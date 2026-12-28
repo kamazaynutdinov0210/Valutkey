@@ -270,12 +270,12 @@ function DeviceUnlock({ header, available, on, onChange }: { header: VaultHeader
   const state = useSessionState()
   const { busy, error, run } = useAction((e) => {
     if (e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'AbortError')) return 'Cancelled. Nothing was changed.'
-    if (e instanceof DeviceUnlockError && e.code === 'unsupported') return 'This device or browser can’t do this. It needs passkey support.'
+    if (e instanceof DeviceUnlockError && e.code === 'unsupported') return 'This device can’t do this. It needs passkey support.'
     if (e instanceof DeviceUnlockError && e.code === 'stale') return 'The vault changed while setting this up. Try again.'
     return undefined
   })
 
-  if (!available) return <p className="text-sm">Not available on this device or browser.</p>
+  if (!available) return <p className="text-sm">Not available on this device.</p>
   if (on) {
     return (
       <>

@@ -1,5 +1,19 @@
 # Compatibility & Performance (M17)
 
+## Windows program
+
+| | |
+|---|---|
+| Windows 10 and 11, 64-bit (x64) | Supported. Built and started on Windows Server 2025 by GitHub Actions |
+| Windows on ARM | Should run through Windows' own emulation; not tested |
+| Windows 32-bit, macOS, Linux, phones | No version |
+| Sync file in a cloud folder, scheduled backups | Yes; still to be tested with each provider |
+| Unlock with Windows Hello | Needs passkey PRF support in Windows; **not tested on a real computer yet**. The button only shows where Windows offers it |
+| Reminders | While VaultKey is open |
+
+The program brings its own Chromium, so the browser on the computer does not matter. The rest of this page is about the
+web version, which is only used for development and tests.
+
 ## Browser / OS support (expected)
 | Capability | Chromium (Chrome/Edge, desktop/Android) | Firefox | Safari (macOS/iOS/iPadOS) |
 |---|---|---|---|

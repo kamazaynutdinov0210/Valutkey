@@ -111,7 +111,7 @@ export function EntryDetail({ vault, entry, onBack, onEdit, onRotate, onRemoved 
         <Button variant="secondary" onClick={onEdit}>Edit</Button>
       </>}>
       {/* A window onto the valley, along the edge of the card. */}
-      <div className="absolute inset-y-0 left-0 -z-10 hidden w-[6.5rem] overflow-hidden rounded-l-[var(--vk-radius)] bg-background-2 md:block"><Scene side sparks /></div>
+      <div className="absolute inset-y-0 left-0 -z-10 hidden w-[6.5rem] overflow-hidden rounded-l-[var(--vk-radius)] bg-background-2 md:block"><Scene sparks className="scene-strip" /></div>
       {issues && <Alert><p className="font-semibold">{describeIssues(issues)}.</p></Alert>}
 
       <div className="flex min-w-0 flex-col gap-5">

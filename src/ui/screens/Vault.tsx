@@ -185,7 +185,7 @@ function AtAGlance({ entries, onHealth, onBackup }: { entries: Entry[]; onHealth
         <Button variant="secondary" className="w-full" onClick={onHealth}>Password health</Button>
       </Card>
       <Card title="Backup" className="items-start">
-        <p className="text-sm text-muted-foreground">{last === null ? 'No backup saved from this device yet. This browser holds the only copy.' : `Last saved ${new Date(last).toLocaleDateString(undefined, { dateStyle: 'medium' })}.`}</p>
+        <p className="text-sm text-muted-foreground">{last === null ? 'No backup saved from this device yet. It holds the only copy.' : `Last saved ${new Date(last).toLocaleDateString(undefined, { dateStyle: 'medium' })}.`}</p>
         <Button variant="secondary" className="w-full" onClick={onBackup}>Save a backup</Button>
       </Card>
     </aside>

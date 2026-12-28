@@ -10,7 +10,7 @@ Record the real app with the made-up vault from `scripts/render-screenshots.mjs`
 | 20–28 s | Ctrl K, type “ha”, Enter | “Find anything in a few letters.” |
 | 28–37 s | Add item, Generate, Save | “New account? Let it make the password.” |
 | 37–45 s | Password health | “See which passwords are weak or used twice.” |
-| 45–51 s | Switch off the network, reload, unlock | “No account, no server. It works offline.” |
-| 51–60 s | Shield, address, and the line “Beta, not independently audited” | “It’s a free, open beta. Try it, and tell us what breaks.” |
+| 45–51 s | Switch off the network, close VaultKey, open it, unlock | “No account, no server. It works offline.” |
+| 51–60 s | Shield, download link, and the line “Beta, not independently audited” | “It’s a free, open beta. Try it, and tell us what breaks.” |
 
 Never show a real password, a real address, your bookmarks or a notification. Show the made-up password only as dots.

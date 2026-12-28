@@ -11,7 +11,7 @@ import { describeError } from '../messages'
 import { secretClipboard } from '../clipboard'
 import { CommandPalette, type Command } from '../CommandPalette'
 import { Icon, SaveStatus } from '../components'
-import { CornerLight, Scene } from './Scene'
+import { Scene } from './Scene'
 import { ShieldMark } from './ShieldMark'
 import { getAutoBackupEnabled, getAutoBackupIntervalHours, getAutoBackupRun, getAutoLockMinutes, getBackgroundEnabled, getLastBackupAt, getLastNotifiedDay, getNarrowSidebar, getNotifyEnabled, getSessionLimitHours, setAutoBackupEnabled, setAutoBackupIntervalHours, setAutoBackupRun, setLastBackupAt, setLastNotifiedDay, setNarrowSidebar } from '../prefs'
 import { useMediaQuery, useSessionState } from '../hooks'
@@ -257,16 +257,13 @@ export function Shell({ onHelp }: { onHelp: () => void }) {
   }, [minutes])
 
   return (
-    <div className="ambient relative isolate min-h-svh bg-background md:flex">
-      <CornerLight />
-      {/* One nav element: a bottom tab bar on phones, a sidebar from tablet width up. */}
+    <div className="over-scene relative isolate min-h-svh bg-background md:flex">
+      <div className="fixed inset-0 -z-10 hidden md:block"><Scene open sparks /></div>
+      {/* One nav element: a bottom tab bar on phones, a sidebar without a panel of its own from tablet width up. */}
       <nav
         aria-label="Main"
-        className={`fixed inset-x-0 bottom-0 z-20 flex bg-background-2 pb-[env(safe-area-inset-bottom)] shadow-lg md:sticky md:top-0 md:h-svh md:shrink-0 md:flex-col md:py-6 md:shadow-card ${narrow ? 'md:w-20 md:items-center' : 'md:w-64 md:pl-6 md:pr-5'}`}
+        className={`fixed inset-x-0 bottom-0 z-20 flex bg-background-2 pb-[env(safe-area-inset-bottom)] shadow-lg md:sticky md:top-0 md:h-svh md:shrink-0 md:flex-col md:bg-transparent md:py-6 md:shadow-none ${narrow ? 'md:w-20 md:items-center' : 'md:w-64 md:pl-6 md:pr-5'}`}
       >
-        <div className="absolute inset-x-0 bottom-0 -z-10 hidden h-[min(26rem,58svh)] md:block">
-          <Scene side sparks className="sidebar-scene" />
-        </div>
         <p className="mb-7 hidden items-center gap-3 text-lg font-bold tracking-tight md:flex">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-card text-brand-accent">
             <ShieldMark size={20} />

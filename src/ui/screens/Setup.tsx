@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { isTemporaryAddress } from '../../config'
+import { isDesktop, isTemporaryAddress } from '../../config'
 import { clearEraseCompleted } from '../../erase/completion'
 import { markRecentlyUnlocked } from '../../erase/recentUnlock'
 import { session } from '../../vault/instance'
@@ -44,16 +44,16 @@ export function Setup() {
         </Alert>
         <details className="enter-panel rounded-2xl bg-surface-2 px-4 py-1">
           <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">How VaultKey works</summary>
-          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+          <ol className="mb-3 mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
             <li><strong className="text-foreground">Master password:</strong> the one password you remember. A few random words is best, and never reuse it.</li>
             <li><strong className="text-foreground">Recovery key:</strong> shown once, after this step. Keep it somewhere safe that is not this device; it is the only way back in if you forget the password.</li>
-            <li><strong className="text-foreground">Backups:</strong> your vault lives in this browser. Save an encrypted backup now and then so you can recover it.</li>
+            <li><strong className="text-foreground">Backups:</strong> your vault lives on {isDesktop ? 'this computer' : 'this device, in this browser'}. Save an encrypted backup now and then so you can recover it.</li>
           </ol>
-          <p className="mb-3 mt-2 text-sm text-muted-foreground">
+          {!isDesktop && <p className="mb-3 mt-2 text-sm text-muted-foreground">
             On iPhone and iPad, add VaultKey to your Home Screen, open it regularly, and keep an encrypted backup. Safari may clear data for web apps you do not
             use, so do not rely on this browser as your only copy. If you install VaultKey, erasing its data leaves the Home Screen icon in place; remove the icon
             there separately.
-          </p>
+          </p>}
         </details>
         <p className="text-sm text-muted-foreground">Choose one master password. It unlocks everything, so make it strong and don’t reuse it. Your passwords are locked on this device.</p>
         <PasswordChoice choice={choice} />

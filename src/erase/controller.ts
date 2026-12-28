@@ -1,3 +1,4 @@
+import { isDesktop } from '../config'
 import { notifyDeviceErased } from '../vault/instance'
 import { browserEraseDeps } from './browser'
 import { eraseAllData, EraseFailure } from './engine'
@@ -10,14 +11,16 @@ interface LocksLike {
 
 let inFlight: Promise<void> | null = null
 
+const byHand = isDesktop ? 'close VaultKey and delete its folder, as described below' : 'clear this site’s data in your browser settings'
+
 function failureMessage(failure: EraseFailure): string {
   if (failure.stage === 'verify') {
-    return 'VaultKey couldn’t confirm that everything was erased. Some data may remain. Try again, or clear this site’s data in your browser settings.'
+    return `VaultKey couldn’t confirm that everything was erased. Some data may remain. Try again, or ${byHand}.`
   }
   if (failure.stage === 'vault-storage' || failure.stage === 'marker') {
-    return 'VaultKey couldn’t start or finish deleting the saved vault. Nothing has been reported as erased. Try again, or clear this site’s data in your browser settings.'
+    return `VaultKey couldn’t start or finish deleting the saved vault. Nothing has been reported as erased. Try again, or ${byHand}.`
   }
-  return 'The erase did not finish. Some data may already be gone. Try again to finish, or clear this site’s data in your browser settings.'
+  return `The erase did not finish. Some data may already be gone. Try again to finish, or ${byHand}.`
 }
 
 /**

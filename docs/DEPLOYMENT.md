@@ -1,5 +1,8 @@
 # Deployment Guide
 
+> VaultKey is offered as a program for Windows, not as a website. This guide is kept for anyone who hosts the web
+> version themselves. For the program, see [RELEASE.md](RELEASE.md).
+
 VaultKey is a static, client-side app. The host serves files and **never sees
 vault data or keys** — all cryptography runs in the browser. There is no
 backend, no database and no server-side secret to configure.

@@ -25,7 +25,7 @@ export function Generator({ initial }: { initial: GeneratorSettings }) {
   }
 
   return (
-    <Screen title="Generator" wide note="Made on this device, from the browser’s own source of randomness.">
+    <Screen title="Generator" wide note="Made on this device, from its own secure source of randomness.">
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card className="lit !gap-5 sm:!p-6">
           <ModeSwitch settings={settings} onChange={apply} />

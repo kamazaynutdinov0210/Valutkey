@@ -27,7 +27,7 @@ export function Unlock() {
     <AuthLayout
       title={recovering ? 'Use your recovery key' : 'VaultKey is locked'}
       subtitle={recovering ? 'It opens your vault so you can set a new master password.' : 'Enter your master password to open your vault.'}
-      aside={<p className="text-pretty text-base text-brand-muted">You can also unlock with your fingerprint, face or device PIN. Turn it on in Settings once you are in.</p>}
+      aside={<p className="text-pretty text-base text-brand-muted">If your device supports it, you can also unlock with your fingerprint, face or device PIN. Turn it on in Settings once you are in.</p>}
     >
       <div className="flex flex-col gap-5">
         {recovering ? <Recover onBack={() => setRecovering(false)} /> : <PasswordUnlock onForgot={() => setRecovering(true)} />}

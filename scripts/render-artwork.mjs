@@ -227,7 +227,8 @@ void main() {
 
 const PICTURES = {
   valley: { source: VALLEY('0.05', '1.75', '0.0002', '0.72'), width: 1760, height: 1100, quality: 0.8 },
-  'valley-side': { source: VALLEY('0.32', '1.75', '0.55', '0.0'), width: 560, height: 840, quality: 0.76 },
+  // The same valley with a lighter left side, for behind the sidebar of the open vault.
+  'valley-open': { source: VALLEY('0.05', '1.75', '0.0002', '0.12'), width: 1760, height: 1100, quality: 0.76 },
   'light-1': { source: LIGHT(1.3, '0.42', 95), width: 1200, height: 750, quality: 0.6 },
   'light-2': { source: LIGHT(4.1, '0.30', 70), width: 1200, height: 750, quality: 0.6 },
   shield: { source: SHIELD, width: 760, height: 760, quality: 0.82 },

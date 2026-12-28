@@ -4,6 +4,7 @@ import type { VaultHeader } from '../../crypto/types'
 import { unlockWithPassword } from '../../crypto/wrap'
 import { isRecentlyUnlocked, markRecentlyUnlocked } from '../../erase/recentUnlock'
 import { erasePlatformNote, readPlatform } from '../../pwa/platform'
+import { HERE, isDesktop } from '../../config'
 import { Alert, Button, Field } from '../components'
 import { Dialog } from '../Dialog'
 import { describeError } from '../messages'
@@ -105,7 +106,7 @@ export function EraseDialog({ open, onClose, source, onConfirm, onExport, lastBa
           <div className="flex flex-col gap-1">
             <h2 className="text-xl font-bold tracking-tight text-foreground">Erase all data on this device</h2>
             <p className="text-sm text-muted-foreground">
-              This removes VaultKey’s vault and settings from this browser. It cannot be undone. If you do not have a backup, your passwords will be gone for good.
+              This removes VaultKey’s vault and settings from {HERE}. It cannot be undone. If you do not have a backup, your passwords will be gone for good.
             </p>
           </div>
 
@@ -123,8 +124,8 @@ export function EraseDialog({ open, onClose, source, onConfirm, onExport, lastBa
               <ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground">
                 <li>The encrypted vault and every entry</li>
                 <li>VaultKey settings, backup dates and reminders</li>
-                <li>The app cache and the offline worker</li>
-                <li>This browser’s stored passkey reference, if any</li>
+                {!isDesktop && <li>The app cache and the offline worker</li>}
+                <li>The stored passkey reference, if any</li>
               </ul>
             </section>
             <section className="rounded-2xl bg-surface-2 p-4 text-sm">
@@ -133,7 +134,7 @@ export function EraseDialog({ open, onClose, source, onConfirm, onExport, lastBa
                 <li>Backup files and copies in cloud folders or elsewhere</li>
                 <li>Passkeys kept by your operating system or password manager</li>
                 <li>Anything you already copied into another app</li>
-                <li>Browser history, downloads and other sites’ data</li>
+                <li>{isDesktop ? 'Files in your Downloads folder' : 'Browser history, downloads and other sites’ data'}</li>
                 {platform.installed && <li>The VaultKey icon or app on your Home Screen or app list</li>}
               </ul>
             </section>
@@ -179,7 +180,7 @@ export function EraseDialog({ open, onClose, source, onConfirm, onExport, lastBa
           {needPassword && header && (
             <div className="flex flex-col gap-2 rounded-2xl bg-surface-2 p-4">
               <p className="text-sm font-medium">Confirm it is you</p>
-              <p className="text-sm text-muted-foreground">It has been a while since this tab was unlocked. Enter your master password again to continue.</p>
+              <p className="text-sm text-muted-foreground">It has been a while since VaultKey was unlocked. Enter your master password again to continue.</p>
               <Field
                 label="Master password"
                 type="password"
@@ -221,7 +222,7 @@ export function EraseDialog({ open, onClose, source, onConfirm, onExport, lastBa
             spellCheck={false}
           />
 
-          <p className="text-sm text-muted-foreground">{platformNote.firstReloadNote}</p>
+          {platformNote.firstReloadNote && <p className="text-sm text-muted-foreground">{platformNote.firstReloadNote}</p>}
         </div>
 
         <div className="flex shrink-0 flex-col-reverse gap-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-3 sm:flex-row sm:justify-end">

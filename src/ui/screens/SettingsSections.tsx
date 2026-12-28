@@ -5,6 +5,7 @@ import { phoneStorageNote, readPlatform } from '../../pwa/platform'
 import { persistenceState, requestPersistence, storageEstimate } from '../../pwa/persist'
 import { describePersistence, estimateWarning, formatBytes, readPersistenceRecord, type PersistenceRecord, type StorageEstimate } from '../../pwa/persistence'
 import { notificationPermission, requestNotificationPermission } from '../../reminders/notify'
+import { HERE, isDesktop } from '../../config'
 import { Alert, Button, Card, Toggle } from '../components'
 import { useInstallKind } from '../hooks'
 import { getNotifyEnabled, setBackgroundEnabled, setNotifyEnabled } from '../prefs'
@@ -22,7 +23,7 @@ export function ReminderSection({ background, onBackgroundChange }: { background
     const result = await requestNotificationPermission()
     setPermission(result)
     if (result === 'granted') { setNotifyEnabled(true); setNotify(true); setNote('') }
-    else setNote(result === 'unsupported' ? 'This browser can’t show notifications.' : 'Notifications are blocked. Allow them for VaultKey in your browser settings, then try again.')
+    else setNote(result === 'unsupported' ? 'Notifications can’t be shown here.' : `Notifications are blocked. Allow them for VaultKey in your ${isDesktop ? 'Windows' : 'browser'} settings, then try again.`)
   }
   const toggleBackground = async (wanted: boolean) => {
     if (!wanted) { setBackgroundEnabled(false); onBackgroundChange(false); await disableBackground(); setNote(''); return }
@@ -35,8 +36,9 @@ export function ReminderSection({ background, onBackgroundChange }: { background
     <Card title="Reminders" className="gap-2">
       <Toggle label="Tell me when passwords are due" checked={notifyOn} disabled={permission === 'unsupported'} onChange={(e) => void toggleNotify(e.target.checked)} />
       <p className={SMALL}>Shows a short message such as “2 passwords are due for a change”, at most once a day, when you open VaultKey. It never includes names. Due passwords are always listed in the Reminders tab.</p>
-      <Toggle label="Also remind me when VaultKey is closed" checked={background && notifyOn} disabled={!notifyOn || !backgroundSupported()} onChange={(e) => void toggleBackground(e.target.checked)} />
-      <p className={SMALL}>{backgroundSupported() ? 'To do this, VaultKey keeps the date of your next reminder (no names, nothing else) on this device only. It is never put in backups or sync files. Your browser decides when it checks, so timing is approximate.' : 'Not available in this browser. It works in some installed apps on Chrome and Edge.'}</p>
+      {!isDesktop && <><Toggle label="Also remind me when VaultKey is closed" checked={background && notifyOn} disabled={!notifyOn || !backgroundSupported()} onChange={(e) => void toggleBackground(e.target.checked)} />
+      <p className={SMALL}>{backgroundSupported() ? 'To do this, VaultKey keeps the date of your next reminder (no names, nothing else) on this device only. It is never put in backups or sync files. Your browser decides when it checks, so timing is approximate.' : 'Not available in this browser. It works in some installed apps on Chrome and Edge.'}</p></>}
+      {isDesktop && <p className={SMALL}>VaultKey can only remind you while it is open.</p>}
       <p role="status" aria-live="polite" className="text-sm">{note}</p>
     </Card>
   )
@@ -88,12 +90,12 @@ export function DataSection({ lastBackupAt }: { lastBackupAt: number | null }) {
       {phoneNote && <p className="text-sm text-muted-foreground">{phoneNote}</p>}
       {advice.strongBackupWarning && (
         <Alert role="alert">
-          <p className="font-semibold">No recent backup is recorded on this device. Save one now, before the browser has a chance to clear anything.</p>
+          <p className="font-semibold">No recent backup is recorded on this device. Save one now.</p>
         </Alert>
       )}
       {estimate && (estimate.usage !== null || estimate.quota !== null) && (
         <p className="text-sm text-muted-foreground">
-          VaultKey is using {formatBytes(estimate.usage)} of the {formatBytes(estimate.quota)} this browser allows.
+          VaultKey is using {formatBytes(estimate.usage)} of the {formatBytes(estimate.quota)} {HERE} allows.
         </p>
       )}
       {quotaWarning && (
@@ -101,7 +103,7 @@ export function DataSection({ lastBackupAt }: { lastBackupAt: number | null }) {
           <p>{quotaWarning}</p>
         </Alert>
       )}
-      {persisted !== true && (
+      {!isDesktop && persisted !== true && (
         <>
           <p className={SMALL}>You can ask this browser to keep VaultKey’s data even when space runs low.</p>
           <Button variant="secondary" onClick={() => void protect()} className="self-start">Protect my data</Button>

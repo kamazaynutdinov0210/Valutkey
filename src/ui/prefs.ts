@@ -26,6 +26,10 @@ function write(key: string, value: string): void {
   }
 }
 
+/** Which version of the terms someone agreed to here. Nothing about them is kept, only the version. */
+export const getAgreedTerms = (): string | null => read('vk.terms')
+export const setAgreedTerms = (version: string): void => write('vk.terms', version)
+
 export const getAutoLockMinutes = (): number => readChoice('vk.autoLockMinutes', AUTO_LOCK_CHOICES, DEFAULT_AUTO_LOCK_MINUTES)
 export const setAutoLockMinutes = (minutes: number): void => write('vk.autoLockMinutes', String(minutes))
 

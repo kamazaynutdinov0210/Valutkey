@@ -9,6 +9,10 @@ import { ClipboardToast } from './ClipboardToast'
 import { ErasedElsewhere } from './erase/ErasedElsewhere'
 import { EraseScreen } from './erase/EraseScreen'
 import { HelpButton, HelpPanel } from './Help'
+import { LEGAL_VERSION } from '../legal'
+import { isDesktop } from '../config'
+import { getAgreedTerms, setAgreedTerms } from './prefs'
+import { Agree } from './screens/Agree'
 import { Setup } from './screens/Setup'
 import { UpdateBanner } from './UpdateBanner'
 import { Shell } from './shell/Shell'
@@ -47,8 +51,9 @@ export function App() {
         <main className="mx-auto flex min-h-svh max-w-xl flex-col gap-4 px-5 py-10">
           <h1 className="text-3xl font-bold">VaultKey can’t save data here</h1>
           <p>
-            Your browser is blocking local storage, which is often the case in private or incognito windows. Open VaultKey
-            in a normal window and try again.
+            {isDesktop
+              ? 'VaultKey could not open its folder, AppData\\Roaming\\VaultKey in your user folder. Check that the disk is not full and that you may write there, then start VaultKey again.'
+              : 'Your browser is blocking local storage, which is often the case in private or incognito windows. Open VaultKey in a normal window and try again.'}
           </p>
         </main>
         <HelpButton onClick={() => setHelpOpen(true)} />
@@ -76,6 +81,12 @@ export function App() {
   )
 }
 
+/** Age and terms come before a vault is made or restored. Someone who has a vault is never kept out of it. */
+function FirstStart() {
+  const [agreed, setAgreed] = useState(() => getAgreedTerms() === LEGAL_VERSION)
+  return agreed ? <Setup /> : <Agree onAgree={() => { setAgreedTerms(LEGAL_VERSION); setAgreed(true) }} />
+}
+
 function Screens({ status, onHelp }: { status: ReturnType<typeof useSessionState>['status']; onHelp: () => void }) {
   switch (status) {
     case 'loading':
@@ -85,7 +96,7 @@ function Screens({ status, onHelp }: { status: ReturnType<typeof useSessionState
         </main>
       )
     case 'no-vault':
-      return <Setup />
+      return <FirstStart />
     case 'locked':
       return <Unlock />
     case 'unlocked':

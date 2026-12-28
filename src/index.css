@@ -78,7 +78,6 @@
     --vk-time-page: 260ms;
     --vk-time-welcome: 520ms;
     --vk-time-dial: 1800ms;
-    --vk-time-drift: 46s; /* the mountains */
     --vk-time-wave: 17s; /* the light that flows over them */
     --vk-time-float: 7s; /* the shield, and the glow around it */
     --vk-time-spark: 9s;
@@ -93,6 +92,15 @@
   html {
     /* Same colour as the page, so nothing flashes behind it when a phone's address bar moves. */
     background-color: rgb(var(--vk-bg));
+  }
+  /* Slim, and without a track, so what lies behind stays visible. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--vk-field-edge) / 0.6) transparent;
+  }
+  /* Help covers the whole window, so only its own scroll bar is of use. */
+  html:has(.help[open]) {
+    overflow: hidden;
   }
   body {
     background-color: rgb(var(--vk-bg));
@@ -131,19 +139,6 @@
       rgb(var(--vk-brand-glow) / 0.029) 77%,
       rgb(var(--vk-brand-glow) / 0.0) 100%
     );
-  }
-  .ambient {
-    background-image: radial-gradient(
-      60rem 34rem at 100% 0%,
-      rgb(var(--vk-brand-glow) / 0.13) 0%,
-      rgb(var(--vk-brand-glow) / 0.105) 12%,
-      rgb(var(--vk-brand-glow) / 0.078) 26%,
-      rgb(var(--vk-brand-glow) / 0.049) 41%,
-      rgb(var(--vk-brand-glow) / 0.025) 58%,
-      rgb(var(--vk-brand-glow) / 0.009) 77%,
-      rgb(var(--vk-brand-glow) / 0.0) 100%
-    );
-    background-repeat: no-repeat;
   }
   /* A card with a colour of its own: green for the password check, violet for suggestions. */
   .glow-green,
@@ -475,6 +470,7 @@
     bottom: 0;
     width: 100%;
     height: 58%;
+    opacity: var(--vk-light, 1);
     animation: vk-wave var(--vk-time-wave) var(--vk-ease-turn) infinite alternate;
   }
   .scene-wave-2 {
@@ -482,6 +478,7 @@
     bottom: 12%;
     width: 74%;
     height: 58%;
+    opacity: var(--vk-light, 1);
     animation: vk-wave-2 calc(1.35 * var(--vk-time-wave)) var(--vk-ease-turn) infinite alternate;
   }
   /* On a phone the name stands above the form, so the dark side of the valley shows there. */
@@ -491,30 +488,43 @@
       object-position: 34% 60%;
     }
   }
-  /* Only the small picture has mountains that drift: across a whole window that costs frames without a graphics card. */
-  .scene-side > .scene-land {
-    animation: vk-drift var(--vk-time-drift) var(--vk-ease-turn) infinite alternate;
-  }
-  /* Upright: the light keeps its proportions and flows between the mountains and the last names of the sidebar. */
-  .scene-side > .scene-wave {
-    right: -45%;
-    bottom: 27%;
-    width: 210%;
-    height: auto;
-  }
-  .scene-side > .scene-wave-2 {
-    right: -60%;
-    bottom: 24%;
-    width: 250%;
+  /* A narrow window onto the valley: the light keeps its proportions. */
+  .scene-strip > .scene-wave,
+  .scene-strip > .scene-wave-2 {
+    right: -180%;
+    bottom: 18%;
+    width: 460%;
     height: auto;
   }
   .scene-quiet {
     opacity: 0.7;
   }
-  /* In a low window the names lie over the light, which is then dimmed as one group. */
-  @media (max-height: 55rem) {
-    .sidebar-scene {
-      opacity: 0.45;
+  /* Behind the open vault: dimmed, so names and headings are easy to read on it. The boxes let a
+     little of it through; dialogs do not. */
+  .scene-open > .scene-land {
+    opacity: 0.55;
+  }
+  .scene-open {
+    --vk-light: 0.24;
+  }
+  .scene-open > .scene-wave {
+    right: -14%;
+    width: 128%;
+  }
+  .scene-open > .scene-wave-2 {
+    right: 34%;
+    bottom: 6%;
+    width: 84%;
+  }
+  @media (min-width: 768px) {
+    /* Small words may stand anywhere on the picture, so they are a step lighter here. */
+    .over-scene {
+      --vk-text-muted: 196 214 204;
+      --vk-text-faint: 172 191 180;
+    }
+    .over-scene main .bg-surface:not(dialog, dialog *),
+    .help .bg-surface {
+      --tw-bg-opacity: 0.84;
     }
   }
   .spark {
@@ -526,10 +536,6 @@
     background: rgb(var(--vk-brand-accent));
     opacity: 0;
     animation: vk-spark var(--vk-time-spark) var(--vk-ease-out) infinite;
-  }
-  /* The light in the corner of every screen behind the vault. It is faint: text lies over it. */
-  .corner-light {
-    animation: vk-wave calc(1.6 * var(--vk-time-wave)) var(--vk-ease-turn) infinite alternate;
   }
   /* The shield floats, the light around it breathes, and a glint crosses it now and then. */
   .shield-float {
@@ -618,19 +624,15 @@
   75% { transform: rotate(60deg); }
   100% { transform: rotate(90deg); }
 }
-@keyframes vk-drift {
-  from { transform: scale(1) translate(-0.5%, 0.5%); }
-  to { transform: scale(1.09) translate(1.5%, -1%); }
-}
 @keyframes vk-wave {
-  from { opacity: 0.55; transform: translate(-3%, 5%) scaleY(0.88) rotate(1deg); }
-  50% { opacity: 1; }
-  to { opacity: 0.7; transform: translate(5%, -5%) scaleY(1.14) rotate(-3deg); }
+  from { opacity: calc(0.55 * var(--vk-light, 1)); transform: translate(-3%, 5%) scaleY(0.88) rotate(1deg); }
+  50% { opacity: calc(1 * var(--vk-light, 1)); }
+  to { opacity: calc(0.7 * var(--vk-light, 1)); transform: translate(5%, -5%) scaleY(1.14) rotate(-3deg); }
 }
 @keyframes vk-wave-2 {
-  from { opacity: 0.9; transform: translate(4%, -4%) scaleY(1.12) rotate(-2deg); }
-  45% { opacity: 0.5; }
-  to { opacity: 1; transform: translate(-6%, 5%) scaleY(0.86) rotate(3deg); }
+  from { opacity: calc(0.9 * var(--vk-light, 1)); transform: translate(4%, -4%) scaleY(1.12) rotate(-2deg); }
+  45% { opacity: calc(0.5 * var(--vk-light, 1)); }
+  to { opacity: calc(1 * var(--vk-light, 1)); transform: translate(-6%, 5%) scaleY(0.86) rotate(3deg); }
 }
 @keyframes vk-spark {
   0% { opacity: 0; transform: translate(0, 0); }

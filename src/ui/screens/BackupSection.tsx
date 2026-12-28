@@ -5,6 +5,7 @@ import type { MergeOutcome, SyncService } from '../../sync/service'
 import { formatBackupStatus, type AutoBackupRun } from '../../sync/status'
 import { chooseSyncFile, folderSyncSupported, forgetSyncFile, openSyncTarget, syncFileName } from '../../sync/target'
 import { recordActivity } from '../../security/activityStore'
+import { isDesktop } from '../../config'
 import { Alert, Button, Card, Toggle } from '../components'
 import { saveTextFile } from '../download'
 import { ensurePersistenceRequested, persistenceState } from '../../pwa/persist'
@@ -111,7 +112,7 @@ export function BackupSection({ sync, onChanged, vaultKey, vaultId, autoBackupEn
       onBackupRecorded()
       void recordActivity('backup-created', undefined, vaultKey, vaultId)
       void ensurePersistenceRequested().then(() => persistenceState().then(setPersisted))
-      setMessage('Backup saved. Keep it somewhere private: anyone who gets it can try to guess your master password.')
+      setMessage('Backup saved to your downloads. Keep it somewhere private: anyone who gets it can try to guess your master password.')
     })
 
   const mergeFile = (file: File) =>
@@ -168,7 +169,7 @@ export function BackupSection({ sync, onChanged, vaultKey, vaultId, autoBackupEn
       </p>
       {persistenceAdvice.strongBackupWarning && (
         <Alert role="alert">
-          <p className="font-semibold">This browser has not promised to keep VaultKey’s data, and no recent backup is recorded here. Save a backup now.</p>
+          <p className="font-semibold">{isDesktop ? 'No recent backup is recorded here, and this computer holds the only copy. Save a backup now.' : 'This browser has not promised to keep VaultKey’s data, and no recent backup is recorded here. Save a backup now.'}</p>
         </Alert>
       )}
       <div className="rounded-2xl bg-surface-2 p-4 text-sm text-foreground" role="note">
@@ -218,7 +219,7 @@ export function BackupSection({ sync, onChanged, vaultKey, vaultId, autoBackupEn
               <Button variant="secondary" disabled={isBusy || !sync} onClick={() => void chooseFile()}>{fileName ? 'Choose a different file' : 'Choose sync file'}</Button>
               {fileName && (<><Button disabled={isBusy || !sync} onClick={() => void syncNow()}>Sync now</Button><Button variant="secondary" disabled={isBusy} onClick={() => void stop()}>Stop syncing</Button></>)}
             </div>
-            {fileName && <p className="text-xs text-muted-foreground">If your browser asks for file permission again, allow it so VaultKey can read and update the same sync file safely.</p>}
+            {fileName && !isDesktop && <p className="text-xs text-muted-foreground">If your browser asks for file permission again, allow it so VaultKey can read and update the same sync file safely.</p>}
             {fileName && (
               <div className="mt-2 rounded-xl bg-surface p-4">
                 <Toggle

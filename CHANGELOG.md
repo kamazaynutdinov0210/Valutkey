@@ -9,6 +9,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 
 **Update VaultKey on every device before you sync.** The vault format is unchanged and older vaults and backups open as before. But 1.0.0-beta.2 and earlier do not know item types and extra fields, and drop them when they save such an item.
 
+### VaultKey is now a program for Windows
+- **An installer and a program that needs no installation** replace the website. All files are inside. It makes no internet connections, not even to look for updates, and opens links in your own browser.
+- It also locks when Windows locks or sleeps, and before it closes. The clipboard is emptied then too, even if another window is in front.
+- Your vault is in `%APPDATA%\VaultKey` and stays there when you update or uninstall. A vault from the web version does not move by itself: save a backup there and restore it here.
+- It is not signed, so Windows warns about an unknown publisher at the first start.
+- **Age and terms come first.** Before a vault is made or restored, you confirm that you are 18 or older, or that a parent or guardian agrees for you, and that you agree to the terms. VaultKey asks for no date of birth and keeps only the version of the terms.
+- The terms, the privacy notice and all open-source licences can be read in the program.
+
 ### Security
 - **A computer that slept past the lock time could wake with the vault open.** The first key press restarted the countdown before it was checked. The time is now checked first.
 - **Setting up a vault in two tabs could overwrite the first one.** Storage now refuses to replace a vault that this tab did not know about.
@@ -26,13 +34,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 - **Quick find** on every screen: Ctrl K, ⌘K or the magnifying glass. Passwords and hidden fields are never searched.
 - **Export as CSV** for moving to another password manager. The file is not encrypted, so it asks for the master password and a clear yes.
 - Settings for the password style of new items, less movement, and the two locking choices above.
-- Public pages: an introduction, privacy and terms, at `/about/`, `/privacy/` and `/terms/`.
-- `npm run checksums`, and a launch kit in `marketing/`.
+- A launch kit in `marketing/`.
 
 ### Changed
 - **A new design in one look, dark emerald.** The light look and the theme choice are gone; a theme saved by an older version is removed. Nothing else you saved changes.
-- **Phones have five tabs:** Vault, Overview, Reminders, Generator and Apps. Settings, Help, Quick find and Lock are in the top bar. Questions such as *Delete?* come up from the bottom, near your thumb.
-- **Moving pictures.** Green light flows over a mountain valley behind the first screens, at the foot of the sidebar and beside an open item, and a glowing shield floats on the first screens and in the Generator. All drawn for VaultKey and stored for offline use. *Reduce motion* in Settings stops them.
+- **The valley fills the whole window.** The sidebar and the scroll bars have no panel of their own any more, so the picture shows through them.
+- **A narrow window has five tabs:** Vault, Overview, Reminders, Generator and Apps. Settings, Help, Quick find and Lock are in the top bar. Questions such as *Delete?* come up from the bottom, near your thumb.
+- **Moving pictures.** Green light flows over a mountain valley behind every screen and in an open item, and a glowing shield floats on the first screens and in the Generator. All drawn for VaultKey and stored for offline use. *Reduce motion* in Settings stops them.
 - **Items have coloured signs** for a bank, mail, photos, a shop, travel or film, read from the name on your device only. Others keep their first letter.
 - Overview puts the password check, suggestions and score side by side, with *View all* under your favorites, recent items and activity.
 - **On a computer** the sidebar can show icons only, and the Vault shows how your passwords are doing beside the list.

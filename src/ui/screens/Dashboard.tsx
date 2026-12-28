@@ -1,3 +1,4 @@
+import { HERE } from '../../config'
 import { useEffect, useState, type ReactNode } from 'react'
 import { describeDue } from '../../reminders/schedule'
 import type { SecurityEvent } from '../../security/activity'
@@ -185,7 +186,7 @@ export function Dashboard({ vault, vaultKey, vaultId, lockMinutes, onAdd, onHeal
         </Card>
         <Card title="Backup" quiet className="items-start">
           {data.lastBackupAt !== null && <p>Last backup from this device: {date(data.lastBackupAt)}.</p>}
-          <p className="text-sm text-muted-foreground">A backup is the way back if this browser loses its data. VaultKey locks after {lockMinutes} {lockMinutes === 1 ? 'minute' : 'minutes'} without use.</p>
+          <p className="text-sm text-muted-foreground">A backup is the way back if {HERE} loses its data. VaultKey locks after {lockMinutes} {lockMinutes === 1 ? 'minute' : 'minutes'} without use.</p>
           <Button variant="secondary" onClick={onBackup}>Save a backup</Button>
         </Card>
       </div>

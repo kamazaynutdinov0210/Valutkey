@@ -20,9 +20,9 @@ export function describeError(error: unknown): string {
       case 'decrypt-failed':
         return 'That data couldn’t be read with this vault’s key.'
       case 'kdf-failed':
-        return 'VaultKey couldn’t prepare the password check on this device. Try again, or use a different browser.'
+        return 'VaultKey couldn’t prepare the password check on this device. Try again, or restart VaultKey.'
       case 'kdf-timeout':
-        return 'The password check took too long on this device. Try again, or use a different browser.'
+        return 'The password check took too long on this device. Try again, or restart VaultKey.'
       case 'weak-header':
         return 'The synced vault uses weaker password settings than this device, so VaultKey won’t adopt them. Open it on the device that changed the password (with the current version) and sync again.'
     }
@@ -45,6 +45,6 @@ export function describeError(error: unknown): string {
         return 'That file has too many entries to be a VaultKey file.'
     }
   }
-  if (error instanceof StaleSessionError) return 'This device’s vault was changed in another tab, so nothing was saved here. Reload this page to see it.'
+  if (error instanceof StaleSessionError) return 'This device’s vault was changed in another window, so nothing was saved here. Close VaultKey and open it again to see it.'
   return 'Something went wrong. Please try again.'
 }

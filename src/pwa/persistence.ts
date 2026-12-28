@@ -1,3 +1,5 @@
+import { HERE, isDesktop } from '../config'
+
 export type PersistenceResult = 'granted' | 'denied' | 'unsupported'
 
 export interface StorageManagerLike {
@@ -107,7 +109,7 @@ export function estimateWarning(estimate: StorageEstimate | null): string | null
   if (!estimate || estimate.usage === null || estimate.quota === null || estimate.quota <= 0) return null
   const ratio = estimate.usage / estimate.quota
   if (ratio < 0.8) return null
-  return `VaultKey is using ${formatBytes(estimate.usage)} of the ${formatBytes(estimate.quota)} this browser allows. When space runs low, the browser may clear saved data. Free some space and keep an up-to-date backup.`
+  return `VaultKey is using ${formatBytes(estimate.usage)} of the ${formatBytes(estimate.quota)} ${HERE} allows. When space runs low, saved data may be lost. Free some space and keep an up-to-date backup.`
 }
 
 export interface PersistenceAdvice {
@@ -125,6 +127,12 @@ export function describePersistence(
   lastBackupAt: number | null,
   now: number = Date.now(),
 ): PersistenceAdvice {
+  if (isDesktop) {
+    return {
+      summary: 'Your vault is in your Windows user folder, under AppData\\Roaming\\VaultKey. A broken disk, a reset of Windows or a cleaning tool can remove it, and only a backup brings it back.',
+      strongBackupWarning: lastBackupAt === null || now - lastBackupAt >= STALE_BACKUP_DAYS * 86_400_000,
+    }
+  }
   const stale = lastBackupAt === null || now - lastBackupAt >= STALE_BACKUP_DAYS * 86_400_000
   if (granted === true) {
     return {

@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import { AGE_STATEMENT, TERMS_STATEMENT } from '../../src/legal'
 
 // Fake data only: traces and screenshots from failed runs may be saved.
 export const MASTER = 'plume sunset harbor violet onion fabric ladder'
@@ -6,6 +7,18 @@ export const RECOVERY_PATTERN = /^([0-9A-Z]{4}-){13}[0-9A-Z]{4}$/
 
 export async function createVault(page: Page, onRecoveryKey?: (page: Page) => Promise<void>): Promise<string> {
   await page.goto('/')
+  return fillNewVault(page, onRecoveryKey)
+}
+
+/** The first screen on a device without a vault. Most tests start after it: playwright.config.ts has agreed already. */
+export async function agree(page: Page) {
+  await page.getByRole('checkbox', { name: AGE_STATEMENT }).check()
+  await page.getByRole('checkbox', { name: TERMS_STATEMENT }).check()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByRole('heading', { name: 'Welcome to VaultKey' })).toBeVisible()
+}
+
+export async function fillNewVault(page: Page, onRecoveryKey?: (page: Page) => Promise<void>): Promise<string> {
   await page.getByLabel('Master password').fill(MASTER)
   await page.getByLabel('Type it again').fill(MASTER)
   const create = page.getByRole('button', { name: 'Create my vault' })
