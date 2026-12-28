@@ -29,7 +29,7 @@ $setup = Get-ChildItem "$dist/VaultKey-Setup-*.exe" | Select-Object -First 1
 $portable = Get-ChildItem "$dist/VaultKey-*-portable.exe" | Select-Object -First 1
 
 Start-Process $setup -ArgumentList '/S', "/D=$($folder -replace '/', '\')" -Wait
-foreach ($file in 'VaultKey.exe', 'resources/licenses.txt', 'LICENSE.electron.txt', 'LICENSES.chromium.html') {
+foreach ($file in 'VaultKey.exe', 'LICENSE.electron.txt', 'LICENSES.chromium.html') {
   if (-not (Test-Path (Join-Path $folder $file))) { throw "The installer did not put $file in place" }
 }
 Use-Program (Join-Path $folder 'VaultKey.exe') 'The installed program'

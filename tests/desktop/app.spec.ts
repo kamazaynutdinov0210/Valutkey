@@ -1,9 +1,10 @@
+import { execFileSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { agree, fillNewVault, lockNow, MASTER, tab, unlock } from '../e2e/helpers'
 
@@ -12,15 +13,36 @@ const executablePath = createRequire(join(desktop, 'package.json'))('electron') 
 /** The packed program instead of the source folder, to test exactly what is inside the .exe. */
 const target = process.env.DESKTOP_APP ?? desktop
 
+// Playwright's own helper, which holds the program back until the test is connected. Playwright only adds it by itself
+// when Electron is installed next to it; without it a window that opens quickly can leave the launch waiting forever.
+const hold = join(dirname(createRequire(import.meta.url).resolve('playwright-core/package.json')), 'lib/server/electron/loader.js')
+const launch = (home: string) =>
+  _electron.launch({ executablePath, args: ['-r', hold, target, `--user-data-dir=${home}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])] })
+
 const newHome = () => mkdtempSync(join(tmpdir(), 'vaultkey-test-'))
 async function start(home = newHome()): Promise<{ app: ElectronApplication; page: Page; home: string }> {
-  const app = await _electron.launch({ executablePath, args: [target, `--user-data-dir=${home}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])] })
   mkdirSync(join(home, 'dl'), { recursive: true })
-  await app.evaluate(({ app }, path) => app.setPath('downloads', path), join(home, 'dl'))
-  const page = await app.firstWindow()
-  await page.waitForLoadState()
-  return { app, page, home }
+  // While it attaches, Playwright now and then freezes the very first page, so a frozen start is done again.
+  // That the program itself opens every time is what the first test checks, without Playwright in the way.
+  for (let attempt = 1; ; attempt++) {
+    const app = await launch(home)
+    await app.evaluate(({ app }, path) => app.setPath('downloads', path), join(home, 'dl'))
+    const page = await app.firstWindow()
+    const loaded = await page.locator('form').first().waitFor({ timeout: 5000 }).then(() => true, () => false)
+    if (loaded || attempt === 4) return { app, page, home }
+    const ended = app.waitForEvent('close')
+    await app.evaluate(({ app }) => app.exit(0)).catch(() => undefined)
+    await ended
+  }
 }
+
+test('it opens every time, with nothing attached to it', () => {
+  for (let i = 0; i < 5; i++) {
+    const out = execFileSync(executablePath, [join(import.meta.dirname, 'plain-start.mjs'), `--user-data-dir=${newHome()}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
+      { env: { ...process.env, VAULTKEY_MAIN: resolve(target, 'main.mjs') }, timeout: 20_000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+    expect(out).toContain('Before you start')
+  }
+})
 
 test('the first start asks for age and terms, then makes a vault that is still there next time', async () => {
   const { app, page, home } = await start()
@@ -126,7 +148,7 @@ test('it locks with the computer, empties the clipboard, and never overwrites a 
 
 test('a second start brings back the first window instead of opening the vault twice', async () => {
   const { app, home } = await start()
-  const second = await _electron.launch({ executablePath, args: [target, `--user-data-dir=${home}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])] }).then((a) => a.waitForEvent('close', { timeout: 10_000 }).then(() => 'closed'), () => 'closed')
+  const second = await launch(home).then((a) => a.waitForEvent('close', { timeout: 10_000 }).then(() => 'closed'), () => 'closed')
   expect(second).toBe('closed')
   expect(app.windows()).toHaveLength(1)
   await app.close()

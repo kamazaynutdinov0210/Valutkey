@@ -25,7 +25,6 @@
     "copyright": "KAMAZAY, MIT licence",
     "directories": { "output": "dist", "buildResources": "build" },
     "files": ["main.mjs", "preload.cjs", "app/**"],
-    "extraResources": [{ "from": "app/licenses.txt", "to": "licenses.txt" }],
     "electronLanguages": ["en-US"],
     "npmRebuild": false,
     "publish": null,
@@ -35,6 +34,7 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "deleteAppDataOnUninstall": false,
+      "packElevateHelper": false,
       "artifactName": "VaultKey-Setup-${version}.exe"
     },
     "portable": { "artifactName": "VaultKey-${version}-portable.exe" },

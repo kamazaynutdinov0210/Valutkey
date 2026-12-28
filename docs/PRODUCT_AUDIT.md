@@ -86,7 +86,7 @@ Run on this version, on Linux with Node 22 and Chromium:
 | Lint, types, actions pinned to a commit | Pass |
 | Unit tests | 550 passed, 56 files |
 | Browser tests, computer and 360 px phone | 211 passed |
-| Tests of the Windows program | 5 passed |
+| Tests of the Windows program | 6 passed |
 | Layout, site, navigation and motion tests again with a wider font | 28 passed |
 | Accessibility scan (axe, WCAG 2.2 A and AA) of every screen | No problems found. A scan finds only part of what a person would |
 | `npm audit`, all and production only | 0 known vulnerabilities |

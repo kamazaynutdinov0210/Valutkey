@@ -43,7 +43,6 @@ jobs:
         run: npm run test:desktop
         env:
           DESKTOP_APP: desktop/dist/win-unpacked/resources/app.asar
-          DEBUG: pw:api
       - name: Install, start, close and uninstall
         if: success() || failure()
         run: ./scripts/check-windows-app.ps1

@@ -27,7 +27,7 @@ function Sections({ all }: { all: LegalSection[] }) {
 function Licences() {
   const [text, setText] = useState('Loading…')
   useEffect(() => {
-    void fetch('/licenses.txt').then((r) => (r.ok ? r.text() : Promise.reject(new Error('missing')))).then(setText).catch(() => setText('The list could not be opened. It is also in the file licenses.txt, next to the program.'))
+    void fetch('/licenses.txt').then((r) => (r.ok ? r.text() : Promise.reject(new Error('missing')))).then(setText).catch(() => setText('The list could not be opened. It is also on GitHub, with the source code.'))
   }, [])
   return <pre className="whitespace-pre-wrap font-sans text-sm text-muted-foreground [overflow-wrap:anywhere]">{text}</pre>
 }

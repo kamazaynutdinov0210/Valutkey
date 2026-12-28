@@ -48,7 +48,7 @@ Expected at this revision:
 | `npx playwright test` | 211 passing (desktop + 360 px phone) |
 | `npm audit` / `audit:prod` | 0 vulnerabilities |
 | `check:headers:file` | all checks pass |
-| `npm run test:desktop` | 5 passing |
+| `npm run test:desktop` | 6 passing |
 
 Counts may change only for a stated reason (tests added/removed, dependencies
 bumped). Record any change in the release notes.
